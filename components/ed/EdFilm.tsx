@@ -71,7 +71,7 @@ export default function EdFilm({ f, actions, community, side }: { f: EdFilmData;
           {actions && <div className="flex flex-wrap gap-2.5 mb-8">{actions}</div>}
 
           {r && (
-            <div className="border-y-[3px] border-[color:var(--ed-ink)] py-6 grid sm:grid-cols-[auto_minmax(0,1fr)] gap-6 items-center">
+            <div className="verdict grid sm:grid-cols-[auto_minmax(0,1fr)] gap-6 items-center">
               <div className="text-center sm:pr-6 sm:border-r border-dotted border-[#999]">
                 <div className="ed-display text-[64px] leading-none">
                   {r.score10}
