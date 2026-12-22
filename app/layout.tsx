@@ -3,6 +3,7 @@ import { Poppins, Inter, Newsreader, Libre_Franklin } from 'next/font/google';
 import { cookies, headers } from 'next/headers';
 import { detectTvMode } from '@/lib/tvMode';
 import './globals.css';
+import './premiera.css';
 import Providers from './providers';
 import { TranslationProvider } from '@/components/TranslationProvider';
 import { getDictionary, getUserLanguage } from '@/lib/i18n';
