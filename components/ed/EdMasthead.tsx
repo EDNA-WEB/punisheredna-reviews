@@ -5,8 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { ED_NAV } from './nav';
 
-// Hlavička magazínu: horná lišta (dátum, účet), logo v strede,
-// pod ním rubriky v kapitálkach medzi tenkými linkami.
+import Brand from './Brand';
 
 const Icon = {
   menu: <path d="M3 6h18M3 12h18M3 18h18" />,
@@ -24,85 +23,34 @@ const Svg = ({ d }: { d: ReactNode }) => (
   </svg>
 );
 
-export default function EdMasthead({ logo, date, account, search }: { logo: ReactNode; date: string; account: ReactNode; search?: ReactNode }) {
+export default function EdMasthead({ date, account, search }: { logo: ReactNode; date: string; account: ReactNode; search?: ReactNode }) {
   const pathname = usePathname() || '/';
   const [menu, setMenu] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const active = (href: string) => !href.includes('?') && pathname.startsWith(href);
 
   return (
-    <header className="ed bg-white">
-      <div className="border-b border-[color:var(--ed-rule)]">
-        <div className="max-w-[1240px] mx-auto px-5 sm:px-8 h-10 flex items-center justify-between ed-sans text-[12px] font-semibold uppercase tracking-[.08em] text-[color:var(--ed-muted)]">
-          <span className="hidden sm:inline">{date}</span>
-          <span className="sm:hidden">KrálFilmu.cz</span>
-          <div className="flex items-center gap-5">
-            <Link href="/napis-nam" className="hidden sm:inline hover:text-[color:var(--ed-ink)]">
-              Napište nám
-            </Link>
-            {account}
-          </div>
-        </div>
+    <header className="ed cinema" onKeyDown={e => {
+      if (e.key === 'Escape') { setMenu(false); setSearchOpen(false); }
+    }}>
+      <div className="bar">
+        <Link href="/" aria-label="KrálFilmu.cz" onClick={() => {setMenu(false);setSearchOpen(false)}}><Brand /></Link>
+        <nav aria-label="Rubriky">
+          {ED_NAV.map(l => <Link key={l.href} href={l.href} aria-current={active(l.href) ? 'page' : undefined}
+            onClick={() => setSearchOpen(false)}>{l.label}</Link>)}
+        </nav>
+        <button type="button" aria-label="Vyhledávání" aria-expanded={searchOpen}
+          onClick={() => {setMenu(false);setSearchOpen(!searchOpen)}}><Svg d={searchOpen ? Icon.close : Icon.search} /></button>
+        <div className="account">{account}</div>
+        <button type="button" aria-label="Menu" aria-expanded={menu}
+          onClick={() => {setMenu(!menu);setSearchOpen(false)}}><Svg d={menu ? Icon.close : Icon.menu} /></button>
       </div>
-
-      <div className="max-w-[1240px] mx-auto px-5 sm:px-8 h-[88px] sm:h-[112px] grid grid-cols-[1fr_auto_1fr] items-center">
-        <div className="flex items-center gap-1">
-          <button type="button" onClick={() => setMenu((v) => !v)} className="w-10 h-10 -ml-2 inline-flex items-center justify-center hover:text-[color:var(--ed-red)]" aria-label="Menu" aria-expanded={menu}>
-            <Svg d={menu ? Icon.close : Icon.menu} />
-          </button>
-          <button type="button" onClick={() => setSearchOpen((v) => !v)} className="w-10 h-10 inline-flex items-center justify-center hover:text-[color:var(--ed-red)]" aria-label="Hledat" aria-expanded={searchOpen}>
-            <Svg d={Icon.search} />
-          </button>
-        </div>
-        <Link href="/" aria-label="KrálFilmu.cz" className="justify-self-center">
-          {logo}
-        </Link>
-        <div className="justify-self-end">
-          <Link href="/recenzie" className="hidden md:inline-flex h-9 px-4 items-center border border-[color:var(--ed-ink)] ed-sans text-[12px] font-bold uppercase tracking-[.1em] hover:bg-[color:var(--ed-ink)] hover:text-white transition-colors">
-            Recenze kritika
-          </Link>
-        </div>
-      </div>
-
-      <nav className="hidden md:block border-y border-[color:var(--ed-rule)]" aria-label="Rubriky">
-        <ul className="max-w-[1240px] mx-auto px-5 sm:px-8 h-12 flex items-center justify-center gap-8 ed-sans text-[13px] font-bold uppercase tracking-[.1em]">
-          {ED_NAV.map((l) => (
-            <li key={l.href}>
-              <Link href={l.href} className={`relative py-3.5 transition-colors ${active(l.href) ? 'text-[color:var(--ed-red)]' : 'hover:text-[color:var(--ed-red)]'}`}>
-                {l.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      <nav className="md:hidden border-y border-[color:var(--ed-rule)] overflow-x-auto ed-noscroll" aria-label="Rubriky">
-        <ul className="px-5 h-11 flex items-center gap-6 whitespace-nowrap ed-sans text-[12.5px] font-bold uppercase tracking-[.1em]">
-          {ED_NAV.map((l) => (
-            <li key={l.href}>
-              <Link href={l.href}>{l.label}</Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
-
-      {searchOpen && search && (
-        <div className="border-b border-[color:var(--ed-rule)] bg-[color:var(--ed-tint)]">
-          <div className="max-w-[760px] mx-auto px-5 py-5">{search}</div>
-        </div>
-      )}
-      {menu && (
-        <div className="border-b border-[color:var(--ed-rule)]">
-          <ul className="max-w-[1240px] mx-auto px-5 sm:px-8 py-6 grid grid-cols-2 sm:grid-cols-4 gap-x-8 gap-y-3 ed-display text-[22px]">
-            {ED_NAV.map((l) => (
-              <li key={l.href}>
-                <Link href={l.href} onClick={() => setMenu(false)} className="hover:text-[color:var(--ed-red)]">
-                  {l.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      {searchOpen && <div className="bg-card text-ink"><div className="max-w-[760px] mx-auto p-5">{search}</div></div>}
+      {menu && <nav className="directory" aria-label="Všechny rubriky">
+        {ED_NAV.map(l => <Link key={l.href} href={l.href} onClick={() => setMenu(false)}>{l.label}</Link>)}
+        <Link href="/napis-nam" onClick={() => setMenu(false)}>Napište nám</Link>
+        <small>{date}</small>
+      </nav>}
     </header>
   );
 }
