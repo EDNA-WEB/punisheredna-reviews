@@ -45,11 +45,12 @@ export function Stars({ score10, size = 16, className = '' }: { score10: number;
 // Nadpis sekcie: hrubá linka hore, titul v strede, podtitul.
 export function SectionHead({ title, sub, href, linkLabel = 'Zobrazit vše' }: { title: string; sub?: string; href?: string; linkLabel?: string }) {
   return (
-    <div className="border-t-[3px] border-[color:var(--ed-ink)] pt-5 mb-7 text-center relative">
+    <div className="ed-section"><div>
       <h2 className="ed-display text-[30px] sm:text-[36px] leading-tight">{title}</h2>
       {sub && <p className="ed-sans text-[14.5px] text-[color:var(--ed-muted)] mt-1">{sub}</p>}
+      </div>
       {href && (
-        <Link href={href} className="ed-sans hidden sm:inline-flex absolute right-0 top-7 items-center gap-1 text-[12.5px] font-bold uppercase tracking-[.08em] hover:text-[color:var(--ed-red)]">
+        <Link href={href} className="ed-sans inline-flex items-center gap-1 text-[12.5px] font-bold uppercase tracking-[.08em] hover:text-[color:var(--ed-red)]">
           {linkLabel} ›
         </Link>
       )}
