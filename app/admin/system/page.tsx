@@ -7,6 +7,7 @@ import RegistrationsToggle from '@/components/RegistrationsToggle';
 import OnlineFreeForAllToggle from '@/components/OnlineFreeForAllToggle';
 import { getOrCreateSystemAccount } from '@/lib/recoveryCode';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
+import { ONLINE_WATCHING_ENABLED } from '@/lib/onlineFeature';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,9 +27,11 @@ export default async function AdminSystemPage() {
         <RegistrationsToggle initialEnabled={settings?.registrationsEnabled ?? true} />
       </div>
 
-      <div className="mb-8">
-        <OnlineFreeForAllToggle initialEnabled={settings?.onlineFreeForAll ?? false} />
-      </div>
+      {ONLINE_WATCHING_ENABLED && (
+        <div className="mb-8">
+          <OnlineFreeForAllToggle initialEnabled={settings?.onlineFreeForAll ?? false} />
+        </div>
+      )}
 
       <p className="text-muted mb-8 max-w-xl">
         Odešli hromadnou zprávu (novinku, upozornění, reklamu) do schránky úplně všem uživatelům najednou. Odesílatelem bude technický účet "Systém", ne tvůj osobní účet.

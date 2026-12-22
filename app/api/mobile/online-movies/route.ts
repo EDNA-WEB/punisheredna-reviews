@@ -3,6 +3,7 @@ import { cdnHeaders } from '@/lib/memoCache';
 import { unstable_cache } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { getMoviePercents } from '@/lib/moviePercents';
+import { ONLINE_WATCHING_ENABLED } from '@/lib/onlineFeature';
 
 export const dynamic = 'force-dynamic';
 
@@ -48,6 +49,8 @@ const getOnlinePage = unstable_cache(
 );
 
 export async function GET(req: Request) {
+  // Online sledovanie je vypnuté (lib/onlineFeature.ts) → prázdny zoznam.
+  if (!ONLINE_WATCHING_ENABLED) return NextResponse.json({ movies: [], totalPages: 0 }, { status: 200 });
   try {
     const { searchParams } = new URL(req.url);
     const page = Math.min(10_000, Math.max(0, parseInt(searchParams.get('page') || '0', 10) || 0));

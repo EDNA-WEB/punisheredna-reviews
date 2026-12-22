@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
+import { ONLINE_WATCHING_ENABLED } from '@/lib/onlineFeature';
 
 export const dynamic = 'force-dynamic';
 
@@ -71,6 +72,7 @@ export default async function AdminAlertsPage() {
     <div className="admin-page">
       <AdminPageHeader title={<>Upozornění</>} description={<>Přehled všeho, co ještě chybí doplnit. Tato stránka vždy zobrazí aktuální stav — kontroluj ji pravidelně, dokud na web nepřibudou pravidelná upozornění.</>} />
 
+      {ONLINE_WATCHING_ENABLED && (
       <div className="border border-accent rounded-xl overflow-hidden mb-8 bg-accent/5">
         <div className="bg-accent px-4 py-2.5 flex items-center justify-between">
           <h2 className="font-display font-bold text-sm text-white">Čas zkontrolovat kvalitní zdroj (2+ měsíce v kinech)</h2>
@@ -89,11 +91,12 @@ export default async function AdminAlertsPage() {
           </div>
         )}
       </div>
+      )}
 
       <Section title="Chybějící premiéry" href="/admin/premieres" items={missingPremieres} hint="Vše vyplněno." />
       <Section title="Chybějící streamovací služby" href="/admin/kde-sledovat" items={missingStreaming} hint="Vše vyplněno." />
       <Section title="Chybějící odkazy" href="/admin/odkazy" items={missingLinks} hint="Vše vyplněno." />
-      <Section title="Chybějící online odkaz" href="/admin/online" items={missingOnline} hint="Vše vyplněno." />
+      {ONLINE_WATCHING_ENABLED && <Section title="Chybějící online odkaz" href="/admin/online" items={missingOnline} hint="Vše vyplněno." />}
 
       <div className="border border-line rounded-xl overflow-hidden mb-6">
         <div className="bg-surface px-4 py-2.5 flex items-center justify-between">

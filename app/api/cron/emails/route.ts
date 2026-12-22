@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { processOnlineNotifications, processMessageNotifications } from '@/lib/email/notifications';
+import { ONLINE_WATCHING_ENABLED } from '@/lib/onlineFeature';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -13,7 +14,8 @@ async function run(req: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
   const result: Record<string, unknown> = {};
-  try {
+  // Online sledovanie je vypnuté (lib/onlineFeature.ts) → e-maily „film je online“ sa neposielajú.
+  if (ONLINE_WATCHING_ENABLED) try {
     result.online = await processOnlineNotifications();
   } catch (error: any) {
     console.error('[cron/emails online]', error);

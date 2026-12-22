@@ -24,6 +24,9 @@ import { authOptions } from '@/lib/auth';
 import { isActiveMember } from '@/lib/membership';
 
 import { safeJsonLd } from '@/lib/jsonLd';
+
+// Stránky, kde neprihlásený vidí len samotný formulár (bez navigácie webu).
+const GUEST_SHELL_PATHS = ['/login', '/register', '/zabudnute-heslo', '/obnoveni-hesla', '/nove-heslo', '/overit-email', '/qr-prihlasenie', '/sdilet'];
 const display = Poppins({
   subsets: ['latin', 'latin-ext'],
   variable: '--font-display',
@@ -93,6 +96,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // režimu pre Golden Ticket členov. Neplatiaci v tmavom režime vidia
   // pôvodnú, jednoduchú čiernu tému.
   const session = await getServerSession(authOptions);
+  // Web je verejný: neprihlásený vidí celý web s navigáciou. Len prihlásenie,
+  // registrácia, obnova hesla a zdieľaný článok majú samostatnú obálku (GuestShell).
+  const currentPath = (await headers()).get('x-pathname') || '';
+  const guestShell = !session && GUEST_SHELL_PATHS.some((p) => currentPath === p || currentPath.startsWith(p + '/'));
   const isAdmin = (session?.user as any)?.role === 'ADMIN';
   // Vypočítané NEZÁVISLE od aktuálneho theme cookie — potrebné aj v svetlom
   // režime, aby prepínacie tlačidlo na klientovi vedelo OKAMŽITE (bez čakania
@@ -141,7 +148,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <TvModeToggle />
         <TranslationProvider dict={dict}>
           <Providers>
-            {session ? (
+            {!guestShell ? (
               // V administrácii sa verejná obálka skryje (components/SiteChrome.tsx).
               <SiteChrome
                 top={
@@ -158,9 +165,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 {children}
               </SiteChrome>
             ) : (
-              // Neprihlásený: len formulár v strede + počet filmov. Žiadna navigácia,
-              // panely ani pätička — obsah webu je skrytý (middleware.ts ho aj tak
-              // presmeruje sem z akejkoľvek inej adresy).
+              // Neprihlásený na prihlásení / registrácii / obnove hesla: formulár v strede.
               // Na zdieľanom článku (/sdilet/…) len samotný článok (components/GuestShell.tsx).
               <GuestShell wallpaper={<SiteWallpaper />} count={<GuestSiteCount />}>
                 {children}

@@ -38,6 +38,7 @@ import YouTubeSubtitlePlayer from '@/components/YouTubeSubtitlePlayer';
 import FlagCZ from '@/components/FlagCZ';
 import WhereToWatchBox from '@/components/WhereToWatchBox';
 import OnlinePlayButton from '@/components/OnlinePlayButton';
+import { ONLINE_WATCHING_ENABLED } from '@/lib/onlineFeature';
 import RelatedNewsBox from '@/components/RelatedNewsBox';
 import TagsBox from '@/components/TagsBox';
 import MovieLinksBox from '@/components/MovieLinksBox';
@@ -416,7 +417,7 @@ export default async function MoviePage(props: { params: Promise<{ slug: string 
 
   // Online sledovanie: veľké tlačidlo „Přehrát online“ priamo na profile
   // (rovnako ako v appke), obsah sa otvorí v okne.
-  const hasOnline = !!movie.watchUrl || seasons.some((s) => s.episodes.some((e) => e.onlineUrl));
+  const hasOnline = ONLINE_WATCHING_ENABLED && (!!movie.watchUrl || seasons.some((s) => s.episodes.some((e) => e.onlineUrl)));
   const onlineContent = (
       <>
         {!viewerId && !settings?.onlineFreeForAll ? (

@@ -3,6 +3,7 @@ import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { redirect } from 'next/navigation';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
+import { ONLINE_WATCHING_ENABLED } from '@/lib/onlineFeature';
 
 export const dynamic = 'force-dynamic';
 
@@ -59,7 +60,7 @@ export default async function AdminOverviewPage() {
 
       <div className="max-w-2xl border border-line rounded-xl p-5 bg-card mb-6">
         <h2 className="text-xs font-bold uppercase tracking-wide text-muted mb-1">Profil filmu</h2>
-        <StatRow label="Mají online odkaz" value={withOnline} total={totalApproved} href="/admin/online" />
+        {ONLINE_WATCHING_ENABLED && <StatRow label="Mají online odkaz" value={withOnline} total={totalApproved} href="/admin/online" />}
         <StatRow label="Mají alespoň 1 VOD platformu (Kde sledovat)" value={withStreamingService} total={totalApproved} href="/admin/kde-sledovat" />
         <StatRow label="Mají alespoň 2 odkazy (IMDb/ČSFD...)" value={withTwoPlusLinks} total={totalApproved} href="/admin/odkazy" />
         <StatRow label="Mají nastavenou alespoň 1 premiéru" value={withPremiere} total={totalApproved} href="/admin/premieres" />

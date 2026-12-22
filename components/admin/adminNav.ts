@@ -1,3 +1,4 @@
+import { ONLINE_WATCHING_ENABLED } from '@/lib/onlineFeature';
 // Navigácia administrácie — sekcie zoskupené podľa účelu (ako v profesionálnych
 // administráciách). editor: true = vidí aj redaktor (ostatné len admin).
 export type AdminNavItem = { href: string; label: string; icon: string; editor?: boolean; exact?: boolean };
@@ -30,7 +31,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     items: [
       { href: '/admin/premieres', label: 'Premiéry', icon: 'calendar' },
       { href: '/admin/tagy', label: 'Tagy', icon: 'tag' },
-      { href: '/admin/online', label: 'Online', icon: 'tv' },
+      ...(ONLINE_WATCHING_ENABLED ? [{ href: '/admin/online', label: 'Online', icon: 'tv' }] : []),
       { href: '/admin/kde-sledovat', label: 'Kde sledovat', icon: 'stream' },
       { href: '/admin/odkazy', label: 'Odkazy', icon: 'link' },
       { href: '/admin/lokalizacia', label: 'Dabing a titulky', icon: 'globe' },

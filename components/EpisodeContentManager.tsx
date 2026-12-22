@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { ONLINE_WATCHING_ENABLED } from '@/lib/onlineFeature';
 
 type PhotoT = { id: string; thumbnail: string };
 type VideoT = { id: string; url: string; title: string | null };
@@ -234,6 +235,7 @@ export default function EpisodeContentManager({
         </div>
       </div>
 
+      {ONLINE_WATCHING_ENABLED && (
       <div>
         <label className="block text-xs font-semibold text-ink mb-1">Náhledový obrázek pro Online</label>
         <label htmlFor={`ep-online-img-${episodeId}`} className="block cursor-pointer w-fit">
@@ -254,6 +256,7 @@ export default function EpisodeContentManager({
           disabled={uploadingOnlineImage}
         />
       </div>
+      )}
     </div>
   );
 }

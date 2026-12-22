@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useT } from '@/components/TranslationProvider';
+import { ONLINE_WATCHING_ENABLED } from '@/lib/onlineFeature';
 
 type Prefs = { email: string; emailVerified: boolean; news: boolean; online: boolean; messages: boolean };
 type Key = 'news' | 'online' | 'messages';
@@ -66,11 +67,15 @@ export default function EmailPreferencesForm() {
 
   const rows: { key: Key; title: string; hint: string }[] = [
     { key: 'news', title: t('emailpref.news', 'Novinky z KrálFilmu'), hint: t('emailpref.news_hint', 'Výběr důležitých novinek, nejvýš několikrát za měsíc.') },
-    {
-      key: 'online',
-      title: t('emailpref.online', 'Film z Chci vidět nebo Oblíbených je online'),
-      hint: t('emailpref.online_hint', 'Když filmu nebo seriálu z tvých seznamů přibude online odkaz.')
-    },
+    ...(ONLINE_WATCHING_ENABLED
+      ? [
+          {
+            key: 'online' as Key,
+            title: t('emailpref.online', 'Film z Chci vidět nebo Oblíbených je online'),
+            hint: t('emailpref.online_hint', 'Když filmu nebo seriálu z tvých seznamů přibude online odkaz.')
+          }
+        ]
+      : []),
     {
       key: 'messages',
       title: t('emailpref.messages', 'Nová zpráva v poště'),

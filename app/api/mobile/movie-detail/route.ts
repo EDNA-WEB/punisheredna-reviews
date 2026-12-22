@@ -12,6 +12,7 @@ import { youtubeVideoId } from '@/lib/markdown';
 import { isActiveMember } from '@/lib/membership';
 import { getCountryFlagUrl } from '@/lib/countryFlags';
 import { logActivity } from '@/lib/logActivity';
+import { ONLINE_WATCHING_ENABLED } from '@/lib/onlineFeature';
 
 export const dynamic = 'force-dynamic';
 
@@ -181,7 +182,7 @@ export async function GET(req: Request) {
         heroVideoId,
         // Tlačidlo "Přehrát online" — samotný odkaz sa sem NEposiela (dostane
         // ho len člen cez /api/mobile/movie-online), len informácia, že existuje.
-        hasOnline: !!movie.watchUrl || (seasons as any[]).some((s) => (s.episodes || []).some((e: any) => e.onlineUrl)),
+        hasOnline: ONLINE_WATCHING_ENABLED && (!!movie.watchUrl || (seasons as any[]).some((s) => (s.episodes || []).some((e: any) => e.onlineUrl))),
         hasSubtitles: movie.hasSubtitles,
         hasDubbing: movie.hasDubbing,
 

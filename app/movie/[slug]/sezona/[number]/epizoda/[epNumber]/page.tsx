@@ -1,3 +1,4 @@
+import { ONLINE_WATCHING_ENABLED } from '@/lib/onlineFeature';
 import Link from 'next/link';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
@@ -620,6 +621,8 @@ export default async function EpisodePage(props: { params: Promise<{ slug: strin
                   <p className="text-sm text-muted">K této epizodě zatím není nahraná žádná fotka.</p>
                 )
             },
+            ...(ONLINE_WATCHING_ENABLED
+              ? [
             {
               key: 'online',
               desktopOnly: true,
@@ -658,7 +661,9 @@ export default async function EpisodePage(props: { params: Promise<{ slug: strin
               ) : (
                 <p className="text-sm text-muted">K tomuto seriálu zatím není nastavená možnost sledování online.</p>
               )
-            },
+            }
+                ]
+              : []),
           ]}
           moreTabs={[
             {

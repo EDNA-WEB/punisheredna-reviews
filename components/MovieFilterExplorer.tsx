@@ -7,6 +7,7 @@ import { valueLabel } from '@/lib/valueLabels';
 import { FILTER_PRESETS } from '@/lib/filterPresets';
 import { useFilterFormState } from './FilterFormState';
 import Icon from './filter/FilterIcon';
+import { ONLINE_WATCHING_ENABLED } from '@/lib/onlineFeature';
 
 // ---------------------------------------------------------------------------
 // FILTER FILMOV A SERIÁLOV (web) — čistý dizajn filmovej databázy.
@@ -639,7 +640,7 @@ export default function MovieFilterExplorer({ loggedIn }: { loggedIn: boolean })
       upcoming: 'Chystá se',
       noCam: 'Bez CAM'
     };
-    FLAG_KEYS.forEach((k) => s[k] && tags.push({ label: flagLabels[k], clear: () => set(k, false) }));
+    FLAG_KEYS.forEach((k) => s[k] && (k !== 'online' || ONLINE_WATCHING_ENABLED) && tags.push({ label: flagLabels[k], clear: () => set(k, false) }));
     PEOPLE.forEach((p) => s[p.key] && tags.push({ label: `${p.label}: ${s[p.key]}`, clear: () => set(p.key, '') }));
     s.actors.forEach((a) => tags.push({ label: `Hraje: ${a}`, clear: () => toggleIn('actors', a) }));
     s.keywords.forEach((k) => tags.push({ label: k, clear: () => toggleIn('keywords', k) }));
@@ -730,7 +731,7 @@ export default function MovieFilterExplorer({ loggedIn }: { loggedIn: boolean })
         ))}
         <div className={options?.services.length ? 'mt-2 pt-2 border-t border-line' : ''}>
           <Switch label="Právě v kinech" checked={s.cinema} onChange={(v) => set('cinema', v)} />
-          <Switch label="Online" checked={s.online} onChange={(v) => set('online', v)} />
+          {ONLINE_WATCHING_ENABLED && <Switch label="Online" checked={s.online} onChange={(v) => set('online', v)} />}
           <Switch label="S titulky" checked={s.subs} onChange={(v) => set('subs', v)} />
           <Switch label="S dabingem" checked={s.dub} onChange={(v) => set('dub', v)} />
           <Switch label="Skrýt CAM verze" checked={s.noCam} onChange={(v) => set('noCam', v)} />

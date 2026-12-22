@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { getMobileUser } from '@/lib/mobileAuth';
 import { getCachedMovieBySlug, getCachedMovieSeasons } from '@/lib/cachedMovieData';
 import { isActiveMember } from '@/lib/membership';
+import { ONLINE_WATCHING_ENABLED } from '@/lib/onlineFeature';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,6 +12,8 @@ export const dynamic = 'force-dynamic';
 // všetci, ak je v nastaveniach zapnuté "onlineFreeForAll". Nečlen dostane
 // len informáciu, že online verzia existuje — samotné odkazy nie.
 export async function GET(req: Request) {
+  // Online sledovanie je vypnuté (lib/onlineFeature.ts).
+  if (!ONLINE_WATCHING_ENABLED) return NextResponse.json({ error: 'Nenalezeno.' }, { status: 404 });
   try {
     const me = await getMobileUser(req);
     if (!me) return NextResponse.json({ error: 'Neplatné nebo vypršelé přihlášení.' }, { status: 401 });

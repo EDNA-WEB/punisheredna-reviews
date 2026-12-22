@@ -1,3 +1,4 @@
+import { ONLINE_WATCHING_ENABLED } from '@/lib/onlineFeature';
 import Link from 'next/link';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
@@ -649,6 +650,8 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
                   <p className="text-sm text-muted">K tomuto seriálu zatím není nahraná žádná fotka.</p>
                 )
             },
+            ...(ONLINE_WATCHING_ENABLED
+              ? [
             {
               key: 'online',
               desktopOnly: true,
@@ -689,7 +692,9 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
                   isTv={isTv}
                 />
               )
-            },
+            }
+                ]
+              : []),
           ]}
           moreTabs={[
             {

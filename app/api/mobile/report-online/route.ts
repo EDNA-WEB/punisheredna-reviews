@@ -3,11 +3,14 @@ import { prisma } from '@/lib/prisma';
 import { getMobileUser } from '@/lib/mobileAuth';
 
 import { hasInjectedObject } from '@/lib/inputGuard';
+import { ONLINE_WATCHING_ENABLED } from '@/lib/onlineFeature';
 export const dynamic = 'force-dynamic';
 
 // Nahlásenie nefunkčného online odkazu — rovnaké ako web
 // (app/api/movies/[id]/report-online), len s prihlásením cez appku.
 export async function POST(req: Request) {
+  // Online sledovanie je vypnuté (lib/onlineFeature.ts).
+  if (!ONLINE_WATCHING_ENABLED) return NextResponse.json({ error: 'Nenalezeno.' }, { status: 404 });
   try {
     const me = await getMobileUser(req);
     if (!me) return NextResponse.json({ error: 'Na nahlášení se musíš přihlásit.' }, { status: 401 });

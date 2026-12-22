@@ -1,15 +1,18 @@
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { redirect } from 'next/navigation';
+import { redirect, notFound } from 'next/navigation';
 import OnlineAdminList from '@/components/OnlineAdminList';
 import OnlineReportsList from '@/components/OnlineReportsList';
 import FetchTmdbPopularityButton from '@/components/FetchTmdbPopularityButton';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
+import { ONLINE_WATCHING_ENABLED } from '@/lib/onlineFeature';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AdminOnlinePage() {
+  // Online sledovanie je vypnuté (lib/onlineFeature.ts) → sekcia neexistuje.
+  if (!ONLINE_WATCHING_ENABLED) notFound();
   const session = await getServerSession(authOptions);
   if (!session || (session.user as any).role !== 'ADMIN') redirect('/login');
 

@@ -2,6 +2,7 @@ import { unstable_cache } from 'next/cache';
 import { prisma } from './prisma';
 import { memo } from './memoCache';
 import { computeBlendedPercent } from './rating';
+import { ONLINE_WATCHING_ENABLED } from '@/lib/onlineFeature';
 
 // ---------------------------------------------------------------------------
 // FILTER FILMOV A SERIÁLOV — jedno spoločné jadro pre web aj appku.
@@ -369,7 +370,7 @@ export function parseFilter(p: ParamSource): FilterSpec {
     minVotes: num(p, 'minVotes', 0, 10_000_000),
     services: list(p, 'services'),
     cinema: flag(p, 'cinema') || flag(p, 'nowShowing'),
-    online: flag(p, 'online'),
+    online: ONLINE_WATCHING_ENABLED && flag(p, 'online'),
     subs: flag(p, 'subs'),
     dub: flag(p, 'dub'),
     director: text(p, 'director'),

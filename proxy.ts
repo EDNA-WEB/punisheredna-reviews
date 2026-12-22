@@ -4,8 +4,8 @@ import { adminIpAllowed } from './lib/adminIp';
 
 // Next.js 16: tento súbor nahrádza middleware.ts (beží v prostredí Node.js).
 // ---------------------------------------------------------------------------
-// 1) Neprihlásený návštevník vidí LEN prihlásenie (a stránky potrebné na
-//    registráciu / obnovu hesla / právne texty). Iná adresa → /login.
+// 1) Web je VEREJNÝ (od 12/2026): neprihlásený návštevník vidí všetko okrem
+//    osobných stránok (nastavenia, správy, Chci vidět…) — tie → /login.
 // 2) Bezpečnostné hlavičky pre každú stránku, vrátane prísnej CSP s nonce:
 //    každá stránka dostane jednorazový náhodný kľúč a spustí sa LEN skript,
 //    ktorý ho nesie (Next.js ho pridá svojim skriptom automaticky). Vložený
@@ -18,6 +18,8 @@ import { adminIpAllowed } from './lib/adminIp';
 
 // /sdilet = zdieľané články (stránka sama overí, či je zdieľanie zapnuté)
 const PUBLIC_PATHS = ['/login', '/register', '/zabudnute-heslo', '/obnoveni-hesla', '/nove-heslo', '/odhlasit-odber', '/overit-email', '/qr-prihlasenie', '/pravidla', '/zasady-ochrany-udajov', '/cookies', '/sdilet', '/provozovatel'];
+// Osobné stránky — bez prihlásenia nemajú zmysel → presmerovanie na /login.
+const LOGIN_PATHS = ['/nastavenia', '/messages', '/aktivita', '/poznamky', '/watchlist', '/oblubeni', '/navstevnici', '/profile/edit'];
 const isDev = process.env.NODE_ENV !== 'production';
 
 function buildCsp(nonce: string) {
@@ -109,6 +111,9 @@ export async function proxy(req: NextRequest) {
   }
 
   if (valid) return pass();
+
+  // Verejný web: ostatné stránky vidí aj neprihlásený návštevník.
+  if (!LOGIN_PATHS.some((p) => pathname === p || pathname.startsWith(p + '/'))) return pass();
 
   const url = req.nextUrl.clone();
   url.pathname = '/login';

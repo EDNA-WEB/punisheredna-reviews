@@ -1,5 +1,6 @@
 import { getCachedSiteStats } from '@/lib/cachedMovieData';
 import { getDictionary, getUserLanguage } from '@/lib/i18n';
+import { ONLINE_WATCHING_ENABLED } from '@/lib/onlineFeature';
 
 export default async function SiteStatsPanel() {
   const { totalMovies, czechCount, onlineCount } = await getCachedSiteStats();
@@ -18,10 +19,12 @@ export default async function SiteStatsPanel() {
           <div className="text-xs text-muted mt-1">{t('statspanel.profilov_cestina')}</div>
         </div>
 
-        <div className="mb-1">
-          <div className="font-display font-extrabold text-3xl text-ink leading-none">{onlineCount}</div>
-          <div className="text-xs text-muted mt-1">{t('statspanel.dostupnych_online')}</div>
-        </div>
+        {ONLINE_WATCHING_ENABLED && (
+          <div className="mb-1">
+            <div className="font-display font-extrabold text-3xl text-ink leading-none">{onlineCount}</div>
+            <div className="text-xs text-muted mt-1">{t('statspanel.dostupnych_online')}</div>
+          </div>
+        )}
 
         <div className="text-xs text-muted mt-3 pt-3 border-t border-line">
           {t('statspanel.z_celkovo')} {totalMovies} {t('statspanel.titulov')}
