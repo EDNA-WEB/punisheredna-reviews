@@ -3,19 +3,10 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
+import { ED_NAV } from './nav';
 
 // Hlavička magazínu: horná lišta (dátum, účet), logo v strede,
 // pod ním rubriky v kapitálkach medzi tenkými linkami.
-export const ED_NAV = [
-  { href: '/novinky', label: 'Zprávy' },
-  { href: '/recenzie', label: 'Recenze' },
-  { href: '/recenzie?types=Film', label: 'Filmy' },
-  { href: '/recenzie?types=Seri%C3%A1l', label: 'Seriály' },
-  { href: '/kino', label: 'V kinech' },
-  { href: '/vod', label: 'Streaming' },
-  { href: '/box-office', label: 'Box Office' },
-  { href: '/rebricky', label: 'Žebříčky' }
-];
 
 const Icon = {
   menu: <path d="M3 6h18M3 12h18M3 18h18" />,

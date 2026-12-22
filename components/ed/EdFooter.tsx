@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { ED_NAV } from './EdMasthead';
+import { ED_NAV } from './nav';
 
 export default function EdFooter({ logo }: { logo: ReactNode }) {
   return (
