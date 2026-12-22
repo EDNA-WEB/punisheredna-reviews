@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Poppins, Inter } from 'next/font/google';
+import { Poppins, Inter, Roboto, Roboto_Condensed } from 'next/font/google';
 import { cookies, headers } from 'next/headers';
 import { detectTvMode } from '@/lib/tvMode';
 import './globals.css';
@@ -7,12 +7,10 @@ import Providers from './providers';
 import { TranslationProvider } from '@/components/TranslationProvider';
 import { getDictionary, getUserLanguage } from '@/lib/i18n';
 import SiteWallpaper from '@/components/SiteWallpaper';
-import SiteStatsPanel from '@/components/SiteStatsPanel';
-import TopBar from '@/components/TopBar';
-import Navbar from '@/components/Navbar';
 import CookieConsentBanner from '@/components/CookieConsentBanner';
-import SiteFooter from '@/components/SiteFooter';
 import SiteChrome from '@/components/SiteChrome';
+import NewsHeader from '@/components/portal/NewsHeader';
+import NewsFooter from '@/components/portal/NewsFooter';
 import GuestSiteCount from '@/components/GuestSiteCount';
 import GuestShell from '@/components/GuestShell';
 import HideOnShared from '@/components/HideOnShared';
@@ -30,6 +28,16 @@ const GUEST_SHELL_PATHS = ['/login', '/register', '/zabudnute-heslo', '/obnoveni
 const display = Poppins({
   subsets: ['latin', 'latin-ext'],
   variable: '--font-display',
+  weight: ['600', '700', '800']
+});
+const roboto = Roboto({
+  subsets: ['latin', 'latin-ext'],
+  variable: '--font-roboto',
+  weight: ['400', '500', '700']
+});
+const robotoCond = Roboto_Condensed({
+  subsets: ['latin', 'latin-ext'],
+  variable: '--font-cond',
   weight: ['600', '700', '800']
 });
 const body = Inter({
@@ -143,7 +151,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           }}
         />
       </head>
-      <body className={`${display.variable} ${body.variable} font-body text-ink overflow-x-hidden`}>
+      <body className={`${display.variable} ${body.variable} ${roboto.variable} ${robotoCond.variable} font-body text-ink overflow-x-hidden`}>
         <ServiceWorkerRegister />
         <TvModeToggle />
         <TranslationProvider dict={dict}>
@@ -154,13 +162,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 top={
                   <>
                     <TvNavigation />
-                    <SiteWallpaper />
-                    <SiteStatsPanel />
-                    <TopBar />
-                    <Navbar />
+                    <NewsHeader />
                   </>
                 }
-                footer={<SiteFooter />}
+                footer={<NewsFooter />}
               >
                 {children}
               </SiteChrome>

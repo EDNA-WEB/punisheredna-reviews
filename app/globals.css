@@ -649,3 +649,34 @@ img.pf-fan { display: block; }
 .hp-tabs-fade { animation: hpFade .35s ease; }
 @keyframes hpFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .hp-thumb-bar, .hp-tabs-fade { animation: none; } }
+
+/* ==========================================================================
+   KrálFilmu.cz — web filmového kritika (zprávy + recenze), predpona .kr-
+   Štýl spravodajského filmového magazínu: čierna hlavička, tmavá úvodná
+   plocha, biely obsah, úzke tučné titulky (Roboto Condensed), zlatý akcent
+   z loga KrálFilmu.
+   ========================================================================== */
+.kr { --kr-black: #000; --kr-dark: #222; --kr-dark-2: #2b2b2b; --kr-ink: #181818; --kr-text: #333; --kr-muted: #777; --kr-rule: #E2E2E2; --kr-gold: #F2B300; --kr-gold-dark: #8A6500; background: #fff; color: var(--kr-ink); font-family: var(--font-roboto), 'Roboto', Arial, sans-serif; }
+.kr-cond { font-family: var(--font-cond), 'Roboto Condensed', 'Roboto', Arial, sans-serif; font-stretch: 75%; }
+.kr-dark { background: var(--kr-dark); color: #fff; }
+.kr-black { background: var(--kr-black); color: #fff; }
+.kr-muted { color: var(--kr-muted); }
+.kr-line { border-color: var(--kr-rule); }
+.kr-gold { color: var(--kr-gold); }
+.kr-h2 { font-family: var(--font-cond), 'Roboto Condensed', 'Roboto', Arial, sans-serif; font-stretch: 75%; font-weight: 700; font-size: 32px; line-height: 1.15; }
+.kr-label { font-family: var(--font-cond), 'Roboto Condensed', 'Roboto', Arial, sans-serif; font-stretch: 75%; font-weight: 700; font-size: 20px; text-transform: uppercase; letter-spacing: .01em; }
+.kr-tag { display: inline-block; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--kr-gold-dark); }
+.kr-img { position: relative; overflow: hidden; background: #3a3a3a; }
+.kr-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .35s ease; }
+.group:hover .kr-img img { transform: scale(1.04); }
+.kr-shade::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.88) 0%, rgba(0,0,0,.45) 38%, rgba(0,0,0,0) 65%); pointer-events: none; }
+.kr-hover:hover { color: var(--kr-gold); }
+.kr-score { display: inline-flex; align-items: baseline; gap: 1px; padding: 3px 8px; border-radius: 4px; background: var(--kr-gold); color: #000; font-family: var(--font-cond), 'Roboto Condensed', 'Roboto', Arial, sans-serif; font-stretch: 75%; font-weight: 800; font-size: 17px; line-height: 1.1; }
+.kr-score small { font-size: 12px; font-weight: 700; opacity: .7; }
+.kr-stars { display: inline-flex; gap: 2px; color: var(--kr-gold); }
+.kr-dotnav a + a::before { content: ""; display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: #666; margin: 0 12px; vertical-align: middle; }
+.kr-timeline { position: relative; }
+.kr-timeline::before { content: ""; position: absolute; left: 5px; top: 8px; bottom: 8px; width: 2px; background: #444; }
+.kr-timeline > * { position: relative; padding-left: 26px; }
+.kr-timeline > *::before { content: ""; position: absolute; left: 0; top: 7px; width: 12px; height: 12px; border-radius: 50%; background: #999; border: 3px solid var(--kr-dark); }
+.kr-timeline > *:first-child::before { background: var(--kr-gold); }

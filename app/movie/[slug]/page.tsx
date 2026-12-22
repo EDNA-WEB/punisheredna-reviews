@@ -40,6 +40,7 @@ import WhereToWatchBox from '@/components/WhereToWatchBox';
 import OnlinePlayButton from '@/components/OnlinePlayButton';
 import { ONLINE_WATCHING_ENABLED } from '@/lib/onlineFeature';
 import RelatedNewsBox from '@/components/RelatedNewsBox';
+import FilmProfile, { SectionHead, type FilmProfileData } from '@/components/film/FilmProfile';
 import TagsBox from '@/components/TagsBox';
 import MovieLinksBox from '@/components/MovieLinksBox';
 import MoviePremieresBox from '@/components/MoviePremieresBox';
@@ -473,8 +474,101 @@ export default async function MoviePage(props: { params: Promise<{ slug: string 
       </>
   );
 
+
+  // ---------------------------------------------------------------------------
+  // Nový profil filmu (components/film/FilmProfile.tsx) — postavený okolo
+  // recenzie kritika. Komunitné časti (hodnotenie, recenzie divákov, diskusia)
+  // zostávajú pod ním.
+  // ---------------------------------------------------------------------------
+  const splitNames = (v: string | null | undefined) => (v || '').split(',').map((x) => x.trim()).filter(Boolean);
+  const stripMd = (md: string) =>
+    md
+      .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+      .replace(/[#*_>`~]/g, '')
+      .replace(/[ \t]+/g, ' ')
+      .trim();
+  const money = (v: bigint | number | null | undefined) => {
+    if (v === null || v === undefined) return null;
+    const n = Number(v);
+    if (!n) return null;
+    return n >= 1e9
+      ? `$${(n / 1e9).toLocaleString('cs-CZ', { maximumFractionDigits: 2 })} mld.`
+      : `$${Math.round(n / 1e6).toLocaleString('cs-CZ')} mil.`;
+  };
+
+  const criticReview = [...movie.reviews]
+    .filter((r) => r.author.role === 'ADMIN')
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
+  const criticRating: number | null = criticReview ? ((authorRatingByUserId.get(criticReview.authorId) as number | undefined) ?? null) : null;
+  const criticParagraphs = criticReview
+    ? criticReview.body
+        .split(/\n\s*\n/)
+        .map(stripMd)
+        .filter(Boolean)
+    : [];
+  const firstSentence = (criticParagraphs[0] || '').match(/^.{20,220}?[.!?](\s|$)/)?.[0]?.trim() || null;
+
+  const ratingBuckets = [5, 4, 3, 2, 1].map((star) => movie.ratings.filter((r) => Math.ceil(r.value) === star).length);
+  const backdropPhoto = primaryVideo ? `https://i.ytimg.com/vi/${primaryVideo.youtubeId}/maxresdefault.jpg` : movie.photos[0]?.thumbnail || null;
+
+  const facts: { label: string; value: string }[] = [];
+  if (movieReleaseDate) facts.push({ label: 'Premiéra v ČR', value: movieReleaseDate.toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric' }) });
+  if (movie.distributor) facts.push({ label: 'Distributor', value: movie.distributor });
+  const budgetLabel = !isVodOnly ? money(effectiveBudget) : null;
+  if (budgetLabel) facts.push({ label: 'Rozpočet', value: budgetLabel });
+  const boxLabel = !isVodOnly ? money(effectiveBoxOffice) : null;
+  if (boxLabel) facts.push({ label: 'Tržby celosvětově', value: boxLabel });
+  if (movie.ageRating) facts.push({ label: 'Přístupnost', value: movie.ageRating });
+
+  const profile: FilmProfileData = {
+    slug: movie.slug,
+    title: movie.title,
+    originalTitle: movie.originalTitle,
+    contentType: movie.contentType,
+    year: displayYear,
+    runtimeMinutes: movie.runtimeMinutes,
+    genres: genres.map((g) => valueLabel(g)),
+    countries: splitNames(movie.countries).map((c) => valueLabel(c)),
+    poster: movie.poster,
+    backdrop: backdropPhoto,
+    synopsis: movie.synopsis,
+    director: splitNames(movie.director),
+    screenplay: splitNames(movie.screenplay),
+    cinematography: splitNames(movie.cinematography),
+    music: splitNames(movie.music),
+    cast: castDetails.slice(0, 12).map((c) => ({ name: c.name, photo: c.photo, role: null, slug: c.slug })),
+    facts,
+    trailer: primaryVideo ? { thumb: `https://i.ytimg.com/vi/${primaryVideo.youtubeId}/hqdefault.jpg`, url: `https://www.youtube.com/watch?v=${primaryVideo.youtubeId}` } : null,
+    critic:
+      criticReview && criticRating !== null
+        ? {
+            author: displayUserName(criticReview.author.name, t),
+            authorAvatar: criticReview.author.avatar,
+            publishedAt: new Date(criticReview.createdAt).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'long', year: 'numeric' }),
+            rating: criticRating,
+            verdict: firstSentence || '',
+            paragraphs: criticParagraphs,
+            pullQuote: null,
+            pros: [],
+            cons: []
+          }
+        : null,
+    audience: movie.ratings.length > 0 || percent !== null ? { percent: percent ?? 0, count: movie.ratings.length, distribution: ratingBuckets } : null,
+    news: relatedNews.slice(0, 4).map((n) => ({
+      slug: n.slug,
+      title: n.title,
+      image: n.coverImage,
+      date: new Date(n.createdAt).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric' })
+    })),
+    similar: [],
+    seasons: seasons.map((s) => ({ number: s.number, episodes: s.episodeCount, year: s.year ? String(s.year) : null }))
+  };
+
+  const otherReviews = sortedReviews.filter((r) => r.id !== criticReview?.id);
+
   return (
-    <div className="pt-6">
+    <div className="kr pb-4">
       <script
         nonce={(await headers()).get('x-nonce') ?? undefined}
         type="application/ld+json"
@@ -494,630 +588,68 @@ export default async function MoviePage(props: { params: Promise<{ slug: string 
         }}
       />
       {!movie.approved && (
-        <div className="mb-5 bg-amber-50 border border-amber-300 text-amber-800 text-sm font-semibold rounded-xl px-4 py-3">
-          {t('movie.caka_na_schvalenie')}
+        <div className="max-w-[1080px] mx-auto px-4 sm:px-5 pt-4">
+          <div className="bg-amber-50 border border-amber-300 text-amber-800 text-sm font-semibold rounded px-4 py-3">{t('movie.caka_na_schvalenie')}</div>
         </div>
       )}
-      <div className="grid md:grid-cols-[1fr_260px] gap-8 mb-8">
-        <div className="min-w-0">
-          {/* Mobilná hlavička — poradie podľa referenčného návrhu: originálny názov, lokálny názov s vlajkou, plagát + trailer, žánre, krajina/rok/dĺžka */}
-          <div className="sm:hidden mb-5 border border-line rounded-xl">
-            <div className="bg-surface px-4 py-3 rounded-t-xl">
-              {movie.originalTitle && movie.originalTitle !== movie.title ? (
-                <h1 className="font-display font-extrabold text-2xl text-ink leading-tight mb-1">{movie.originalTitle}</h1>
-              ) : (
-                <h1 className="font-display font-extrabold text-2xl text-ink leading-tight">{movie.title}</h1>
-              )}
-              {movie.originalTitle && movie.originalTitle !== movie.title && (
-                <div className="flex items-center gap-1.5">
-                  <FlagCZ />
-                  <span className="text-base font-semibold text-ink">{movie.title}</span>
-                </div>
-              )}
-            </div>
-
-            <div className="p-4">
-              <div className={`relative flex gap-3 mb-3 w-full min-w-0 overflow-hidden ${!primaryVideo ? 'justify-center' : ''}`}>
-                <div className={`relative flex-none rounded-xl overflow-hidden shadow-xl border border-line aspect-[2/3] bg-surface ${primaryVideo ? 'w-32' : 'w-44'}`}>
-                  {movie.poster && <img src={movie.poster} alt={movie.title} className="absolute inset-0 w-full h-full object-cover" />}
-                  {movie.isCamVersion && (
-                    <span className="absolute top-1.5 right-1.5 text-[11px] font-bold px-2 py-0.5 rounded-full bg-danger text-white shadow-sm">
-                      CAM
-                    </span>
-                  )}
-                </div>
-                {primaryVideo && (
-                  <div className="relative flex-1 min-w-0 rounded-xl overflow-hidden border border-line bg-black aspect-video">
-                    <YouTubeSubtitlePlayer videoId={primaryVideo.youtubeId} subtitles={primaryVideo.subtitles} fill />
-                  </div>
-                )}
-              </div>
-
-              {genres.length > 0 && (
-                <div className="text-sm mb-1.5 leading-relaxed">
-                  {genres.map((g, i) => (
-                    <span key={g}>
-                      {i > 0 && <span className="text-muted"> · </span>}
-                      <Link href={`/recenzie?genre=${encodeURIComponent(g)}`} className="text-accent font-semibold hover:underline">
-                        {valueLabel(g)}
-                      </Link>
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              <div className="flex items-start justify-between gap-3">
-                <div className="text-sm text-muted">
-                  {[valueListLabel(movie.countries), displayYear, movie.runtimeMinutes ? `${movie.runtimeMinutes} ${t('movie.min')}` : null].filter(Boolean).join(' · ')}
-                </div>
-                {effectiveBudget && !isVodOnly && (
-                  <details className="flex-none text-right">
-                    <summary className="cursor-pointer select-none text-xs font-semibold text-accent list-none">{t('boxoffice.nadpis')}</summary>
-                    <div className="mt-2 text-right">
-                      <BoxOfficeStatus
-                        budget={effectiveBudget}
-                        marketingBudget={movie.marketingBudget}
-                        boxOffice={effectiveBoxOffice}
-                        domesticBoxOffice={movie.domesticBoxOffice}
-                        internationalBoxOffice={movie.internationalBoxOffice}
-                        chinaBoxOffice={movie.chinaBoxOffice}
-                        ancillaryRevenue={movie.ancillaryRevenue}
-                        rank={boxOfficeRank}
-                        rankType={boxOfficeRankType}
-                        totalRanked={boxOfficeTotalRanked}
-                        compact
-                        labels={{
-                          ciel: t('boxoffice.ciel'),
-                          ziskovy: t('boxoffice.ziskovy'),
-                          nedosiahnute: t('boxoffice.nedosiahnute'),
-                          nad_cielom: t('boxoffice.nad_cielom'),
-                          do_ciela: t('boxoffice.do_ciela'),
-                          domace: t('boxoffice.domace'),
-                          medzinarodne: t('boxoffice.medzinarodne'),
-                          celosvetovo: t('boxoffice.celosvetovo'),
-                          vsetky_uvedenia: t('boxoffice.vsetky_uvedenia')
-                        }}
-                      />
-                    </div>
-                  </details>
-                )}
-              </div>
-            </div>
-
-            <div className="px-4 pb-3">
-              <div className="space-y-1 text-sm border border-line rounded-xl p-3 bg-surface">
-                {movie.director && (
-                  <div><span className="text-muted">{t('movie.rezia')} </span><span className="text-ink font-medium"><PersonNameList names={movie.director.split(',').map((x) => x.trim())} slugByName={slugByName} /></span></div>
-                )}
-                {movie.screenplay && (
-                  <div><span className="text-muted">{t('movie.scenar')} </span><span className="text-ink font-medium"><PersonNameList names={movie.screenplay.split(',').map((x) => x.trim())} slugByName={slugByName} /></span></div>
-                )}
-                {movie.cinematography && (
-                  <div><span className="text-muted">{t('movie.kamera')} </span><span className="text-ink font-medium"><PersonNameList names={movie.cinematography.split(',').map((x) => x.trim())} slugByName={slugByName} /></span></div>
-                )}
-                {movie.music && (
-                  <div><span className="text-muted">{t('movie.hudba')} </span><span className="text-ink font-medium"><PersonNameList names={movie.music.split(',').map((x) => x.trim())} slugByName={slugByName} /></span></div>
-                )}
-                {cast.length > 0 && (
-                  <div><span className="text-muted">{t('movie.hraju_dvojbodka')} </span><span className="text-ink font-medium"><PersonNameList names={cast} slugByName={slugByName} /></span></div>
-                )}
-              </div>
-            </div>
-
-            {hasOnline && (
-              <div className="px-4 pb-3">
-                <OnlinePlayButton label="Přehrát online" title={movie.title} hasDubbing={!!movie.hasDubbing} hasSubtitles={!!movie.hasSubtitles} isCam={!!movie.isCamVersion}>
-                  {onlineContent}
-                </OnlinePlayButton>
-              </div>
-            )}
-            <div className="px-4 pb-4">
-              <MovieQuickActionsBar
-                movieId={movie.id}
-                movieSlug={movie.slug}
-                movieTitle={movie.title}
-                movieYear={movie.year}
-                myReviewId={myReview?.id || null}
-                myReviewBody={myReview?.body || ''}
-                myReviewRating={myRating?.value || 0}
-                initialInWatchlist={isInWatchlist}
-                initialInFavorites={isInFavorites}
-                isLoggedIn={!!viewerId}
-              />
-            </div>
-          </div>
-
-          <div className="hidden sm:block relative mb-4 border border-line rounded-xl p-4">
-            <div className="flex gap-5 items-start">
-            <div className="w-32 sm:w-40 flex-none relative rounded-xl overflow-hidden shadow-xl border border-line aspect-[2/3] bg-surface">
-              {movie.poster && <img src={movie.poster} alt={movie.title} className="absolute inset-0 w-full h-full object-cover" />}
-              {movie.isCamVersion && (
-                <span className="absolute top-1.5 right-1.5 text-[11px] font-bold px-2 py-0.5 rounded-full bg-danger text-white shadow-sm">
-                  CAM
-                </span>
-              )}
-            </div>
-            <div className="min-w-0 pt-1 flex-1">
-              <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-ink leading-tight mb-1">{movie.title}</h1>
-              {movie.originalTitle && movie.originalTitle !== movie.title && (
-                <p className="text-muted text-sm mb-3">{movie.originalTitle}</p>
-              )}
-
-              {genres.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 mb-3">
-                  {genres.map((g) => (
-                    <span key={g} className="text-xs font-semibold text-ink bg-surface border border-line px-2.5 py-1 rounded-full">
-                      {valueLabel(g)}
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              <div className="text-sm text-muted mb-3">
-                {[valueListLabel(movie.countries), displayYear, movie.runtimeMinutes ? `${movie.runtimeMinutes} ${t('movie.min')}` : null].filter(Boolean).join(' · ')}
-              </div>
-
-              {isUpcoming && (
-                <div className="inline-block bg-surface border border-line text-ink text-xs font-semibold px-3 py-1.5 rounded-full mb-3">
-                  {t('movie.premiera')} {movieReleaseDate!.toLocaleDateString('cs-CZ', { day: 'numeric', month: 'long', year: 'numeric' })}
-                </div>
-              )}
-              {!isUpcoming && movie.releaseDate && movie.contentType === 'Seriál' && (
-                <div className="text-xs text-muted mb-3">
-                  {t('movie.na_vod_od')} {new Date(movie.releaseDate).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'long', year: 'numeric' })}
-                </div>
-              )}
-
-              <div className="space-y-1 text-sm border border-line rounded-xl p-3 bg-surface">
-                {movie.director && (
-                  <div><span className="text-muted">{t('movie.rezia')} </span><span className="text-ink font-medium"><PersonNameList names={movie.director.split(',').map((x) => x.trim())} slugByName={slugByName} /></span></div>
-                )}
-                {movie.screenplay && (
-                  <div><span className="text-muted">{t('movie.scenar')} </span><span className="text-ink font-medium"><PersonNameList names={movie.screenplay.split(',').map((x) => x.trim())} slugByName={slugByName} /></span></div>
-                )}
-                {movie.cinematography && (
-                  <div><span className="text-muted">{t('movie.kamera')} </span><span className="text-ink font-medium"><PersonNameList names={movie.cinematography.split(',').map((x) => x.trim())} slugByName={slugByName} /></span></div>
-                )}
-                {movie.music && (
-                  <div><span className="text-muted">{t('movie.hudba')} </span><span className="text-ink font-medium"><PersonNameList names={movie.music.split(',').map((x) => x.trim())} slugByName={slugByName} /></span></div>
-                )}
-                {cast.length > 0 && (
-                  <div><span className="text-muted">{t('movie.hraju_dvojbodka')} </span><span className="text-ink font-medium"><PersonNameList names={cast} slugByName={slugByName} /></span></div>
-                )}
-              </div>
-            </div>
-            </div>
-
-            {hasOnline && (
-              <div className="mt-4 max-w-md">
-                <OnlinePlayButton label="Přehrát online" title={movie.title} hasDubbing={!!movie.hasDubbing} hasSubtitles={!!movie.hasSubtitles} isCam={!!movie.isCamVersion}>
-                  {onlineContent}
-                </OnlinePlayButton>
-              </div>
-            )}
-
-            <MovieQuickActionsBar
-              movieId={movie.id}
-              movieSlug={movie.slug}
-              movieTitle={movie.title}
-              movieYear={movie.year}
-              myReviewId={myReview?.id || null}
-              myReviewBody={myReview?.body || ''}
-              myReviewRating={myRating?.value || 0}
-              initialInWatchlist={isInWatchlist}
-              initialInFavorites={isInFavorites}
-              isLoggedIn={!!viewerId}
-            />
-          </div>
-
-          {/* Mobil — hodnotenie + graf, hneď pod hlavičkou */}
-          <div className="sm:hidden mb-5 border border-line rounded-xl overflow-hidden">
-            <div className="text-center py-6 px-4" style={scoreColorStyle(percent)}>
-              <div className="font-display font-extrabold text-4xl leading-none">{percent === null ? '—' : `${percent}%`}</div>
-              <div className="text-xs opacity-90 mt-1">{movie.ratings.length} {t('movie.hlasov')}</div>
-            </div>
-            {movie.ratings.length > 0 && (
-              <div className="px-4 pt-4 pb-2 border-b border-line bg-card">
-                <RatingDistributionChart values={movie.ratings.map((r) => r.value)} label={t('movie.rozlozenie_hodnoteni')} />
-              </div>
-            )}
-            <div className="p-4 bg-card">
-              <div className="text-xs font-bold uppercase tracking-wide text-muted mb-2">{t('movie.moje_hodnotenie')}</div>
-              {isUpcoming ? (
-                <p className="text-xs text-muted">
-                  {t('movie.este_nemal_premieru')}{' '}
-                  {movieReleaseDate!.toLocaleDateString('cs-CZ', { day: 'numeric', month: 'long', year: 'numeric' })}.
-                </p>
-              ) : viewerId ? (
-                <MovieRatingWidget movieId={movie.id} initialValue={myRating?.value || 0} />
-              ) : (
-                <p className="text-xs text-muted">
-                  <Link href="/login" className="text-accent font-semibold hover:underline">{t('movie.prihlas_sa')}</Link> {t('movie.a_ohodnot_film')}
-                </p>
-              )}
-            </div>
-            <div className="p-4 bg-card border-t border-line">
-              <MovieRatersLists raters={raters} t={t} />
-            </div>
-          </div>
-
-
-          {movie.contentType === 'Seriál' && seasons.length > 0 && (
-            <div className="border border-line rounded-xl overflow-hidden mb-5">
-              <div className="bg-surface px-4 py-2.5 border-b border-line">
-                <h2 className="font-display font-bold text-sm text-ink">
-                  {t('movie.seria')} ({seasons.length}) <span className="text-line mx-1.5">•</span> {t('movie.epizody')} ({seasons.reduce((n, s) => n + s.episodeCount, 0)})
-                </h2>
-              </div>
-              <div className="p-4 bg-card flex flex-wrap gap-2.5">
-                {seasons.map((s) => (
-                  <Link
-                    key={s.id}
-                    href={`/movie/${movie.slug}/sezona/${s.number}`}
-                    className={`flex items-center gap-2 px-3.5 py-2 rounded-lg border text-sm transition-colors ${
-                      s.released
-                        ? 'border-accent/30 hover:border-accent hover:bg-accent/5'
-                        : 'border-line hover:border-ink'
-                    }`}
-                  >
-                    <span className="w-2.5 h-2.5 rounded-[3px] flex-none" style={{ backgroundColor: s.released ? '#E3141F' : '#D9D9D9' }} />
-                    <span className={`font-semibold ${s.released ? 'text-accent' : 'text-muted'}`}>{t('movie.season')} {s.number}</span>
-                    {s.year && <span className="text-muted">· {s.year}</span>}
-                    <span className="text-muted">· {s.episodeCount} {t('movie.epizod')}</span>
-                  </Link>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {effectiveBudget && !isVodOnly && (
-            <details className="hidden sm:block mt-4 text-xs text-muted group">
-              <summary className="cursor-pointer select-none hover:text-ink w-fit">{t('boxoffice.nadpis')}</summary>
-              <div className="mt-2 max-w-xs">
-                <BoxOfficeStatus
-                  budget={effectiveBudget}
-                  marketingBudget={movie.marketingBudget}
-                  boxOffice={effectiveBoxOffice}
-                  domesticBoxOffice={movie.domesticBoxOffice}
-                  internationalBoxOffice={movie.internationalBoxOffice}
-                  chinaBoxOffice={movie.chinaBoxOffice}
-                  ancillaryRevenue={movie.ancillaryRevenue}
-                  rank={boxOfficeRank}
-                  rankType={boxOfficeRankType}
-                  totalRanked={boxOfficeTotalRanked}
-                  compact
-                  labels={{
-                    ciel: t('boxoffice.ciel'),
-                    ziskovy: t('boxoffice.ziskovy'),
-                    nedosiahnute: t('boxoffice.nedosiahnute'),
-                    nad_cielom: t('boxoffice.nad_cielom'),
-                    do_ciela: t('boxoffice.do_ciela'),
-                    domace: t('boxoffice.domace'),
-                    medzinarodne: t('boxoffice.medzinarodne'),
-                    celosvetovo: t('boxoffice.celosvetovo'),
-                    vsetky_uvedenia: t('boxoffice.vsetky_uvedenia')
-                  }}
-                />
-              </div>
-            </details>
-          )}
-
-          <WhereToWatchBox
-            isInCinemas={isInCinemas}
-            cinemaHref="/kino"
-            isTv={isTv}
-            services={movie.streamingServices.map((s) => ({
-              id: s.streamingServiceId,
-              name: s.streamingService.name,
-              icon: s.streamingService.icon,
-              color: s.streamingService.color,
-              url: s.url
-            }))}
+      <FilmProfile
+        f={profile}
+        actions={
+          <MovieQuickActionsBar
+            movieId={movie.id}
+            movieSlug={movie.slug}
+            movieTitle={movie.title}
+            movieYear={movie.year}
+            myReviewId={myReview?.id || null}
+            myReviewBody={myReview?.body || ''}
+            myReviewRating={myRating?.value || 0}
+            initialInWatchlist={isInWatchlist}
+            initialInFavorites={isInFavorites}
+            isLoggedIn={!!viewerId}
           />
-
-          {movie.synopsis && (
-            <div className="mb-8 mt-6">
-              <h3 className="font-display font-bold text-lg text-ink mb-2">{t('movie.obsah')}</h3>
-              <ExpandableSynopsis text={movie.synopsis} />
-            </div>
-          )}
-
-
-          <MovieTabsSection
-        primaryTabs={[
-          {
-            key: 'prehlad',
-            label: t('movie.prehlad'),
-            content: (
-              <div className="space-y-8">
-                <div>
-                  <div className="flex items-center justify-between bg-surface border border-line rounded-t-xl px-4 py-2.5">
-                    <span className="text-sm font-bold text-ink">{t('movie.videa')}{totalVideosCount > 0 ? ` (${totalVideosCount})` : embed ? ' (1)' : ''}</span>
-                    {(primaryVideo || embed) && (
-                      <MovieGoToTabButton tabKey="videa" />
-                    )}
-                  </div>
-                  <div className="border border-t-0 border-line rounded-b-xl overflow-hidden">
-                    {primaryVideo ? (
-                      <YouTubeSubtitlePlayer videoId={primaryVideo.youtubeId} subtitles={primaryVideo.subtitles} />
-                    ) : embed ? (
-                      <div className="relative aspect-video bg-night">
-                        <YouTubeSubtitlePlayer videoId={embed} subtitles={[]} title={`Trailer — ${movie.title}`} fill />
-                      </div>
-                    ) : (
-                      <p className="text-sm text-muted p-4">{t('movie.ziadny_trailer')}</p>
-                    )}
-                  </div>
+        }
+        main={
+          <>
+            {movie.contentType === 'Seriál' && seasons.length > 0 && (
+              <section className="mt-12" aria-label="Série">
+                <SectionHead>Série a epizody</SectionHead>
+                <div className="mt-4 flex flex-wrap gap-2.5">
+                  {seasons.map((s) => (
+                    <Link
+                      key={s.id}
+                      href={`/movie/${movie.slug}/sezona/${s.number}`}
+                      className="flex items-center gap-2 px-4 h-11 rounded-[4px] border border-[#dcdbdb] text-[14.5px] hover:border-black transition-colors"
+                    >
+                      <span className="font-bold">{s.number}. série</span>
+                      {s.year && <span className="kr-muted">· {s.year}</span>}
+                      <span className="kr-muted">· {s.episodeCount} epizod</span>
+                    </Link>
+                  ))}
                 </div>
+              </section>
+            )}
 
-                <div>
-                  <div className="flex items-center justify-between bg-surface border border-line rounded-t-xl px-4 py-2.5">
-                    <span className="text-sm font-bold text-ink">{t('movie.recenzie')}{movie.reviews.length > 0 ? ` (${movie.reviews.length})` : ''}</span>
-                    {movie.reviews.length > 5 && (
-                      <MovieGoToTabButton tabKey="recenzie" />
-                    )}
-                  </div>
-                  <div className="border border-t-0 border-line rounded-b-xl p-4">
-                    {top5Reviews.length === 0 ? (
-                      <p className="text-sm text-muted">{t('movie.ziadna_recenzia')}</p>
-                    ) : (
-                      top5Reviews.map((review, i) => (
-                        <div key={review.id} className={i < top5Reviews.length - 1 ? 'mb-8 pb-8 border-b border-line' : ''}>
-                          {renderReviewCard(review, false)}
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-between bg-surface border border-line rounded-t-xl px-4 py-2.5">
-                    <span className="text-sm font-bold text-ink">{t('movie.galeria')}{movie.photos.length > 0 ? ` (${movie.photos.length})` : ''}</span>
-                    {movie.photos.length > 0 && (
-                      <MovieGoToTabButton tabKey="galeria" />
-                    )}
-                  </div>
-                  <div className="border border-t-0 border-line rounded-b-xl overflow-hidden bg-surface">
-                    {movie.photos.length > 0 ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={movie.photos[0].thumbnail} alt="" className="w-full max-h-80 object-cover" />
-                    ) : (
-                      <p className="text-sm text-muted p-4">{t('movie.ziadna_fotka')}</p>
-                    )}
-                  </div>
-                </div>
-
-                {trivia.length > 0 && (
-                  <div>
-                    <div className="flex items-center justify-between bg-surface border border-line rounded-t-xl px-4 py-2.5">
-                      <span className="text-sm font-bold text-ink">{t('movie.zaujimavosti')} ({trivia.length})</span>
-                      <MovieGoToTabButton tabKey="zaujimavosti" />
-                    </div>
-                    <div className="border border-t-0 border-line rounded-b-xl p-4">
-                      <ul className="space-y-3">
-                        {trivia.slice(0, 3).map((tr) => (
-                          <li key={tr.id} className="text-sm text-ink leading-relaxed bg-card border border-line rounded-lg p-3">
-                            <span className="text-accent mr-1">"</span>{tr.text}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
-                )}
+            <section className="mt-12" aria-label="Recenze diváků">
+              <div className="flex items-end justify-between gap-3 border-b-[3px] border-black pb-2">
+                <h2 className="kr-h2 !text-[28px] sm:!text-[32px]">Recenze diváků {otherReviews.length > 0 && <span className="kr-muted font-semibold">({otherReviews.length})</span>}</h2>
+                {otherReviews.length > 1 && <ReviewSortSelect movieSlug={movie.slug} sortMode={sortMode} />}
               </div>
-            )
-          },
-          {
-            key: 'recenzie',
-            label: t('movie.recenzie'),
-            content: (
-              <div>
-                <div className="flex items-center justify-between flex-wrap gap-3 mb-5">
-                  <h3 className="font-display font-bold text-xl text-ink">
-                    {t('movie.recenzie')} {movie.reviews.length > 0 && `(${movie.reviews.length})`}
-                  </h3>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    {viewerId && !isUpcoming && !movie.reviews.some((r) => r.authorId === viewerId) && (
-                      <Link
-                        href={`/movie/${movie.slug}/napisat`}
-                        className="text-xs font-bold text-white bg-accent px-3.5 py-1.5 rounded-full hover:bg-accent-dark whitespace-nowrap"
-                      >
-                        {t('movie.pridat_recenziu')}
-                      </Link>
-                    )}
-                    {movie.reviews.length > 1 && <ReviewSortSelect movieSlug={movie.slug} sortMode={sortMode} />}
-                  </div>
-                </div>
-
-                {sortedReviews.length === 0 ? (
-                  <p className="text-muted text-sm">{t('movie.ziadna_recenzia')}</p>
-                ) : (
-                  sortedReviews.map((review, i) => (
-                    <div key={review.id} className={i < sortedReviews.length - 1 ? 'mb-12 pb-10 border-b border-line' : ''}>
-                      {renderReviewCard(review, true)}
-                    </div>
-                  ))
-                )}
-              </div>
-            )
-          },
-          ...(trivia.length > 0
-            ? [
-              {
-                key: 'zaujimavosti',
-                label: t('movie.zaujimavosti'),
-                content: (
-                  <div>
-                    <h3 className="font-display font-bold text-xl text-ink mb-5">
-                      {t('movie.zaujimavosti')} {trivia.length > 0 && `(${trivia.length})`}
-                    </h3>
-
-                    {trivia.length === 0 ? (
-                      <p className="text-sm text-muted">{t('movie.ziadne_zaujimavosti')}</p>
-                    ) : (
-                      <ul className="space-y-3">
-                        {trivia.map((tr, i) => (
-                          <li key={tr.id} className="text-sm text-ink leading-relaxed bg-surface border border-line rounded-xl p-4 flex gap-3">
-                            <span className="font-display font-bold text-accent flex-none">{i + 1}.</span>
-                            <span>{tr.text}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                )
-              }
-              ]
-            : []),
-          ...(movie.contentType === 'Seriál' && seasons.length > 0
-            ? [
-                {
-                  key: 'epizody',
-                  label: t('movie.epizody'),
-                  content: (
-                    <div>
-                      <h3 className="font-display font-bold text-xl text-ink mb-5">
-                        {t('movie.epizody')} ({seasons.reduce((n, s) => n + s.episodes.length, 0)})
-                      </h3>
-                      <div className="border border-line rounded-xl overflow-hidden divide-y divide-line">
-                        {seasons.map((s) => (
-                          <div key={s.id}>
-                            <Link
-                              href={`/movie/${movie.slug}/sezona/${s.number}`}
-                              className={`flex items-center gap-2 px-4 py-2.5 hover:opacity-80 transition-opacity min-w-0 ${s.released ? 'bg-accent/5' : 'bg-surface'}`}
-                            >
-                              <span className="w-2.5 h-2.5 rounded-[3px] flex-none" style={{ backgroundColor: s.released ? '#E3141F' : '#D9D9D9' }} />
-                              <span className={`text-sm font-bold flex-none ${s.released ? 'text-accent' : 'text-muted'}`}>{t('movie.season')} {s.number}</span>
-                              {s.year && <span className="text-xs text-muted flex-none">· {s.year}</span>}
-                              {!s.released && (
-                                <span className="text-xs text-muted ml-auto truncate min-w-0">
-                                  {s.releaseDate
-                                    ? `${t('movie.vyjde')} ${new Date(s.releaseDate).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'long', year: 'numeric' })}`
-                                    : t('movie.este_nevysla')}
-                                </span>
-                              )}
-                            </Link>
-                            <div className="divide-y divide-line">
-                              {s.episodes.map((e) => {
-                                const code = `S${String(s.number).padStart(2, '0')}E${String(e.number).padStart(2, '0')}`;
-                                const epPercent = computePercent(e.ratings);
-                                const dotColor = !s.released ? '#D9D9D9' : epPercent !== null ? scoreColorStyle(epPercent).backgroundColor : '#E8E7E5';
-                                return (
-                                  <Link
-                                    key={e.id}
-                                    href={`/movie/${movie.slug}/sezona/${s.number}/epizoda/${e.number}`}
-                                    className="flex items-center gap-2.5 px-4 py-2.5 bg-card hover:bg-surface transition-colors min-w-0"
-                                  >
-                                    <span className="w-2 h-2 rounded-[2px] flex-none" style={{ backgroundColor: dotColor }} />
-                                    <span className={`text-sm truncate min-w-0 ${s.released ? 'text-ink font-semibold' : 'text-muted'}`}>
-                                      {e.title || `${t('movie.epizoda')} ${e.number}`}
-                                    </span>
-                                    <span className="text-xs text-muted flex-none">({code})</span>
-                                    {s.released && epPercent !== null && <span className="text-xs text-muted ml-auto flex-none">{epPercent}%</span>}
-                                  </Link>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )
-                }
-              ]
-            : []),
-          {
-            key: 'videa',
-            label: t('movie.videa'),
-            desktopOnly: true,
-            content: (
-              <div>
-                <h3 className="font-display font-bold text-xl text-ink mb-5">
-                  {t('movie.videa')} {totalVideosCount > 0 && `(${totalVideosCount})`}
-                </h3>
-
-                {totalVideosCount > 0 ? (
-                  <MovieVideoTabs groups={videoGroups} />
-                ) : embed ? (
-                  <div className="relative rounded-xl overflow-hidden bg-surface aspect-video max-w-2xl">
-                        <YouTubeSubtitlePlayer videoId={embed} subtitles={[]} title={`Trailer — ${movie.title}`} fill />
-                      </div>
-                ) : (
-                  <p className="text-sm text-muted">{t('movie.ziadne_video')}</p>
-                )}
-              </div>
-            )
-          },
-          {
-            key: 'galeria',
-            desktopOnly: true,
-            label: t('movie.galeria'),
-            content:
-              movie.photos.length > 0 ? (
-                <MovieGallery movieId={movie.id} photos={movie.photos} noHeading />
+              {otherReviews.length === 0 ? (
+                <p className="mt-4 text-[15px] kr-muted">Zatím žádné recenze diváků.</p>
               ) : (
-                <p className="text-sm text-muted">{t('movie.ziadna_fotka')}</p>
-              )
-          },
-        ]}
-        moreTabs={[
-          {
-            key: 'hraju',
-            label: t('movie.hraju'),
-            content:
-              castDetails.length > 0 ? (
-                <div className="divide-y divide-line border-t border-line">
-                  {castDetails.map((actor) => (
-                    <div key={actor.name} className="flex gap-4 py-5">
-                      <div className="w-16 h-16 rounded-lg bg-surface flex-none overflow-hidden">
-                        {actor.photo ? (
-                          <img src={actor.photo} alt={actor.name} className="w-full h-full object-cover" />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center">
-                            <IconUser className="w-6 h-6 text-muted" />
-                          </div>
-                        )}
-                      </div>
-                      <div className="min-w-0">
-                        {actor.slug ? (
-                          <Link href={`/osobnost/${actor.slug}`} className="font-display font-bold text-ink hover:text-accent transition-colors">
-                            {actor.name}
-                          </Link>
-                        ) : (
-                          <span className="font-display font-bold text-ink">{actor.name}</span>
-                        )}
-                        {actor.birthPlace && <div className="text-xs text-muted mt-0.5">{actor.birthPlace}</div>}
-
-                        {actor.topMovies.length > 0 && (
-                          <div className="mt-2">
-                            <div className="text-xs text-muted mb-1">{t('movie.najlepsie_filmy')}</div>
-                            <div className="space-y-0.5">
-                              {actor.topMovies.map((m) => (
-                                <div key={m.slug} className="flex items-center gap-1.5 text-sm">
-                                  <span className="w-2 h-2 rounded-sm bg-accent flex-none" />
-                                  <Link href={`/movie/${m.slug}`} className="text-accent hover:underline">{m.title}</Link>
-                                  <span className="text-muted">· {m.year}</span>
-                                  {m.contentType && m.contentType !== 'Film' && (
-                                    <span className="text-muted">· {m.contentType}</span>
-                                  )}
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                      </div>
+                <div className="divide-y divide-[color:var(--kr-rule)]">
+                  {otherReviews.map((r) => (
+                    <div key={r.id} className="py-5">
+                      {renderReviewCard(r, true)}
                     </div>
                   ))}
                 </div>
-              ) : (
-                <p className="text-sm text-muted">{t('movie.ziadne_obsadenie')}</p>
-              )
-          },
-          {
-            key: 'diskusia',
-            label: t('movie.diskusia'),
-            content: (
-              <div>
+              )}
+            </section>
+
+            <section className="mt-12" aria-label="Diskuze">
+              <SectionHead>Diskuze</SectionHead>
+              <div className="mt-4">
                 <MovieDiscussionSection
                   movieId={movie.id}
                   comments={discussionCommentsSerialized}
@@ -1126,74 +658,42 @@ export default async function MoviePage(props: { params: Promise<{ slug: string 
                   isFollowing={isFollowingDiscussion}
                 />
               </div>
-            )
-          }
-        ]}
-      />
+            </section>
 
-      <RelatedNewsBox items={relatedNews} />
-
-      <div className="sm:hidden mt-5">
-        <TagsBox tags={movieTags} />
-      </div>
-
-      <div className="sm:hidden mt-5">
-        <MovieLinksBox
-          links={movie.links.map((l) => ({
-            id: l.linkTypeId,
-            name: l.linkType.name,
-            icon: l.linkType.icon,
-            color: l.linkType.color,
-            url: l.url
-          }))}
-        />
-      </div>
-
-      <div className="sm:hidden mt-5">
-        <MoviePremieresBox ageRating={movie.ageRating} premieres={movie.premiereDates} />
-      </div>
-
-        </div>
-
-        <div>
-          <div className="border border-line rounded-xl overflow-hidden">
-            <div className="hidden sm:block text-center py-6 px-4" style={scoreColorStyle(percent)}>
-              <div className="font-display font-extrabold text-4xl leading-none">{percent === null ? '—' : `${percent}%`}</div>
-              <div className="text-xs opacity-90 mt-1">{movie.ratings.length} {t('movie.hlasov')}</div>
+            {movie.photos.length > 0 && (
+              <section className="mt-12" aria-label="Galerie">
+                <SectionHead>Galerie</SectionHead>
+                <div className="mt-4">
+                  <MovieGallery movieId={movie.id} photos={movie.photos} noHeading />
+                </div>
+              </section>
+            )}
+          </>
+        }
+        side={
+          <>
+            <div>
+              <SectionHead>Moje hodnocení</SectionHead>
+              <div className="mt-4">
+                {isUpcoming ? (
+                  <p className="text-[14px] kr-muted">
+                    Premiéra {movieReleaseDate!.toLocaleDateString('cs-CZ', { day: 'numeric', month: 'long', year: 'numeric' })}.
+                  </p>
+                ) : viewerId ? (
+                  <MovieRatingWidget movieId={movie.id} initialValue={myRating?.value || 0} />
+                ) : (
+                  <p className="text-[14px] kr-muted">
+                    <Link href="/login" className="font-bold text-black underline">Přihlas se</Link> a ohodnoť {movie.contentType === 'Seriál' ? 'seriál' : 'film'}.
+                  </p>
+                )}
+              </div>
             </div>
-
-            {movie.ratings.length > 0 && (
-              <div className="hidden sm:block px-4 pt-4 pb-2 border-b border-line bg-card">
-                <RatingDistributionChart values={movie.ratings.map((r) => r.value)} label={t('movie.rozlozenie_hodnoteni')} />
+            {viewerId && (
+              <div>
+                <MovieNoteBox movieId={movie.id} initialBody={myNote?.body || ''} />
               </div>
             )}
-
-            <div className="hidden sm:block p-4 bg-card border-b border-line">
-              <div className="text-xs font-bold uppercase tracking-wide text-muted mb-2">{t('movie.moje_hodnotenie')}</div>
-              {isUpcoming ? (
-                <p className="text-xs text-muted">
-                  {t('movie.este_nemal_premieru')}{' '}
-                  {movieReleaseDate!.toLocaleDateString('cs-CZ', { day: 'numeric', month: 'long', year: 'numeric' })}.
-                </p>
-              ) : viewerId ? (
-                <MovieRatingWidget movieId={movie.id} initialValue={myRating?.value || 0} />
-              ) : (
-                <p className="text-xs text-muted">
-                  <Link href="/login" className="text-accent font-semibold hover:underline">{t('movie.prihlas_sa')}</Link> {t('movie.a_ohodnot_film')}
-                </p>
-              )}
-            </div>
-
-            <div className="hidden sm:block p-4 bg-card">
-              <MovieRatersLists raters={raters} t={t} />
-            </div>
-          </div>
-
-          <div className="hidden sm:block mt-4">
-            <TagsBox tags={movieTags} />
-          </div>
-
-          <div className="hidden sm:block mt-4">
+            <MoviePremieresBox ageRating={movie.ageRating} premieres={movie.premiereDates} />
             <MovieLinksBox
               links={movie.links.map((l) => ({
                 id: l.linkTypeId,
@@ -1203,28 +703,10 @@ export default async function MoviePage(props: { params: Promise<{ slug: string 
                 url: l.url
               }))}
             />
-          </div>
-
-          <div className="hidden sm:block mt-4">
-            <MoviePremieresBox ageRating={movie.ageRating} premieres={movie.premiereDates} />
-          </div>
-
-          {viewerId && (
-            <div className="mt-4">
-              <MovieNoteBox movieId={movie.id} initialBody={myNote?.body || ''} />
-            </div>
-          )}
-
-          {movie.tmdbId && (
-            <div className="mt-4">
-              <SimilarMoviesBox
-                tmdbId={movie.tmdbId}
-                mediaType={movie.contentType === 'Seriál' ? 'tv' : 'movie'}
-              />
-            </div>
-          )}
-        </div>
-      </div>
+            {movie.tmdbId && <SimilarMoviesBox tmdbId={movie.tmdbId} mediaType={movie.contentType === 'Seriál' ? 'tv' : 'movie'} />}
+          </>
+        }
+      />
 
       {isAdmin && <AdminQuickEditButton movieId={movie.id} />}
       {isAdmin && <AdminQuickDeleteButton movieId={movie.id} movieTitle={movie.title} />}
