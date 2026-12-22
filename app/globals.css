@@ -680,3 +680,33 @@ img.pf-fan { display: block; }
 .kr-timeline > * { position: relative; padding-left: 26px; }
 .kr-timeline > *::before { content: ""; position: absolute; left: 0; top: 7px; width: 12px; height: 12px; border-radius: 50%; background: #999; border: 3px solid var(--kr-dark); }
 .kr-timeline > *:first-child::before { background: var(--kr-gold); }
+
+/* ==========================================================================
+   KrálFilmu.cz — nový dizajn (tmavý, filmový), predpona .kf-
+   ========================================================================== */
+.kf { --kf-bg: #09090B; --kf-s1: #121216; --kf-s2: #1A1A20; --kf-muted: #A1A1AA; --kf-dim: #71717A; --kf-gold: #F5B800; font-family: var(--font-body), 'Inter', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.kf-img { overflow: hidden; background: #1A1A20; }
+.kf-img:not(.absolute):not(.fixed) { position: relative; }
+.kf-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .5s cubic-bezier(.2,.7,.2,1); }
+.group:hover .kf-img img { transform: scale(1.035); }
+.kf-scroll { scrollbar-width: none; }
+.kf-scroll::-webkit-scrollbar { display: none; }
+.kf-outline-num { color: #09090B; -webkit-text-stroke: 3px rgba(255,255,255,.42); }
+@media (min-width: 1360px) { .kf-fade { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 90px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 90px), transparent); } }
+
+/* ==========================================================================
+   KrálFilmu.cz — redakčný dizajn (biely filmový magazín), predpona .ed-
+   Písma: --font-ed-serif (Newsreader), --font-ed-sans (Libre Franklin)
+   ========================================================================== */
+.ed { --ed-ink: #111111; --ed-text: #3A3A3A; --ed-muted: #6E6E6E; --ed-rule: #E2E2E2; --ed-tint: #F4F3EF; --ed-red: #C8102E; font-family: var(--font-ed-sans), 'Libre Franklin', Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+.ed-serif { font-family: var(--font-ed-serif), 'Newsreader', Georgia, serif; }
+.ed-sans { font-family: var(--font-ed-sans), 'Libre Franklin', Arial, sans-serif; }
+.ed-display { font-family: var(--font-ed-serif), 'Newsreader', Georgia, serif; font-weight: 600; letter-spacing: -0.012em; font-optical-sizing: auto; }
+.ed-kicker { font-family: var(--font-ed-sans), 'Libre Franklin', Arial, sans-serif; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--ed-red); }
+.ed-img { overflow: hidden; background: #E9E7E2; }
+.ed-img:not(.absolute):not(.fixed) { position: relative; }
+.ed-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .6s cubic-bezier(.2,.7,.2,1); }
+.group:hover .ed-img img { transform: scale(1.03); }
+.ed-dropcap::first-letter { float: left; font-family: var(--font-ed-serif), 'Newsreader', Georgia, serif; font-weight: 600; font-size: 4.1em; line-height: .82; margin: .08em .1em 0 0; color: var(--ed-red); }
+.ed-noscroll { scrollbar-width: none; }
+.ed-noscroll::-webkit-scrollbar { display: none; }

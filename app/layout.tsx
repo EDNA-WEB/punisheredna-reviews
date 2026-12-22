@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Poppins, Inter, Roboto, Roboto_Condensed } from 'next/font/google';
+import { Poppins, Inter, Newsreader, Libre_Franklin } from 'next/font/google';
 import { cookies, headers } from 'next/headers';
 import { detectTvMode } from '@/lib/tvMode';
 import './globals.css';
@@ -9,8 +9,9 @@ import { getDictionary, getUserLanguage } from '@/lib/i18n';
 import SiteWallpaper from '@/components/SiteWallpaper';
 import CookieConsentBanner from '@/components/CookieConsentBanner';
 import SiteChrome from '@/components/SiteChrome';
-import NewsHeader from '@/components/portal/NewsHeader';
-import NewsFooter from '@/components/portal/NewsFooter';
+import EdHeader from '@/components/ed/EdHeader';
+import EdFooter from '@/components/ed/EdFooter';
+import Logo from '@/components/Logo';
 import GuestSiteCount from '@/components/GuestSiteCount';
 import GuestShell from '@/components/GuestShell';
 import HideOnShared from '@/components/HideOnShared';
@@ -30,15 +31,16 @@ const display = Poppins({
   variable: '--font-display',
   weight: ['600', '700', '800']
 });
-const roboto = Roboto({
+const edSerif = Newsreader({
   subsets: ['latin', 'latin-ext'],
-  variable: '--font-roboto',
-  weight: ['400', '500', '700']
+  variable: '--font-ed-serif',
+  weight: ['400', '500', '600', '700'],
+  style: ['normal', 'italic']
 });
-const robotoCond = Roboto_Condensed({
+const edSans = Libre_Franklin({
   subsets: ['latin', 'latin-ext'],
-  variable: '--font-cond',
-  weight: ['600', '700', '800']
+  variable: '--font-ed-sans',
+  weight: ['400', '500', '600', '700', '800']
 });
 const body = Inter({
   subsets: ['latin', 'latin-ext'],
@@ -151,7 +153,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           }}
         />
       </head>
-      <body className={`${display.variable} ${body.variable} ${roboto.variable} ${robotoCond.variable} font-body text-ink overflow-x-hidden`}>
+      <body className={`${display.variable} ${body.variable} ${edSerif.variable} ${edSans.variable} font-body text-ink overflow-x-hidden`}>
         <ServiceWorkerRegister />
         <TvModeToggle />
         <TranslationProvider dict={dict}>
@@ -162,10 +164,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 top={
                   <>
                     <TvNavigation />
-                    <NewsHeader />
+                    <EdHeader />
                   </>
                 }
-                footer={<NewsFooter />}
+                footer={<EdFooter logo={<Logo className="h-[44px] w-auto !text-white" />} />}
               >
                 {children}
               </SiteChrome>
