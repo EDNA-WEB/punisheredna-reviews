@@ -1,3 +1,4 @@
+import Marquee from './Marquee';
 import Link from 'next/link';
 import { ED_WRAP, EdImg, Kicker, Stars, SectionHead, Byline } from './ui';
 
@@ -24,89 +25,35 @@ export type EdHomeData = {
   top10: EdPoster[];
 };
 
-function Lead({ s }: { s: EdStory }) {
-  return (
-    <Link href={s.href} className="group block">
-      <div className="relative">
-        <EdImg src={s.image} className="aspect-[16/9]" eager />
-        <span className="absolute left-1/2 -translate-x-1/2 -top-3.5 bg-white p-[3px] border border-[color:var(--ed-ink)]">
-          <span className="block border border-[color:var(--ed-ink)] px-3 py-1 ed-serif text-[13px] uppercase tracking-[.14em]">Hlavní zpráva</span>
-        </span>
-      </div>
-      <div className="text-center px-2 sm:px-8">
-        <Kicker className="mt-5 inline-block">{s.kicker}</Kicker>
-        <h1 className="ed-display text-[30px] sm:text-[44px] leading-[1.08] mt-2 group-hover:text-[color:var(--ed-red)] transition-colors">{s.title}</h1>
-        {s.dek && <p className="ed-serif text-[18px] sm:text-[20px] leading-[1.45] text-[color:var(--ed-text)] mt-3">{s.dek}</p>}
-        <Byline author={s.author} date={s.date} className="mt-4" />
-      </div>
-    </Link>
-  );
-}
-
-function Feed({ items }: { items: EdStory[] }) {
-  return (
-    <aside aria-label="Nejnovější">
-      <h2 className="ed-display text-[26px] uppercase tracking-[.01em] pb-2">Nejnovější</h2>
-      <ol>
-        {items.map((s) => (
-          <li key={s.href} className="py-3.5 border-b border-dotted border-[#999] first:pt-1">
-            <Link href={s.href} className="group block">
-              <div className="flex items-center gap-2">
-                <Kicker>{s.kicker}</Kicker>
-                {s.time && <span className="ed-sans text-[11.5px] font-semibold text-[color:var(--ed-muted)] uppercase">{s.time}</span>}
-              </div>
-              <h3 className="ed-serif text-[17px] leading-[1.3] mt-1 group-hover:text-[color:var(--ed-red)] transition-colors">{s.title}</h3>
-            </Link>
-          </li>
-        ))}
-      </ol>
-      <Link href="/novinky" className="mt-4 flex items-center justify-center h-11 border border-[color:var(--ed-ink)] ed-sans text-[12px] font-bold uppercase tracking-[.12em] hover:bg-[color:var(--ed-ink)] hover:text-white transition-colors">
-        Všechny zprávy
-      </Link>
-    </aside>
-  );
-}
-
 export default function EdHome({ d }: { d: EdHomeData }) {
+  const highlights = d.lead ? [d.lead, ...d.stories] : d.feed.slice(0,4);
   return (
-    <div className="ed bg-white text-[color:var(--ed-ink)]">
-      {d.trending.length > 0 && (
-        <div className="bg-[color:var(--ed-tint)] border-b border-[color:var(--ed-rule)]">
-          <div className={ED_WRAP}>
-          <div className="grid sm:grid-cols-3 sm:-mx-6 divide-y sm:divide-y-0 sm:divide-x divide-dotted divide-[#999]">
-            {d.trending.map((t) => (
-              <Link key={t.href} href={t.href} className="group block py-4 sm:px-6">
-                <Kicker>{t.kicker}</Kicker>
-                <div className="ed-sans text-[14.5px] font-bold leading-snug mt-1 group-hover:text-[color:var(--ed-red)]">{t.title}</div>
+    <div className="ed edition">
+      <Marquee items={highlights} />
+      <div className={ED_WRAP}>
+        {!!(d.feed.length || d.trending.length) && <div className="bulletin">
+          {!!d.feed.length && <section>
+            <SectionHead title="Nejnovější" href="/novinky" linkLabel="Všechny zprávy" />
+            {d.feed.map(s => (
+              <Link className="dispatch group" key={s.href} href={s.href}>
+                <EdImg src={s.image} className="aspect-video" />
+                <div>
+                  <Kicker>{s.kicker}</Kicker>
+                  <h3>{s.title}</h3>
+                  <Byline author={s.author} date={s.time || s.date} />
+                </div>
               </Link>
             ))}
-          </div>
-          </div>
-        </div>
-      )}
-
-      <div className={`${ED_WRAP} pt-10`}>
-        <div className="grid lg:grid-cols-[minmax(0,1fr)_330px] gap-10 lg:gap-0">
-          <div className="lg:pr-10 lg:border-r border-[color:var(--ed-rule)] min-w-0">
-            {d.lead && <Lead s={d.lead} />}
-            {d.stories.length > 0 && (
-              <div className="mt-10 pt-8 border-t border-dotted border-[#999] grid sm:grid-cols-3 sm:-mx-5 sm:divide-x divide-dotted divide-[#999] gap-y-8">
-                {d.stories.map((s) => (
-                  <Link key={s.href} href={s.href} className="group block sm:px-5">
-                    <Kicker>{s.kicker}</Kicker>
-                    <EdImg src={s.image} className="aspect-[3/2] mt-2" />
-                    <h3 className="ed-display text-[22px] leading-[1.15] mt-3 group-hover:text-[color:var(--ed-red)] transition-colors">{s.title}</h3>
-                    {s.dek && <p className="ed-sans text-[14px] leading-relaxed text-[color:var(--ed-text)] mt-2 line-clamp-3">{s.dek}</p>}
-                    <Byline author={s.author} date={s.date} className="mt-3" />
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
-          <div className="lg:pl-10 min-w-0">
-            <Feed items={d.feed} />
-          </div>
-        </div>
+          </section>}
+          {!!d.trending.length && <aside>
+            <h2>V kurzu ↗</h2>
+            {d.trending.map((t,i) => (
+              <Link key={t.href} href={t.href}>
+                <span>0{i+1}</span><div><Kicker>{t.kicker}</Kicker><h3>{t.title}</h3></div>
+              </Link>
+            ))}
+          </aside>}
+        </div>}
 
         {d.reviews.length > 0 && (
           <section className="mt-16" aria-label="Recenze">
@@ -114,7 +61,7 @@ export default function EdHome({ d }: { d: EdHomeData }) {
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 lg:gap-x-0 gap-y-10 lg:-mx-6 lg:divide-x divide-dotted divide-[#999]">
               {d.reviews.map((r) => (
                 <Link key={r.href} href={r.href} className="group block lg:px-6 min-w-0">
-                  <EdImg src={r.image} className="aspect-[2/3]" />
+                  <div className="cover"><EdImg src={r.image} className="aspect-[2/3]" /><b>{r.score10}<small>/10</small></b></div>
                   <div className="mt-4 flex items-center justify-between gap-2">
                     <Kicker>Recenze</Kicker>
                     <span className="ed-sans text-[12px] font-bold text-[color:var(--ed-muted)]">{r.meta}</span>
@@ -122,7 +69,7 @@ export default function EdHome({ d }: { d: EdHomeData }) {
                   <h3 className="ed-display text-[23px] leading-[1.12] mt-1.5 group-hover:text-[color:var(--ed-red)] transition-colors">{r.title}</h3>
                   <div className="mt-2 flex items-center gap-2.5">
                     <Stars score10={r.score10} size={17} />
-                    <span className="ed-sans text-[13px] font-bold">{r.score10}/10</span>
+                    
                   </div>
                   <p className="ed-serif italic text-[16px] leading-[1.45] text-[color:var(--ed-text)] mt-2.5 line-clamp-3">„{r.verdict}“</p>
                   <Byline author={r.author} className="mt-3" />
