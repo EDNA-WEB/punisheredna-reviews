@@ -1,7 +1,7 @@
 /* KrálFilmu — schválené návrhy (prosinec 2026). Spoločné prvky + jednotlivé stránky. */
 .kf{--acid:#ceff38;--night:#101018;--vio:#6236d5;--vio2:#8b6cff;--tint:#f1effc;--soft:#f7f6fb;--line:#e6e4ef;--muted:#6d6a80;--faint:#9c99b0;
   font-family:var(--font-ed-sans),Arial,sans-serif;color:#101018}
-.kf a{color:inherit;text-decoration:none}
+:where(.kf) a{color:inherit;text-decoration:none}
 .kf *{box-sizing:border-box}
 .kf img{display:block;object-fit:cover}
 .kf-w{max-width:1240px;margin:0 auto;padding:0 32px}
@@ -738,3 +738,7 @@
   .kf-cat .kf-more .kf-btn{width:100%;justify-content:center}
 }
 @media(min-width:560px) and (max-width:900px){.kf-cat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Karty s fotkou: text vždy biely + silnejší tieň pod textom na mobile */
+.kf-nw-card,.kf-nw-card h2{color:#fff}
+@media(max-width:760px){.kf-nw-card::after{background:linear-gradient(0deg,#101018 12%,#101018cc 45%,#10101800 85%)}}
