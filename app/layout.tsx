@@ -71,8 +71,8 @@ export async function generateViewport(): Promise<Viewport> {
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: { default: 'KrálFilmu.cz — recenze a hodnocení filmů a seriálů', template: '%s | KrálFilmu.cz' },
-  description: 'KrálFilmu.cz — recenze, hodnocení a vše ze světa filmu. Premiéry v kinech i na VOD, herci, tvůrci a diskuze.',
+  title: { default: 'KrálFilmu.cz — novinky ze světa filmu a seriálů', template: '%s | KrálFilmu.cz' },
+  description: 'KrálFilmu.cz — novinky ze světa filmu a seriálů, box office, žebříčky a premiéry v kinech i na VOD, herci, tvůrci a diskuze.',
   manifest: '/manifest.json',
   icons: {
     icon: [
