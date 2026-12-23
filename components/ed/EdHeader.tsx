@@ -6,6 +6,7 @@ import Logo from '../Logo';
 import SearchBar from '../SearchBar';
 import AvatarMenu from '../AvatarMenu';
 import EdMasthead from './EdMasthead';
+import { loadEdTrending } from '@/lib/edTrending';
 
 // Serverová časť hlavičky: dátum, prihlásený používateľ, odkaz do administrácie.
 export default async function EdHeader() {
@@ -18,6 +19,7 @@ export default async function EdHeader() {
     const u = await prisma.user.findUnique({ where: { id: userId }, select: { avatar: true } }).catch(() => null);
     avatar = u?.avatar || null;
   }
+  const trending = await loadEdTrending().catch(() => ({ topics: [], boxOffice: null }));
   const adminHref = role === 'ADMIN' ? '/admin' : isEditor ? '/admin/news/new' : null;
   const date = new Date().toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Prague' });
 
@@ -38,5 +40,5 @@ export default async function EdHeader() {
     </Link>
   );
 
-  return <EdMasthead adminHref={adminHref} date={date} account={account} search={<SearchBar />} logo={<Logo className="h-[34px] sm:h-[52px] w-auto !text-[#111]" />} />;
+  return <EdMasthead trending={trending} adminHref={adminHref} date={date} account={account} search={<SearchBar />} logo={<Logo className="h-[34px] sm:h-[52px] w-auto !text-[#111]" />} />;
 }

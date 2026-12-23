@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { ED_NAV } from './nav';
+import type { EdTrending } from '@/lib/edTrending';
 
 import Brand from './Brand';
 
@@ -18,42 +19,53 @@ const Icon = {
   )
 };
 const Svg = ({ d }: { d: ReactNode }) => (
-  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
     {d}
   </svg>
 );
 
-// Schválená hlavička č. 3: biely pás (dátum, logo v strede, hľadanie a účet), pod ním tmavý pás s rubrikami.
-export default function EdMasthead({ date, account, search, adminHref }: { logo?: ReactNode; date: string; account: ReactNode; search?: ReactNode; adminHref?: string | null }) {
+// Schválená hlavička č. 4: tmavý pás (fialové logo, rubriky, hľadanie, účet, menu) + zelená lišta „V kurzu“.
+export default function EdMasthead({ date, account, search, adminHref, trending }: {
+  logo?: ReactNode; date: string; account: ReactNode; search?: ReactNode; adminHref?: string | null; trending?: EdTrending;
+}) {
   const pathname = usePathname() || '/';
   const [menu, setMenu] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const active = (href: string) => !href.includes('?') && pathname.startsWith(href);
   const close = () => { setMenu(false); setSearchOpen(false); };
+  const topics = trending?.topics || [];
+  const bo = trending?.boxOffice;
 
   return (
-    <header className="ed mh" onKeyDown={e => { if (e.key === 'Escape') close(); }}>
-      <div className="mh-top">
-        <div className="mh-date">
-          <b>{date}</b>
-          <Link href="/napis-nam">Napište nám</Link>
-        </div>
-        <button type="button" className="mh-btn mh-menu" aria-label="Menu" aria-expanded={menu}
-          onClick={() => { setMenu(!menu); setSearchOpen(false); }}><Svg d={menu ? Icon.close : Icon.menu} /></button>
-        <Link href="/" className="mh-logo" aria-label="KrálFilmu.cz" onClick={close}><Brand /></Link>
-        <div className="mh-right">
-          <button type="button" className="mh-btn" aria-label="Vyhledávání" aria-expanded={searchOpen}
+    <header className="ed mh4" onKeyDown={e => { if (e.key === 'Escape') close(); }}>
+      <div className="mh4-bar">
+        <Link href="/" className="mh4-logo" aria-label="KrálFilmu.cz" onClick={close}><Brand tone="night" /></Link>
+        <nav className="mh4-nav" aria-label="Rubriky">
+          {ED_NAV.map(l => <Link key={l.href} href={l.href} aria-current={active(l.href) ? 'page' : undefined} onClick={close}>{l.label}</Link>)}
+        </nav>
+        <div className="mh4-right">
+          <button type="button" className="mh4-btn" aria-label="Vyhledávání" aria-expanded={searchOpen}
             onClick={() => { setMenu(false); setSearchOpen(!searchOpen); }}><Svg d={searchOpen ? Icon.close : Icon.search} /></button>
-          <div className="mh-account">{account}</div>
+          <div className="mh4-account">{account}</div>
+          <button type="button" className="mh4-btn" aria-label="Menu" aria-expanded={menu}
+            onClick={() => { setMenu(!menu); setSearchOpen(false); }}><Svg d={menu ? Icon.close : Icon.menu} /></button>
         </div>
       </div>
-      <nav className="mh-nav" aria-label="Rubriky">
-        <div className="mh-nav-in">
-          {ED_NAV.map(l => <Link key={l.href} href={l.href} aria-current={active(l.href) ? 'page' : undefined} onClick={close}>{l.label}</Link>)}
+      {(topics.length > 0 || bo) && (
+        <div className="mh4-trend">
+          <div className="mh4-trend-in">
+            <b>V kurzu</b>
+            {topics.map(t => <Link key={t.href + t.label} href={t.href} onClick={close}>{t.label}</Link>)}
+            {bo && (
+              <Link href={bo.href} className="mh4-bo" onClick={close}>
+                Box Office víkendu: <strong>{bo.title}</strong>{bo.gross ? ` ${bo.gross}` : ''}
+              </Link>
+            )}
+          </div>
         </div>
-      </nav>
-      {searchOpen && <div className="mh-search"><div>{search}</div></div>}
-      {menu && <nav className="mh-dir" aria-label="Všechny rubriky">
+      )}
+      {searchOpen && <div className="mh4-search"><div>{search}</div></div>}
+      {menu && <nav className="mh4-dir" aria-label="Všechny rubriky">
         {ED_NAV.map(l => <Link key={l.href} href={l.href} onClick={close}>{l.label}</Link>)}
         <Link href="/napis-nam" onClick={close}>Napište nám</Link>
         {adminHref && <Link href={adminHref} onClick={close}>Administrace</Link>}

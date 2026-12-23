@@ -239,47 +239,47 @@ article.ed.ed-article>figure.art-cover {margin-top:-84px}
 @media(max-width:760px){article.ed.ed-article>figure.art-cover {margin-top:-70px}}
 .reel button>span {white-space:nowrap}
 
-/* Hlavička – schválený návrh č. 3 (biela redakčná hlavička) */
-.ed.mh {background:#fff;color:#101018;--ed-ink:#101018;--ed-red:#6236d5;position:relative;z-index:40}
-.mh-top {max-width:1380px;margin:auto;padding-inline:clamp(16px,4vw,60px);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:104px}
-.mh-date {display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:#5d5a70}
-.mh-date b {color:#101018;font-weight:700}
-.mh-date b::first-letter {text-transform:uppercase}
-.mh-date a {text-decoration:underline;text-underline-offset:3px;width:max-content}
-.mh-date a:hover {color:#6236d5}
-.mh-logo {display:flex;justify-self:center}
-.mh .kf-brand {font-size:46px;gap:.36em}
-.mh .kf-brand svg {width:1.6em;height:1.35em;flex:none}
-.kf-brand-paper {color:#101018}
-.mh-right {justify-self:end;display:flex;gap:10px;align-items:center}
-.mh-btn {display:inline-flex;width:42px;height:42px;align-items:center;justify-content:center;border-radius:50%;border:1px solid #dcd9e8;background:#fff;color:#101018;flex:none}
-.mh-btn:hover {border-color:#6236d5;color:#6236d5}
-.mh-menu {display:none}
-.mh-account {display:flex;align-items:center;font-weight:700;font-size:13px}
-.mh-account>a {display:inline-block;background:#101018;color:#fff;font-weight:800;font-size:13px;padding:12px 18px;border-radius:8px;white-space:nowrap}
-.mh-account>a:hover {background:#6236d5;color:#fff}
-.mh-account>span {gap:14px}
-.mh-account>span>a {color:#6236d5}
-.mh-nav {background:#101018;color:#fff;border-top:1px solid #e6e4ef}
-.mh-nav-in {max-width:1380px;margin:auto;padding-inline:clamp(16px,4vw,60px);display:flex;justify-content:center;gap:clamp(18px,2.6vw,44px);overflow-x:auto;scrollbar-width:none}
-.mh-nav-in::-webkit-scrollbar {display:none}
-.mh-nav a {font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.12em;padding:16px 0;white-space:nowrap;box-shadow:inset 0 -3px transparent}
-.mh-nav a[aria-current],.mh-nav a:hover {box-shadow:inset 0 -3px var(--acid);color:var(--acid)}
-.mh-search {background:#f6f5fb;border-bottom:1px solid #e6e4ef}
-.mh-search>div {max-width:760px;margin:auto;padding:20px}
-.mh-dir {max-width:1380px;margin:auto;padding:28px clamp(16px,4vw,60px);display:grid;grid-template-columns:repeat(4,1fr);gap:18px;font-weight:700;background:#fff;border-bottom:1px solid #e6e4ef}
-.mh-dir a:hover {color:#6236d5}
-.mh-dir small {color:#5d5a70}
-.mh-dir small::first-letter {text-transform:uppercase}
+/* Hlavička – schválený návrh č. 4 (tmavý pás + lišta V kurzu, fialové logo) */
+.ed.mh4 {background:var(--night);color:#fff;--ed-ink:#fff;--ed-red:var(--acid);position:relative;z-index:40}
+.mh4-bar,.mh4-trend-in,.mh4-dir {max-width:1380px;margin:auto;padding-inline:clamp(16px,4vw,60px)}
+.mh4-bar {display:flex;align-items:center;gap:28px;height:72px}
+.mh4-logo {display:flex;flex:none}
+.mh4 .kf-brand {font-size:24px;gap:.36em}
+.mh4 .kf-brand svg {width:1.6em;height:1.35em;flex:none}
+.mh4-nav {display:flex;gap:clamp(12px,1.4vw,24px);font-weight:700;font-size:14px;white-space:nowrap}
+.mh4-nav a {padding:26px 0;box-shadow:inset 0 -3px transparent}
+.mh4-nav a[aria-current],.mh4-nav a:hover {color:var(--acid);box-shadow:inset 0 -3px var(--acid)}
+.mh4-right {margin-left:auto;display:flex;gap:8px;align-items:center}
+.mh4-btn {display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;flex:none;background:#ffffff12;color:#fff}
+.mh4-btn:hover {color:var(--acid)}
+.mh4-account {display:flex;align-items:center;font-weight:700;font-size:13px}
+.mh4-account>a {display:inline-block;background:var(--acid);color:var(--night);font-weight:800;font-size:13px;padding:11px 18px;border-radius:8px;white-space:nowrap}
+.mh4-account>a:hover {background:#fff;color:var(--night)}
+.mh4-account>span {gap:14px}
+.mh4-account>span>a {color:var(--acid)}
+.mh4-trend {background:var(--acid);color:var(--night)}
+.mh4-trend-in {display:flex;align-items:center;gap:22px;height:40px;font-size:13px;font-weight:700;white-space:nowrap;overflow-x:auto;scrollbar-width:none}
+.mh4-trend-in::-webkit-scrollbar {display:none}
+.mh4-trend-in>b {flex:none;font-weight:800;text-transform:uppercase;letter-spacing:.12em;font-size:11.5px;background:var(--night);color:var(--acid);padding:5px 9px;border-radius:4px}
+.mh4-trend-in>a {position:relative;flex:none}
+.mh4-trend-in>a:hover {text-decoration:underline;text-underline-offset:3px}
+.mh4-trend-in>a+a::before {content:"";position:absolute;left:-12px;top:50%;width:3px;height:3px;border-radius:50%;background:#10101870}
+.mh4-trend-in>a.mh4-bo {margin-left:auto;font-weight:600}
+.mh4-trend-in>a.mh4-bo::before {display:none}
+.mh4-bo strong {font-weight:800}
+.mh4-search {background:#f6f5fb;color:#101018;border-bottom:1px solid #e6e4ef}
+.mh4-search>div {max-width:760px;margin:auto;padding:20px}
+.mh4-dir {display:grid;grid-template-columns:repeat(4,1fr);gap:18px;padding-block:28px;font-weight:700;border-top:1px solid #ffffff17}
+.mh4-dir a:hover {color:var(--acid)}
+.mh4-dir small {color:#bcbac9}
+.mh4-dir small::first-letter {text-transform:uppercase}
+@media(max-width:1180px){.mh4-nav {display:none}}
 @media(max-width:760px){
-  .mh-top {height:66px;padding-inline:12px}
-  .mh-date {display:none}
-  .mh-menu {display:inline-flex;justify-self:start}
-  .mh .kf-brand {font-size:21px}
-  .mh-right {gap:6px}
-  .mh-account>a {font-size:0;padding:0;width:42px;height:42px;border-radius:50%;background:#101018 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6'/%3E%3C/svg%3E") center/20px no-repeat}
-  .mh-account>span>a {display:none}
-  .mh-nav-in {justify-content:flex-start;gap:22px;padding-inline:14px}
-  .mh-nav a {font-size:12px;padding:13px 0}
-  .mh-dir {grid-template-columns:1fr 1fr;padding:22px 16px}
+  .mh4-bar {height:60px;gap:10px;padding-inline:12px}
+  .mh4 .kf-brand {font-size:20px}
+  .mh4-right {gap:6px}
+  .mh4-account>a {font-size:0;padding:0;width:42px;height:42px;border-radius:50%;background:#ffffff12 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6'/%3E%3C/svg%3E") center/20px no-repeat}
+  .mh4-account>span>a {display:none}
+  .mh4-trend-in {gap:20px;height:38px;padding-inline:14px}
+  .mh4-dir {grid-template-columns:1fr 1fr;padding:22px 16px}
 }
