@@ -827,3 +827,9 @@
 }
 .admin-embed .kf-ed-top{top:0}
 .admin-content .kf-ed-body textarea{border:0!important;box-shadow:none!important;border-radius:0!important}
+
+/* Autor pri článkoch v zozname (namiesto „TEXT: MENO“) */
+.kf-byline{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font:600 13px/1.3 var(--font-ed-sans),Arial,sans-serif;color:#6d6a80;text-transform:none;letter-spacing:0}
+.kf-byline .av{width:22px;height:22px;border-radius:50%;background:#6236d5;color:#fff;display:grid;place-items:center;font-size:10.5px;font-weight:800;flex:none}
+.kf-byline b{font-weight:800;color:#101018}
+.kf-byline .dot{color:#c4c1d3}

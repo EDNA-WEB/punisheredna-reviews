@@ -21,7 +21,7 @@ const shortDay = (iso: string) => new Date(iso).toLocaleDateString('cs-CZ', { da
 
 function kickerFor(n: { tags: string[]; movie: { contentType: string } | null }) {
   const tag = n.tags.find((t) => t && t.trim().length > 1);
-  if (tag) return tag.trim();
+  if (tag) return tag.trim().replace(/[-_]+/g, ' ');
   if (n.movie?.contentType === 'Seriál') return 'Seriály';
   if (n.movie) return 'Filmy';
   return 'Novinky';

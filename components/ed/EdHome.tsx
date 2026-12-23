@@ -57,7 +57,7 @@ export default function EdHome({ d }: { d: EdHomeData }) {
                     <div>
                       <Kicker>{s.kicker}</Kicker>
                       <h3>{s.title}</h3>
-                      <Byline author={s.author} date={s.time || s.date} />
+                      <Byline author={s.author} date={s.date || s.time} />
                     </div>
                   </Link>
                 ))}

@@ -60,14 +60,15 @@ export function SectionHead({ title, sub, href, linkLabel = 'Zobrazit vše' }: {
 
 export function Byline({ author, date, className = '' }: { author?: string | null; date?: string | null; className?: string }) {
   return (
-    <div className={`ed-sans text-[11.5px] font-bold uppercase tracking-[.08em] text-[color:var(--ed-muted)] ${className}`}>
+    <div className={`kf-byline ${className}`}>
       {author && (
         <>
-          Text: <span className="text-[color:var(--ed-ink)]">{author}</span>
+          <span className="av" aria-hidden="true">{author.slice(0, 1).toUpperCase()}</span>
+          <b>{author}</b>
         </>
       )}
-      {author && date && <span className="mx-2 font-normal">·</span>}
-      {date}
+      {author && date && <span className="dot" aria-hidden="true">·</span>}
+      {date && <span>{date}</span>}
     </div>
   );
 }

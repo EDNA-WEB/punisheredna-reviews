@@ -39,7 +39,7 @@ export default async function AllNewsPage(props: { searchParams: Promise<{ page?
       title: n.title,
       summary: n.summary,
       cover: n.coverImage,
-      tag: n.tags.find((x) => x && x.trim().length > 1) || 'Novinka',
+      tag: (n.tags.find((x) => x && x.trim().length > 1) || 'Novinka').replace(/[-_]+/g, ' '),
       day: at.toLocaleDateString('cs-CZ', { day: 'numeric', timeZone: TZ }),
       month: at.toLocaleDateString('cs-CZ', { month: 'long', year: 'numeric', timeZone: TZ }).replace(/^\d+\.\s*/, ''),
       date: at.toLocaleDateString('cs-CZ', { day: 'numeric', month: 'long', year: 'numeric', timeZone: TZ }),
