@@ -9,7 +9,7 @@ export default function EdFooter(_props: { logo: ReactNode }) {
       <div className="max-w-[1240px] mx-auto px-5 sm:px-8 pt-14 pb-10">
         <div className="flex flex-col items-center text-center">
           <Link href="/" aria-label="KrálFilmu.cz">
-            <Brand />
+            <Brand tone="night" />
           </Link>
           <p className="ed-serif italic text-[17px] text-white/70 mt-3">Zprávy a recenze ze světa filmu a seriálů</p>
         </div>

@@ -38,5 +38,5 @@ export default async function EdHeader() {
     </Link>
   );
 
-  return <EdMasthead date={date} account={account} search={<SearchBar />} logo={<Logo className="h-[34px] sm:h-[52px] w-auto !text-[#111]" />} />;
+  return <EdMasthead adminHref={adminHref} date={date} account={account} search={<SearchBar />} logo={<Logo className="h-[34px] sm:h-[52px] w-auto !text-[#111]" />} />;
 }
