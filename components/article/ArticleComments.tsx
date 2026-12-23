@@ -48,8 +48,8 @@ export default function ArticleComments({
   return (
     <section id="diskuze" className="scroll-mt-28">
       <div className="flex items-center gap-3 mb-5 flex-wrap">
-        <h2 className="font-display font-bold text-[24px] tracking-tight text-ink">
-          {t('clanok.diskuze', 'Diskuze')} <span className="text-muted font-semibold">{total}</span>
+        <h2 className="kf-dh">
+          {t('clanok.diskuze', 'Diskuze')} <span>{total}</span>
         </h2>
         {comments.length > 1 && (
           <div className="ap-segment ml-auto" role="tablist">
@@ -68,7 +68,7 @@ export default function ArticleComments({
       </div>
 
       {sorted.length === 0 ? (
-        <p className="text-muted text-sm">{t('clanok.zadne_komentare', 'Zatím žádné komentáře. Buď první.')}</p>
+        <p className="kf-dempty">{t('clanok.zadne_komentare', 'Zatím žádné komentáře. Buďte první.')}</p>
       ) : (
         <div className="ap-comments">
           {sorted.map((c) => (

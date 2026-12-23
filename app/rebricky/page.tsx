@@ -1,13 +1,9 @@
 import Link from 'next/link';
 import { unstable_cache } from 'next/cache';
 import { prisma } from '@/lib/prisma';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
 import { computePercent } from '@/lib/rating';
-import ScoreBadge from '@/components/ScoreBadge';
-import StarRating from '@/components/StarRating';
-import PersonNameList from '@/components/PersonNameList';
-import { getDictionary, getUserLanguage } from '@/lib/i18n';
+import { sharpImage } from '@/lib/imageQuality';
+import { valueLabel } from '@/lib/valueLabels';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,7 +16,7 @@ const getRanking = unstable_cache(
   async (contentType: string) => {
     const agg = await prisma.rating.groupBy({
       by: ['movieId'],
-      where: { seasonId: null, episodeId: null, movie: { approved: true, contentType } },
+      where: { seasonId: null, episodeId: null, movie: { approved: true, contentType, ...(contentType === 'Film' ? { seasons: { none: {} } } : {}) } },
       _avg: { value: true },
       _count: { _all: true }
     });
@@ -57,102 +53,91 @@ const getRanking = unstable_cache(
       : [];
     return { ranked, people };
   },
-  ['rebricky-v1'],
+  ['rebricky-v2'],
   { revalidate: 600, tags: ['rebricky'] }
 );
 
-export default async function RebrickyPage(props: { searchParams: Promise<{ typ?: string }> }) {
-  const { searchParams } = { ...props, searchParams: await props.searchParams };
-  const session = await getServerSession(authOptions);
-  const viewerId = (session?.user as any)?.id;
-  const dict = await getDictionary(await getUserLanguage());
-  const t = (key: string) => dict[key] || key;
+export const metadata = { title: 'Žebříčky' };
 
-  const activeType = searchParams?.typ === 'serialy' ? 'Seriál' : 'Film';
+// Žebříčky — schválený návrh č. 5: vľavo filtre (žáner, obdobie) a vysvetlenie, vpravo poradie.
+const GENRES = ['Akčný', 'Sci-Fi', 'Horor', 'Dráma', 'Komédia', 'Thriller', 'Dobrodružný', 'Krimi'];
+const PERIODS = [
+  { key: '', label: 'Vše' },
+  { key: 'letos', label: String(new Date().getFullYear()) },
+  { key: 'loni', label: String(new Date().getFullYear() - 1) },
+  { key: 'starsi', label: 'Starší' }
+];
+const img = (u: string | null, w: number) => (u ? sharpImage(u, w) || u : null);
+const votes = (n: number) => `${n} ${n === 1 ? 'hlas' : n < 5 ? 'hlasy' : 'hlasů'}`;
 
-  const { ranked, people } = await getRanking(activeType);
-  const slugByName = new Map(people.map((p) => [p.name, p.slug]));
-
-  // Vlastné hodnotenia prihláseného — jeden malý dopyt len pre zobrazené tituly.
-  const myRatings = viewerId && ranked.length
-    ? await prisma.rating.findMany({
-        where: { userId: viewerId, seasonId: null, episodeId: null, movieId: { in: ranked.map((m) => m.id) } },
-        select: { movieId: true, value: true }
-      })
-    : [];
-  const myByMovie = new Map(myRatings.map((r) => [r.movieId, r.value]));
+export default async function RebrickyPage(props: { searchParams: Promise<{ typ?: string; zanr?: string; obdobi?: string }> }) {
+  const sp = await props.searchParams;
+  const series = sp?.typ === 'serialy';
+  const zanr = GENRES.includes(sp?.zanr || '') ? sp!.zanr! : '';
+  const obdobi = PERIODS.some((p) => p.key === sp?.obdobi) ? sp!.obdobi! : '';
+  const { ranked } = await getRanking(series ? 'Seriál' : 'Film');
+  const y = new Date().getFullYear();
+  const list = ranked.filter((m) => {
+    if (zanr && !(m.genres || '').split(',').map((g) => g.trim()).includes(zanr)) return false;
+    const my = Number(String(m.year || '').slice(0, 4));
+    if (obdobi === 'letos' && my !== y) return false;
+    if (obdobi === 'loni' && my !== y - 1) return false;
+    if (obdobi === 'starsi' && !(my && my < y - 1)) return false;
+    return true;
+  });
+  const q = (o: Record<string, string>) => {
+    const m = { typ: series ? 'serialy' : '', zanr, obdobi, ...o };
+    const p = new URLSearchParams(Object.entries(m).filter(([, v]) => v));
+    const s = p.toString();
+    return s ? `/rebricky?${s}` : '/rebricky';
+  };
 
   return (
-    <div className="pt-8">
-      <h1 className="font-display font-extrabold text-3xl text-ink mb-2">{t('rebricky.nadpis')}</h1>
-      <p className="text-muted mb-6">{t('rebricky.popis')}</p>
-
-      <div className="flex gap-2 mb-8">
-        <Link
-          href="/rebricky"
-          className={`text-sm font-semibold px-4 py-2 rounded-full border transition-colors ${
-            activeType === 'Film' ? 'bg-night text-white border-night' : 'text-muted border-line hover:border-night hover:text-ink'
-          }`}
-        >
-          {t('rebricky.top_filmy')}
-        </Link>
-        <Link
-          href="/rebricky?typ=serialy"
-          className={`text-sm font-semibold px-4 py-2 rounded-full border transition-colors ${
-            activeType === 'Seriál' ? 'bg-night text-white border-night' : 'text-muted border-line hover:border-night hover:text-ink'
-          }`}
-        >
-          {t('rebricky.top_serialy')}
-        </Link>
-      </div>
-
-      {ranked.length === 0 ? (
-        <div className="border border-line rounded-xl p-8 text-center text-muted bg-surface">
-          {t('rebricky.prazdny')}
-        </div>
-      ) : (
-        <div className="border border-line rounded-xl divide-y divide-line overflow-hidden">
-          {ranked.map((m, i) => {
-            const director = m.director ? m.director.split(',').map((x) => x.trim()) : [];
-            const actors = m.cast ? m.cast.split(',').map((x) => x.trim()).slice(0, 2) : [];
-            const myRating = myByMovie.get(m.id) || 0;
-
-            return (
-              <div key={m.id} className="flex items-start gap-4 p-4 bg-card hover:bg-surface transition-colors">
-                <span className="w-6 text-center font-display font-extrabold text-lg text-accent flex-none pt-2">{i + 1}</span>
-
-                <Link href={`/movie/${m.slug}`} className="w-14 h-20 rounded-md bg-surface bg-cover bg-center flex-none" style={m.poster ? { backgroundImage: `url('${m.poster}')` } : undefined} />
-
-                <div className="flex-1 min-w-0 pt-0.5">
-                  <Link href={`/movie/${m.slug}`} className="font-display font-bold text-ink hover:text-accent transition-colors">
-                    {m.title} <span className="text-muted font-normal">({m.year})</span>
-                  </Link>
-                  <div className="text-xs text-muted mt-1">
-                    {[m.countries, m.genres].filter(Boolean).join(' · ')}
-                  </div>
-                  {director.length > 0 && (
-                    <div className="text-xs text-muted mt-1">
-                      <span className="text-ink font-semibold">{t('rebricky.rezia')} </span>
-                      <PersonNameList names={director} slugByName={slugByName} />
-                    </div>
-                  )}
-                  {actors.length > 0 && (
-                    <div className="text-xs text-muted mt-0.5">
-                      <span className="text-ink font-semibold">{t('rebricky.hraju')} </span>
-                      <PersonNameList names={actors} slugByName={slugByName} />
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex-none flex flex-col items-end gap-1.5 pt-0.5">
-                  <ScoreBadge percent={m.percent} count={m.ratingCount} size="sm" />
-                  <StarRating rating={myRating} size="w-3.5 h-3.5" />
-                </div>
+    <div className="kf kf-zeb">
+      <div className="kf-w">
+        <div className="kf-ph"><h1>Žebříčky</h1><p>Nejlépe hodnocené filmy a seriály podle hlasů čtenářů.</p></div>
+        <nav className="kf-pills" style={{ margin: '24px 0 28px' }} aria-label="Typ">
+          <Link href={q({ typ: '' })} aria-current={!series ? 'page' : undefined}>Top filmy</Link>
+          <Link href={q({ typ: 'serialy' })} aria-current={series ? 'page' : undefined}>Top seriály</Link>
+        </nav>
+        <div className="kf-zeb-lay">
+          <aside className="kf-zeb-side">
+            <div>
+              <h4>Žánr</h4>
+              <div className="kf-chips">
+                <Link href={q({ zanr: '' })} aria-current={!zanr ? 'true' : undefined}>Vše</Link>
+                {GENRES.map((g) => <Link key={g} href={q({ zanr: g })} aria-current={g === zanr ? 'true' : undefined}>{valueLabel(g)}</Link>)}
               </div>
-            );
-          })}
+            </div>
+            <div>
+              <h4>Období</h4>
+              <div className="kf-chips">
+                {PERIODS.map((p) => <Link key={p.key} href={q({ obdobi: p.key })} aria-current={p.key === obdobi ? 'true' : undefined}>{p.label}</Link>)}
+              </div>
+            </div>
+            <div className="kf-zeb-note">
+              <b>Jak žebříček vzniká?</b>
+              Pořadí určuje průměrné hodnocení čtenářů. Ohodnoťte film na jeho profilu a ovlivněte žebříček.
+            </div>
+          </aside>
+          <ol className="kf-zeb-list">
+            {list.length === 0 && <li className="kf-empty">Pro zvolené filtry zatím nic nemáme.</li>}
+            {list.map((m, i) => (
+              <li key={m.id}>
+                <Link href={`/movie/${m.slug}`}>
+                  <span className="n">{i + 1}</span>
+                  {m.poster ? <img src={img(m.poster, 120)!} alt="" loading="lazy" /> : <span className="ph" />}
+                  <span className="t">
+                    <b>{m.title}</b>
+                    <small>{[m.year, (m.genres || '').split(',').map((g) => valueLabel(g.trim())).filter(Boolean).slice(0, 2).join(', '), votes(m.ratingCount)].filter(Boolean).join(' · ')}</small>
+                  </span>
+                  <span className="p">{m.percent} %</span>
+                </Link>
+              </li>
+            ))}
+          </ol>
         </div>
-      )}
+      </div>
     </div>
   );
 }

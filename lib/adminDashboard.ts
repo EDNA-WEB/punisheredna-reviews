@@ -14,6 +14,7 @@ type KpiRow = {
   users: bigint; users_new: bigint; users_prev: bigint; active_today: bigint; members: bigint;
   movies: bigint; movies_new: bigint; movies_prev: bigint; pending_movies: bigint;
   reviews: bigint; reviews_new: bigint; reviews_prev: bigint;
+  news: bigint; news_new: bigint; news_prev: bigint;
   ratings: bigint; ratings_new: bigint; ratings_prev: bigint;
   pending_people: bigint; pending_submissions: bigint; online_reports: bigint; chat_reports: bigint; publish_requests: bigint;
 };
@@ -24,9 +25,9 @@ async function loadDashboard() {
   const d14 = new Date(now.getTime() - 14 * DAY);
   const d1 = new Date(now.getTime() - DAY);
 
-  const [kpiRows, seriesRows, recentReviews, recentUsers] = await Promise.all([
+  const [kpiRows, seriesRows, recentReviews, recentUsers, recentNews] = await Promise.all([
     prisma.$queryRaw<KpiRow[]>`
-      SELECT u.*, m.*, r.*, g.*,
+      SELECT u.*, m.*, r.*, g.*, nw.*,
         (SELECT COUNT(*) FROM "Person" WHERE "approved" = false) AS pending_people,
         (SELECT COUNT(*) FROM "ContentSubmission" WHERE "status" = 'PENDING') AS pending_submissions,
         (SELECT COUNT(*) FROM "OnlineReport" WHERE "resolved" = false) AS online_reports,
@@ -51,7 +52,11 @@ async function loadDashboard() {
         (SELECT COUNT(*) AS ratings,
                 COUNT(*) FILTER (WHERE "createdAt" >= ${d7}) AS ratings_new,
                 COUNT(*) FILTER (WHERE "createdAt" >= ${d14} AND "createdAt" < ${d7}) AS ratings_prev
-         FROM "Rating") g
+         FROM "Rating") g,
+        (SELECT COUNT(*) AS news,
+                COUNT(*) FILTER (WHERE "createdAt" >= ${d7}) AS news_new,
+                COUNT(*) FILTER (WHERE "createdAt" >= ${d14} AND "createdAt" < ${d7}) AS news_prev
+         FROM "NewsPost") nw
     `,
     // Denné počty za 14 dní — každá tabuľka iba raz (pomocou indexu na createdAt)
     prisma.$queryRaw<{ day: Date; kind: string; n: bigint }[]>`
@@ -76,6 +81,11 @@ async function loadDashboard() {
       orderBy: { createdAt: 'desc' },
       take: 6,
       select: { id: true, name: true, avatar: true, createdAt: true }
+    }),
+    prisma.newsPost.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: 6,
+      select: { id: true, title: true, slug: true, isDraft: true, createdAt: true }
     })
   ]);
 
@@ -99,6 +109,7 @@ async function loadDashboard() {
       movies: { total: n(k.movies), new7: n(k.movies_new), prev7: n(k.movies_prev) },
       reviews: { total: n(k.reviews), new7: n(k.reviews_new), prev7: n(k.reviews_prev) },
       ratings: { total: n(k.ratings), new7: n(k.ratings_new), prev7: n(k.ratings_prev) },
+      news: { total: n(k.news), new7: n(k.news_new), prev7: n(k.news_prev) },
       activeToday: n(k.active_today),
       members: n(k.members)
     },
@@ -112,11 +123,12 @@ async function loadDashboard() {
     },
     series: days,
     recentReviews: recentReviews.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() })),
+    recentNews: recentNews.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() })),
     recentUsers: recentUsers.map((u) => ({ ...u, createdAt: u.createdAt.toISOString() }))
   };
 }
 
-export const getDashboardData = unstable_cache(loadDashboard, ['admin-dashboard-v2'], { revalidate: 180, tags: ['admin-dashboard'] });
+export const getDashboardData = unstable_cache(loadDashboard, ['admin-dashboard-v3'], { revalidate: 180, tags: ['admin-dashboard'] });
 
 // Počty čakajúcich položiek pre odznaky v bočnom paneli — jeden dopyt (cache 2 min).
 export const getAdminBadges = unstable_cache(

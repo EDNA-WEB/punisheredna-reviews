@@ -6,7 +6,8 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import PersonHero from '@/components/person/PersonHero';
+import { PersonFollow, PersonShare } from '@/components/person/PersonActions';
+import { bioCs } from '@/lib/bioCs';
 import PersonTabs from '@/components/person/PersonTabs';
 import PersonSidebar from '@/components/person/PersonSidebar';
 import { calculateAge } from '@/lib/personUtils';
@@ -176,27 +177,21 @@ export default async function PersonPage(props: { params: Promise<{ slug: string
   if (careerSpan) facts.push({ label: t('osoba.aktivni', 'Aktivní'), value: careerSpan });
 
   const nf = (n: number) => n.toLocaleString('cs-CZ');
+  const bio = await bioCs(`person-${person.id}`, person.bio);
   const backdrop = sharp(top?.poster || null, 300) || sharp(person.photo, 300);
 
   const timeline =
     careerMilestones.length > 0 ? (
-      isMember ? (
-        <CareerTimelineModal
-          personName={person.name}
-          milestones={careerMilestones}
-          buttonClassName="ap-chip ap-glass text-white !px-4 !py-2.5 !text-[14px] hover:bg-white/20"
-          buttonLabel={t('osoba.casova_osa', 'Časová osa kariéry')}
-        />
-      ) : (
-        <Link href="/nastavenia/clenstvo" className="ap-chip ap-glass text-white !px-4 !py-2.5 !text-[14px] hover:bg-white/20" title={t('osoba.jen_pro_cleny', 'Jen pro členy Golden Ticket')}>
-          <img src="/golden-ticket-badge.svg" alt="" width={16} height={16} />
-          {t('osoba.casova_osa', 'Časová osa kariéry')}
-        </Link>
-      )
+      <CareerTimelineModal
+        personName={person.name}
+        milestones={careerMilestones}
+        buttonClassName="kf-btn gd"
+        buttonLabel={t('osoba.casova_osa', 'Časová osa kariéry')}
+      />
     ) : null;
 
   return (
-    <div className="pt-4 sm:pt-6 pb-10">
+    <div className="pb-10">
       {person.approved && (
         <script
           nonce={(await headers()).get('x-nonce') ?? undefined}
@@ -207,61 +202,46 @@ export default async function PersonPage(props: { params: Promise<{ slug: string
         />
       )}
       {!person.approved && (
-        <div className="mb-5 bg-amber-50 border border-amber-300 text-amber-800 text-sm font-semibold rounded-xl px-4 py-3">
+        <div className="kf-w"><div className="mt-4 mb-5 bg-amber-50 border border-amber-300 text-amber-800 text-sm font-semibold rounded-xl px-4 py-3">
           {t('person.caka_na_schvalenie')}
-        </div>
+        </div></div>
       )}
 
-      <PersonHero
-        slug={person.slug}
-        personId={person.id}
-        name={person.name}
-        photo={sharp(person.photo, 200)}
-        roleLabel={roleLabel}
-        activeLabel={careerSpan ? `${t('osoba.aktivni', 'Aktivní')} ${careerSpan}` : null}
-        popularity={popularity}
-        bornLine={
-          person.birthDate
-            ? `${fmtDate(person.birthDate)}${age !== null && !isDead ? ` · ${age} ${t('person.rokov', 'let')}` : ''}`
-            : null
-        }
-        diedLine={
-          isDead
-            ? `${t('osoba.zemrel', 'Zemřel(a)')} ${fmtDate(person.deathDate!)}${person.deathPlace ? `, ${person.deathPlace}` : ''}${age !== null ? ` · ${t('osoba.ve_veku', 've věku')} ${age} ${t('person.rokov', 'let')}` : ''}`
-            : null
-        }
-        place={person.birthPlace}
-        flag={countryFlag}
-        bio={person.bio}
-        backdrop={backdrop}
-        knownFor={ourMovies.slice(0, 3).map((m) => ({ slug: m.slug, title: m.title, poster: sharp(m.poster, 140), percent: m.percent }))}
-        stats={[
-          { value: nf(movies.length), label: t('osoba.u_nas', 'filmů a seriálů u nás') },
-          { value: allTitles.length ? nf(allTitles.length) : '—', label: t('osoba.ve_filmografii', 'v celé filmografii') },
-          { value: nf(person._count.followers), label: t('osoba.fanousku', 'fanoušků') },
-          { value: avgPercent !== null ? `${avgPercent}%` : '—', label: t('osoba.prumer', 'průměr jeho filmů') }
-        ]}
-        topTitle={top && top.percent !== null ? { slug: top.slug, title: top.title, poster: sharp(top.poster, 40), percent: top.percent } : null}
-        canFollow={!!viewerId}
-        isFollowing={isFollowing}
-        timeline={timeline}
-        socials={externalLinks ? { instagramUrl: externalLinks.instagramUrl, twitterUrl: externalLinks.twitterUrl, facebookUrl: externalLinks.facebookUrl } : null}
-        labels={{
-          popularita: t('osoba.popularita', 'Popularita'),
-          popularita_info: t('person.popularita_vysvetlenie', ''),
-          znamy_z: t('osoba.znamy_z', 'Známý z'),
-          nejuspesnejsi: t('osoba.nejuspesnejsi', 'Nejúspěšnější titul'),
-          prihlas_se: t('osoba.prihlas_se', 'Přihlas se a přidej do oblíbených')
-        }}
-      />
+      <header className="kf kf-os-hero">
+        <div className="kf-w kf-os-top">
+          <div>
+            <span className="kf-tag">{roleLabel}</span>
+            <h1>{person.name}</h1>
+            <div className="kf-os-meta">
+              {[person.birthDate ? `${fmtDate(person.birthDate)}${age !== null && !isDead ? ` · ${age} let` : ''}` : null, person.birthPlace].filter(Boolean).join(' · ')}
+              {isDead && <> · Zemřel(a) {fmtDate(person.deathDate!)}</>}
+            </div>
+            {bio && <p className="kf-os-bio">{bio.length > 420 ? `${bio.slice(0, 420).replace(/\s+\S*$/, '')}…` : bio}</p>}
+            <div className="kf-os-btns">
+              {viewerId ? <PersonFollow personId={person.id} initialFollowing={isFollowing} /> : <Link href="/login" className="kf-btn">Přidat do oblíbených</Link>}
+              <PersonShare slug={person.slug} />
+              {timeline}
+            </div>
+          </div>
+          {person.photo ? <img src={sharp(person.photo, 500)!} alt={person.name} className="kf-os-photo" /> : <span className="kf-os-photo ph" />}
+        </div>
+        <div className="kf-os-band">
+          <div className="kf-w">
+            <div><b>{nf(movies.length)}</b><span>filmů a seriálů u nás</span></div>
+            <div><b>{allTitles.length ? nf(allTitles.length) : '—'}</b><span>v celé filmografii</span></div>
+            <div><b>{avgPercent !== null ? `${avgPercent} %` : '—'}</b><span>průměr jeho filmů</span></div>
+            <div><b>{nf(person._count.followers)}</b><span>{person._count.followers === 1 ? 'fanoušek' : 'fanoušků'}</span></div>
+          </div>
+        </div>
+      </header>
 
-      <div className="mt-6">
+      <div className="kf-w kf-os-body">
         <PersonTabs
           movies={ourMovies.map(({ genres: _g, ratings: _r, ...m }) => m)}
           career={career}
           photos={photos}
           news={relatedNews.map((n) => ({ title: n.title, slug: n.slug, coverImage: sharp(n.coverImage, 400), movieTitle: n.movie?.title || '' }))}
-          bio={person.bio}
+          bio={bio}
           categories={filmographyCategories}
           filmographyCount={allTitles.length}
           sidebar={

@@ -20,6 +20,16 @@ import { adminIpAllowed } from './lib/adminIp';
 const PUBLIC_PATHS = ['/login', '/register', '/zabudnute-heslo', '/obnoveni-hesla', '/nove-heslo', '/odhlasit-odber', '/overit-email', '/qr-prihlasenie', '/pravidla', '/zasady-ochrany-udajov', '/cookies', '/sdilet', '/provozovatel'];
 // Osobné stránky — bez prihlásenia nemajú zmysel → presmerovanie na /login.
 const LOGIN_PATHS = ['/nastavenia', '/messages', '/aktivita', '/poznamky', '/watchlist', '/oblubeni', '/navstevnici', '/profile/edit'];
+// Zrušené sekcie (recenzie, blog, obchod, súťaž, Golden Ticket, Top 10) → presmerovanie.
+const GONE: [string, string][] = [
+  ['/recenzie', '/novinky'],
+  ['/blog', '/novinky'],
+  ['/obchod', '/'],
+  ['/sutaz', '/'],
+  ['/top-10', '/rebricky'],
+  ['/nastavenia/clenstvo', '/nastavenia'],
+  ['/zanre', '/filmy']
+];
 const isDev = process.env.NODE_ENV !== 'production';
 
 function buildCsp(nonce: string) {
@@ -73,6 +83,14 @@ export async function proxy(req: NextRequest) {
   if (pathname.startsWith('/api/admin')) {
     if (!ipAllowed(req)) return NextResponse.json({ error: 'Nenalezeno.' }, { status: 404 });
     return NextResponse.next();
+  }
+
+  const gone = GONE.find(([p]) => pathname === p || pathname.startsWith(p + '/'));
+  if (gone) {
+    const to = req.nextUrl.clone();
+    to.pathname = gone[1];
+    to.search = '';
+    return NextResponse.redirect(to, 308);
   }
 
   const nonce = btoa(crypto.randomUUID());

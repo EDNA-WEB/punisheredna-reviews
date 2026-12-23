@@ -30,7 +30,7 @@ export default async function NotesPage() {
           title="Zatím žádné poznámky"
           description="Pridaj si nejakú priamo na stránke filmu."
           actionLabel="Prohlédnout filmy"
-          actionHref="/recenzie"
+          actionHref="/filmy"
         />
       ) : (
         <div className="space-y-4">

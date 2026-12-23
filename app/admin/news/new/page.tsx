@@ -4,7 +4,9 @@ import { redirect } from 'next/navigation';
 import NewsForm from '@/components/NewsForm';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 
-export default async function NewNewsPage() {
+export default async function NewNewsPage(props: { searchParams: Promise<{ title?: string }> }) {
+  const sp = await props.searchParams;
+  const title = (sp?.title || '').trim().slice(0, 200);
   const session = await getServerSession(authOptions);
   const isAdmin = (session?.user as any)?.role === 'ADMIN';
   const isEditor = (session?.user as any)?.isEditor;
@@ -18,7 +20,7 @@ export default async function NewNewsPage() {
           Jako redaktor můžeš v administraci přidávat jen novinky — nic jiného tu není dostupné.
         </p>
       )}
-      <NewsForm />
+      <NewsForm initial={title ? { title } : undefined} />
     </div>
   );
 }

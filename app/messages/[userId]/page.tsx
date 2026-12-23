@@ -16,6 +16,8 @@ import { tryDecryptMessageBody } from '@/lib/serverCrypto';
 import { VOICE_SELECT, cleanupIfAnyExpired, voiceView } from '@/lib/voiceMessages';
 import { PHOTO_SELECT, photoCleanupIfAnyExpired, photoView } from '@/lib/photoMessages';
 import { MESSAGE_EXTRA_SELECT, buildThreadExtras } from '@/lib/messageActions';
+import MailShell, { MailCard } from '@/components/kf/MailShell';
+import { loadConversations } from '@/lib/kfMessages';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,7 +30,7 @@ export default async function ConversationPage(props: { params: Promise<{ userId
 
   const other = await prisma.user.findUnique({
     where: { id: params.userId },
-    select: { id: true, name: true, avatar: true, lastActiveAt: true }
+    select: { id: true, name: true, avatar: true, lastActiveAt: true, createdAt: true, _count: { select: { ratings: true, followedBy: true } } }
   });
   if (!other) return notFound();
 
@@ -91,46 +93,46 @@ export default async function ConversationPage(props: { params: Promise<{ userId
 
   let disabledReason: string | null = null;
   if (iBlockedThem) disabledReason = `Zablokoval/-a sis uživatele ${other.name}. Přes "⋮" nahoře ho/ji můžeš odblokovat.`;
-  else if (isDeclined) disabledReason = `${other.name} odmietol/-la s tebou komunikovať.`;
-  else if (isPendingForMe) disabledReason = 'Najprv rozhodni o žiadosti o komunikáciu vyššie.';
-  else if (isPendingWaiting) disabledReason = 'Čakáš, kým druhá strana potvrdí, že s tebou chce komunikovať.';
+  else if (isDeclined) disabledReason = `${other.name} odmítl/-a s tebou komunikovat.`;
+  else if (isPendingForMe) disabledReason = 'Nejdřív rozhodni o žádosti o komunikaci výše.';
+  else if (isPendingWaiting) disabledReason = 'Čekáš, až druhá strana potvrdí, že s tebou chce komunikovat.';
+
+  const list = await loadConversations(myId);
 
   return (
-    <div className="pt-8 flex flex-col h-[calc(100vh-140px)]">
+    <>
       <ChatPolling otherId={other.id} />
-      <div className="flex items-center gap-3 pb-4 border-b border-line">
-        <Link href="/messages" className="text-muted hover:text-accent">←</Link>
-        <Link href={`/profile/${other.id}`} className="flex items-center gap-3 flex-1 min-w-0">
-          {other.avatar ? (
-            <img src={other.avatar} alt={other.name} className="w-9 h-9 rounded-full object-cover flex-none" />
-          ) : (
-            <div className="w-9 h-9 rounded-full bg-surface flex items-center justify-center flex-none">
-              <IconUser className="w-4 h-4 text-muted" />
+      <MailShell
+        list={list}
+        activeId={other.id}
+        card={<MailCard user={other} stats={{ ratings: other._count.ratings, fans: other._count.followedBy }} />}
+        center={
+          <>
+            <div className="kf-mail-head">
+              <Link href="/messages" className="kf-mail-back" aria-label="Zpět na konverzace">←</Link>
+              <Link href={`/profile/${other.id}`} className="kf-mail-who">
+                {other.avatar ? (
+                  <img src={other.avatar} alt="" className="kf-mail-av" style={{ width: 42, height: 42 }} />
+                ) : (
+                  <span className="kf-mail-av ph" style={{ width: 42, height: 42 }}><IconUser className="w-4 h-4" /></span>
+                )}
+                <span>
+                  <b>{other.name}</b>
+                  <small className={isOnline(other.lastActiveAt) ? 'on' : ''}>{formatPresence(other.lastActiveAt)}</small>
+                </span>
+              </Link>
+              <ChatHeaderActions otherId={other.id} otherName={other.name} initiallyBlocked={!!iBlockedThem} />
             </div>
-          )}
-          <div className="min-w-0">
-            <div className="font-display font-bold text-ink truncate">{other.name}</div>
-            <div className={`text-xs truncate ${isOnline(other.lastActiveAt) ? 'text-accent font-medium' : 'text-muted'}`}>
-              {formatPresence(other.lastActiveAt)}
+            <div className="kf-mail-msgs">
+              {isPendingForMe && <ConversationConsentBanner otherId={other.id} otherName={other.name} />}
+              <ChatMessageList messages={messages} myId={myId} otherId={other.id} />
+              <ChatTypingIndicator otherId={other.id} />
             </div>
-          </div>
-        </Link>
-        <ChatHeaderActions otherId={other.id} otherName={other.name} initiallyBlocked={!!iBlockedThem} />
-      </div>
-
-      <div
-        className="flex-1 overflow-y-auto py-5 space-y-1"
-        style={{
-          backgroundImage: 'radial-gradient(circle at 2px 2px, rgba(128,128,128,0.18) 1px, transparent 0)',
-          backgroundSize: '18px 18px'
-        }}
-      >
-        {isPendingForMe && <ConversationConsentBanner otherId={other.id} otherName={other.name} />}
-        <ChatMessageList messages={messages} myId={myId} otherId={other.id} />
-        <ChatTypingIndicator otherId={other.id} />
-      </div>
-
-      <MessageForm receiverId={other.id} disabledReason={disabledReason} />
-    </div>
+            <div className="kf-mail-enc">Zprávy jsou šifrované</div>
+            <div className="kf-mail-form"><MessageForm receiverId={other.id} disabledReason={disabledReason} /></div>
+          </>
+        }
+      />
+    </>
   );
 }

@@ -4,7 +4,6 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { getDashboardData } from '@/lib/adminDashboard';
 import AdminIcon from '@/components/admin/AdminIcon';
-import { ONLINE_WATCHING_ENABLED } from '@/lib/onlineFeature';
 
 export const dynamic = 'force-dynamic';
 
@@ -63,22 +62,21 @@ function KpiCard({ label, total, now, prev, icon, series, color, href }: { label
 }
 
 function BarChart({ series }: { series: { day: string; users: number; reviews: number; ratings: number }[] }) {
-  const max = Math.max(1, ...series.map((s) => s.ratings + s.reviews + s.users));
+  const max = Math.max(1, ...series.map((s) => s.ratings + s.users));
   const days = ['Ne', 'Po', 'Út', 'St', 'Čt', 'Pá', 'So'];
   return (
     <div>
       <div className="flex items-end gap-1.5 h-44">
         {series.map((s) => {
-          const total = s.users + s.reviews + s.ratings;
+          const total = s.users + s.ratings;
           return (
             <div key={s.day} className="flex-1 flex flex-col justify-end h-full group relative">
               <div className="absolute -top-8 left-1/2 -translate-x-1/2 hidden group-hover:block whitespace-nowrap rounded-md bg-ink text-bg text-[11px] px-2 py-1 z-10">
-                {s.ratings} hodn. · {s.reviews} rec. · {s.users} reg.
+                {s.ratings} hodn. · {s.users} reg.
               </div>
               <div className="w-full flex flex-col-reverse rounded-md overflow-hidden" style={{ height: `${Math.max(2, (total / max) * 100)}%` }}>
-                <div style={{ flex: s.ratings || 0.0001, background: '#6366f1' }} />
-                <div style={{ flex: s.reviews || 0.0001, background: '#f59e0b' }} />
-                <div style={{ flex: s.users || 0.0001, background: '#10b981' }} />
+                <div style={{ flex: s.ratings || 0.0001, background: '#6236d5' }} />
+                <div style={{ flex: s.users || 0.0001, background: '#ceff38' }} />
               </div>
             </div>
           );
@@ -96,9 +94,8 @@ function BarChart({ series }: { series: { day: string; users: number; reviews: n
         })}
       </div>
       <div className="flex flex-wrap gap-4 mt-4 text-[12px] text-muted">
-        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: '#6366f1' }} /> Hodnocení</span>
-        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: '#f59e0b' }} /> Recenze</span>
-        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: '#10b981' }} /> Registrace</span>
+        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: '#6236d5' }} /> Hodnocení</span>
+        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: '#ceff38' }} /> Registrace</span>
       </div>
     </div>
   );
@@ -138,42 +135,33 @@ export default async function AdminDashboard() {
     { label: 'Filmy čekající na schválení', count: d.queue.pendingMovies, href: '/admin/movies', icon: 'film' },
     { label: 'Osobnosti čekající na schválení', count: d.queue.pendingPeople, href: '/admin/people', icon: 'user' },
     { label: 'Návrhy obsahu od uživatelů', count: d.queue.pendingSubmissions, href: '/admin/navrhy-obsahu', icon: 'inbox' },
-    ...(ONLINE_WATCHING_ENABLED ? [{ label: 'Nahlášené nefunkční online odkazy', count: d.queue.onlineReports, href: '/admin/online', icon: 'tv' }] : []),
     { label: 'Nahlášené chaty', count: d.queue.chatReports, href: '/admin/nahlasenia', icon: 'flag' }
   ];
   const openItems = queue.reduce((s, q) => s + q.count, 0);
 
   return (
     <div className="pt-6 sm:pt-8">
-      {/* Hlavička */}
-      <div className="flex flex-wrap items-end justify-between gap-4 mb-7">
+      {/* Pre písanie (schválený návrh č. 5) */}
+      <section className="kf-adm-cmp">
         <div>
-          <div className="text-[13px] text-muted first-letter:uppercase">{today}</div>
-          <h1 className="font-display font-extrabold text-[28px] sm:text-[32px] text-ink leading-tight">
-            {greeting}, {name}
-          </h1>
-          <p className="text-[14px] text-muted mt-1">
-            {openItems > 0 ? `Na vyřízení čeká ${openItems} ${openItems === 1 ? 'položka' : openItems < 5 ? 'položky' : 'položek'}.` : 'Vše je vyřízeno — skvělá práce.'}
+          <h1>{greeting}, {name}</h1>
+          <p>
+            <span className="first-letter:uppercase inline-block">{today}</span> ·{' '}
+            {openItems > 0 ? `na vyřízení čeká ${openItems} ${openItems === 1 ? 'položka' : openItems < 5 ? 'položky' : 'položek'}` : 'vše je vyřízeno'}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/admin/movies/new" className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-accent text-white text-[13.5px] font-semibold hover:bg-accent-dark shadow-sm">
-            <AdminIcon name="plus" className="w-4 h-4" /> Přidat film
-          </Link>
-          <Link href="/admin/news/new" className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl border border-line bg-card text-ink text-[13.5px] font-semibold hover:border-accent/50">
-            <AdminIcon name="news" className="w-4 h-4" /> Napsat novinku
-          </Link>
-          <Link href="/admin/movies/hromadny-import" className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl border border-line bg-card text-ink text-[13.5px] font-semibold hover:border-accent/50">
-            <AdminIcon name="stream" className="w-4 h-4" /> Import z TMDb
-          </Link>
-        </div>
-      </div>
+        <Link href="/admin/news/new" className="kf-adm-btn">Otevřít editor</Link>
+        <form action="/admin/news/new" method="get" className="kf-adm-in">
+          <input name="title" placeholder="Titulek nové novinky…" aria-label="Titulek nové novinky" />
+          <button type="submit">Začít psát</button>
+        </form>
+      </section>
 
       {/* Kľúčové čísla */}
       <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <KpiCard label="Uživatelé" total={d.kpi.users.total} now={d.kpi.users.new7} prev={d.kpi.users.prev7} icon="users" color="#10b981" series={d.series.map((s) => s.users)} href="/admin/users" />
         <KpiCard label="Filmy a seriály" total={d.kpi.movies.total} now={d.kpi.movies.new7} prev={d.kpi.movies.prev7} icon="film" color="#0ea5e9" href="/admin/movies" />
-        <KpiCard label="Recenze" total={d.kpi.reviews.total} now={d.kpi.reviews.new7} prev={d.kpi.reviews.prev7} icon="star" color="#f59e0b" series={d.series.map((s) => s.reviews)} href="/admin/reviews" />
+        <KpiCard label="Novinky" total={d.kpi.news.total} now={d.kpi.news.new7} prev={d.kpi.news.prev7} icon="news" color="#6236d5" href="/admin/news" />
         <KpiCard label="Hodnocení" total={d.kpi.ratings.total} now={d.kpi.ratings.new7} prev={d.kpi.ratings.prev7} icon="chart" color="#6366f1" series={d.series.map((s) => s.ratings)} href="/admin/analytics" />
       </div>
 
@@ -189,10 +177,6 @@ export default async function AdminDashboard() {
               <div>
                 <div className="text-[11px] text-muted">Aktivní dnes</div>
                 <div className="font-display font-bold text-lg text-ink tabular-nums">{fmt(d.kpi.activeToday)}</div>
-              </div>
-              <div>
-                <div className="text-[11px] text-muted">Golden Ticket</div>
-                <div className="font-display font-bold text-lg text-ink tabular-nums">{fmt(d.kpi.members)}</div>
               </div>
             </div>
           </div>
@@ -222,26 +206,22 @@ export default async function AdminDashboard() {
       </div>
 
       <div className="grid lg:grid-cols-2 gap-4 mt-4">
-        {/* Posledné recenzie */}
+        {/* Posledné novinky */}
         <section className="rounded-2xl border border-line bg-card p-5">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="font-semibold text-[15px] text-ink">Nejnovější recenze</h2>
-            <Link href="/admin/reviews" className="text-[12.5px] font-semibold text-accent hover:underline">Všechny →</Link>
+            <h2 className="font-semibold text-[15px] text-ink">Poslední novinky</h2>
+            <Link href="/admin/news" className="text-[12.5px] font-semibold text-accent hover:underline">Všechny →</Link>
           </div>
-          {d.recentReviews.length === 0 ? (
-            <p className="text-[13px] text-muted py-6 text-center">Zatím žádné recenze.</p>
+          {d.recentNews.length === 0 ? (
+            <p className="text-[13px] text-muted py-6 text-center">Zatím žádné novinky.</p>
           ) : (
             <ul className="divide-y divide-line">
-              {d.recentReviews.map((r) => (
-                <li key={r.id} className="flex items-center gap-3 py-2.5">
-                  <div className="w-9 h-12 rounded-md bg-surface bg-cover bg-center flex-none" style={r.movie.poster ? { backgroundImage: `url('${r.movie.poster}')` } : undefined} />
-                  <div className="flex-1 min-w-0">
-                    <Link href={`/movie/${r.movie.slug}`} className="block text-[13.5px] font-semibold text-ink truncate hover:text-accent">{r.movie.title}</Link>
-                    <div className="text-[12px] text-muted truncate">
-                      <Link href={`/profile/${r.author.id}`} className="hover:text-ink">{r.author.name}</Link> · {timeAgo(r.createdAt)}
-                    </div>
-                  </div>
-                  <Link href={`/admin/reviews/${r.id}`} className="text-[12px] font-semibold text-muted hover:text-accent px-2 py-1 rounded-md hover:bg-surface">Upravit</Link>
+              {d.recentNews.map((n) => (
+                <li key={n.id} className="flex items-center gap-3 py-2.5">
+                  <Link href={`/news/${n.slug}`} className="flex-1 min-w-0 text-[13.5px] font-semibold text-ink truncate hover:text-accent">{n.title}</Link>
+                  <span className="text-[12px] text-muted flex-none">{new Date(n.createdAt).toLocaleDateString('cs-CZ')}</span>
+                  <span className={`kf-adm-st ${n.isDraft ? 'd' : ''}`}>{n.isDraft ? 'Koncept' : 'Publikováno'}</span>
+                  <Link href={`/admin/news/${n.id}/edit`} className="text-[12px] font-semibold text-muted hover:text-accent px-2 py-1 rounded-md hover:bg-surface">Upravit</Link>
                 </li>
               ))}
             </ul>

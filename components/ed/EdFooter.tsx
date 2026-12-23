@@ -3,33 +3,31 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ED_NAV } from './nav';
 
-export default function EdFooter(_props: { logo: ReactNode }) {
+// Schválená pätička č. 1 — tmavá, logo v strede, rubriky, právne odkazy, „Developed by PunisherEDNA“.
+export default function EdFooter(_props: { logo?: ReactNode }) {
   return (
-    <footer className="ed bg-[#101018] text-white mt-20">
-      <div className="max-w-[1240px] mx-auto px-5 sm:px-8 pt-14 pb-10">
-        <div className="flex flex-col items-center text-center">
-          <Link href="/" aria-label="KrálFilmu.cz">
-            <Brand tone="night" />
-          </Link>
-          <p className="ed-serif italic text-[17px] text-white/70 mt-3">Zprávy a recenze ze světa filmu a seriálů</p>
+    <footer className="ed kf-foot">
+      <div className="kf-foot-in">
+        <div className="kf-foot-top">
+          <Link href="/" aria-label="KrálFilmu.cz"><Brand tone="night" /></Link>
+          <p>Novinky ze světa filmu a seriálů</p>
         </div>
-        <ul className="mt-9 pt-7 border-t border-white/15 flex flex-wrap justify-center gap-x-8 gap-y-3 ed-sans text-[12.5px] font-bold uppercase tracking-[.1em]">
+        <ul className="kf-foot-nav">
           {ED_NAV.map((l) => (
-            <li key={l.href}>
-              <Link href={l.href} className="text-white/85 hover:text-white">
-                {l.label}
-              </Link>
-            </li>
+            <li key={l.href}><Link href={l.href}>{l.label}</Link></li>
           ))}
+          <li><Link href="/diskusie">Diskuze</Link></li>
         </ul>
-        <div className="mt-9 pt-6 border-t border-white/15 flex flex-col sm:flex-row gap-3 items-center justify-between ed-sans text-[12.5px] text-white/50">
+        <div className="kf-foot-bottom">
           <span>© {new Date().getFullYear()} KrálFilmu.cz · Všechna práva vyhrazena</span>
-          <span className="flex flex-wrap justify-center gap-5">
-            <Link href="/provozovatel" className="hover:text-white">Provozovatel</Link>
-            <Link href="/pravidla" className="hover:text-white">Pravidla</Link>
-            <Link href="/zasady-ochrany-udajov" className="hover:text-white">Ochrana údajů</Link>
-            <Link href="/cookies" className="hover:text-white">Cookies</Link>
+          <span className="kf-foot-legal">
+            <Link href="/provozovatel">Provozovatel</Link>
+            <Link href="/pravidla">Pravidla</Link>
+            <Link href="/zasady-ochrany-udajov">Ochrana údajů</Link>
+            <Link href="/cookies">Cookies</Link>
+            <Link href="/napis-nam">Napište nám</Link>
           </span>
+          <span className="kf-foot-dev">Developed by <b>PunisherEDNA</b></span>
         </div>
       </div>
     </footer>

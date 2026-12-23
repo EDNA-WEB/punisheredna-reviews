@@ -323,34 +323,27 @@ export function ArticleLikeCard() {
   );
 }
 
-// Plávajúca lišta akcií na mobile (pod šírkou lg). Na zdieľanej verzii sa nezobrazuje.
+// Mobilná lišta (schválený návrh č. 3): čierna pilulka „Diskuze N“ + okrúhle tlačidlá Líbí se / Sdílet.
 export function MobileActionBar() {
   const t = useT();
-  const { readOnly, likes, canReact, busy, react, commentCount, copied, copyLink, share, progress } = useArticle();
+  const { readOnly, likes, canReact, busy, react, commentCount, share } = useArticle();
   if (readOnly) return null;
   const liked = likes?.myValue === 1;
   return (
-    <div className="ap-mobile-bar lg:hidden" role="toolbar" aria-label={t('clanok.akce', 'Akce článku')}>
-      <div className="ap-mobile-progress" style={{ transform: `scaleX(${progress / 100})` }} aria-hidden="true" />
-      {likes && (
-        <button type="button" onClick={() => react(1)} disabled={!canReact || busy} className={liked ? 'is-active' : ''} aria-pressed={liked}>
-          <ApThumb className="w-5 h-5" filled={liked} />
-          <span>{likes.likeCount}</span>
-        </button>
-      )}
+    <div className="kf-mbar lg:hidden" role="toolbar" aria-label={t('clanok.akce', 'Akce článku')}>
       {commentCount !== null && (
-        <button type="button" onClick={scrollToComments}>
+        <button type="button" className="kf-mbar-pill" onClick={scrollToComments}>
           <ApChat className="w-5 h-5" />
-          <span>{commentCount}</span>
+          Diskuze <b>{commentCount}</b>
         </button>
       )}
-      <button type="button" onClick={copyLink} className={copied ? 'is-ok' : ''}>
-        {copied ? <ApCheck className="w-5 h-5" /> : <ApLink className="w-5 h-5" />}
-        <span>{copied ? t('clanok.zkopirovano', 'Zkopírováno') : t('clanok.odkaz', 'Odkaz')}</span>
-      </button>
-      <button type="button" onClick={share}>
+      {likes && (
+        <button type="button" className={`kf-mbar-round ${liked ? 'on' : ''}`} onClick={() => react(1)} disabled={!canReact || busy} aria-pressed={liked} aria-label="Líbí se mi">
+          <ApThumb className="w-5 h-5" filled={liked} />
+        </button>
+      )}
+      <button type="button" className="kf-mbar-round" onClick={share} aria-label={t('clanok.sdilet', 'Sdílet')}>
         <ApShare className="w-5 h-5" />
-        <span>{t('clanok.sdilet', 'Sdílet')}</span>
       </button>
     </div>
   );

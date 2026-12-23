@@ -11,26 +11,26 @@ export const DEFAULT_PRIVACY_TEXT =
 export const DEFAULT_PRIVACY_CATEGORIES: PrivacyCategory[] = [
   {
     key: 'necessary',
-    title: 'Nevyhnutné technické súbory',
+    title: 'Nezbytné',
     description: 'Přihlášení, bezpečnost účtu a základní provoz webu. Bez tohoto web nemůže fungovat.',
     mandatory: true
   },
   {
     key: 'preferences',
-    title: 'Uloženie preferencií',
+    title: 'Předvolby',
     description: 'Zapamatování jazyka, vzhledu (světlý/tmavý režim) a časového pásma. Pokud toto vypneš, tvoje volby se nebudou ukládat na další návštěvu.',
     mandatory: false
   },
   {
     key: 'analytics',
-    title: 'Štatistika návštevnosti',
+    title: 'Statistika návštěvnosti',
     description: 'Anonymní měření návštěvnosti stránek, které nám pomáhá web vylepšovat.',
     mandatory: false
   },
   {
     key: 'personalization',
-    title: 'Personalizovaný obsah',
-    description: 'Doporučení filmů a recenzí na základě tvé aktivity na webu (např. sekce "Recenze oblíbených"). Pokud toto vypneš, tyto sekce se ti přestanou zobrazovat.',
+    title: 'Personalizace',
+    description: 'Doporučení filmů a novinek podle tvé aktivity na webu. Pokud toto vypneš, doporučení se ti přestanou zobrazovat.',
     mandatory: false
   }
 ];

@@ -99,7 +99,7 @@ export const getCachedUserRankings = unstable_cache(
   async () => {
     const users = await prisma.user.findMany({
       where: { banned: false, deleted: false, email: { not: 'system@internal.punisheredna' } },
-      include: { _count: { select: { comments: true, posts: true, threads: true, reviews: true } } }
+      select: { id: true, name: true, avatar: true, role: true, isEditor: true, createdAt: true, _count: { select: { comments: true, posts: true, threads: true, reviews: true, ratings: true } } }
     });
 
     const [reviewLikes, commentLikes, postLikes, newsLikes] = await Promise.all([
@@ -121,10 +121,10 @@ export const getCachedUserRankings = unstable_cache(
 
     return users.map((u) => {
       const karma = karmaByUserId.get(u.id) || 0;
-      const total = u._count.comments + u._count.posts + u._count.threads + u._count.reviews;
+      const total = u._count.comments + u._count.posts + u._count.threads + u._count.ratings;
       return { ...u, karma, total };
     });
   },
-  ['user-rankings'],
+  ['user-rankings-v2'],
   { revalidate: 900 }
 );

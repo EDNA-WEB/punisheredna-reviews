@@ -155,7 +155,7 @@ export async function loadRelated(type: 'news' | 'blog', excludeId: string, tags
             select: sel
           })
         : [];
-    return [...byTags, ...fill].map((r) => ({ key: r.id, title: r.title, href: `/news/${r.slug}`, image: img(r.coverImage, 400), label, minutes: readingTime(r.body) }));
+    return [...byTags, ...fill].map((r) => ({ key: r.id, title: r.title, href: `/news/${r.slug}`, image: img(r.coverImage, 900), label, minutes: readingTime(r.body) }));
   }
   const sel = { id: true, title: true, coverImage: true, body: true } as const;
   const byTags = tags.length

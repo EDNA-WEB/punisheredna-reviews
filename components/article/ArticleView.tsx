@@ -1,13 +1,9 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { getDictionary, getUserLanguage } from '@/lib/i18n';
-import { addHeadingIds, splitForInsert } from '@/lib/articleHtml';
 import Logo from '../Logo';
-import WatchlistButton from '../WatchlistButton';
-import FollowButton from '../FollowButton';
-import CoverTrailer from './CoverTrailer';
-import ArticleToc from './ArticleToc';
-import { ArticleActionsProvider, ArticleLikeCard, ArticleRail, MobileActionBar, ReadingProgressBar } from './ArticleActions';
+import TrailerButton from './TrailerButton';
+import { ArticleActionsProvider, MobileActionBar, ReadingProgressBar } from './ArticleActions';
 import { ApArrow, ApClock, ApThumb, ApUser } from './ArticleIcons';
 
 // ---------------------------------------------------------------------------
@@ -216,100 +212,12 @@ export default async function ArticleView(p: ArticleViewProps) {
   const t = (k: string, f: string) => dict[k] || f;
   const ro = p.readOnly;
 
-  const { html: withIds, toc } = addHeadingIds(p.html);
-  // Text → [1. odsek] fakty [2.–3. odsek] karta filmu [zvyšok]
-  const [partA, restA] = p.movie ? splitForInsert(withIds, 1) : [withIds, ''];
-  const [partB, partC] = p.movie && restA ? splitForInsert(restA, 2) : [restA, ''];
-
+  // Text článku: okrem citácií a obrázkov s popiskom nič iné medzi textom (schválený návrh č. 3).
+  const html = withCaptions(p.html);
   const dateLabel = new Date(p.date).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'long', year: 'numeric' });
-  const movie = p.movie;
-  const facts = movie && movie.facts.length >= 2 ? movie.facts.slice(0, 4) : [];
-  const movieMeta = movie ? [movie.year, movie.genres.slice(0, 2).join(', '), formatRuntime(movie.runtimeMinutes)].filter(Boolean).join(' · ') : '';
   const hasComments = p.commentCount !== null;
-
-  const factsStrip = facts.length > 0 && (
-    <div className={`ap-facts ap-facts-${facts.length}`}>
-      {facts.map((f) => (
-        <div key={f.label} className="ap-fact">
-          <div className="ap-label">{f.label}</div>
-          <div className="font-display font-bold text-[15.5px] text-ink mt-1.5 leading-snug">{f.value}</div>
-        </div>
-      ))}
-    </div>
-  );
-
-  const filmCard = movie && (
-    <div className="ap-film">
-      {movie.poster && <img src={movie.poster} alt="" aria-hidden="true" className="ap-film-bg" />}
-      <div className="ap-film-shade" />
-      <div className="relative flex gap-4 sm:gap-5 p-4 sm:p-5 items-center">
-        <Maybe href={movie.href} readOnly={ro} className="flex-none">
-          {movie.poster ? (
-            <img src={movie.poster} alt={movie.title} className="w-[84px] h-[124px] sm:w-[96px] sm:h-[142px] object-cover rounded-[10px] shadow-[0_10px_24px_rgba(0,0,0,.5)]" />
-          ) : (
-            <div className="w-[84px] h-[124px] sm:w-[96px] sm:h-[142px] rounded-[10px] bg-white/10" />
-          )}
-        </Maybe>
-        <div className="flex-1 min-w-0">
-          <div className="ap-label !text-white/60">{movie.isSeries ? t('clanok.serial_v_clanku', 'Seriál v článku') : t('clanok.film_v_clanku', 'Film v článku')}</div>
-          <Maybe href={movie.href} readOnly={ro} className="block font-display font-extrabold text-[21px] sm:text-[24px] leading-tight tracking-tight text-white mt-1 hover:underline">
-            {movie.title}
-          </Maybe>
-          {movieMeta && <div className="text-[13.5px] text-white/70 mt-1">{movieMeta}</div>}
-          {!ro && (
-            <div className="flex flex-wrap gap-2 mt-3.5 ap-film-actions">
-              {movie.href && (
-                <Link href={movie.href} className="ap-chip ap-chip-red">
-                  {t('clanok.detail_filmu', 'Detail filmu')}
-                  <ApArrow className="w-4 h-4" />
-                </Link>
-              )}
-              {movie.movieId && movie.inWatchlist !== null && <WatchlistButton movieId={movie.movieId} initialInWatchlist={movie.inWatchlist} />}
-            </div>
-          )}
-        </div>
-        {movie.percent !== null && (
-          <div className="hidden sm:block text-center px-2 flex-none">
-            <ScoreRing percent={movie.percent} />
-            {movie.ratingCount > 0 && (
-              <div className="text-[12px] text-white/65 mt-1">
-                {movie.ratingCount} {t('clanok.hodnoceni', 'hodnocení')}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-
-  const castStrip = movie && movie.cast.length > 0 && (
-    <div className="mb-8">
-      <div className="ap-label mb-3">{t('clanok.obsazeni', 'Obsazení')}</div>
-      <div className="flex gap-3 sm:gap-4 overflow-x-auto pb-1 -mx-1 px-1 ap-noscroll">
-        {movie.cast.slice(0, 6).map((a, i) => (
-          <Maybe key={`${i}-${a.name}`} href={a.href} readOnly={ro} className="w-[84px] flex-none text-center group">
-            {a.photo ? (
-              <img src={a.photo} alt={a.name} className="ap-cast-photo" />
-            ) : (
-              <span className="ap-cast-photo flex items-center justify-center bg-surface2 font-display font-bold text-muted">{initials(a.name)}</span>
-            )}
-            <div className="text-[12.5px] font-semibold text-ink mt-2 leading-tight line-clamp-2 group-hover:text-accent">{a.name}</div>
-          </Maybe>
-        ))}
-      </div>
-    </div>
-  );
-
-  const body = (
-    <div id="ap-text">
-      <div className="article-body ap-body ap-lead" dangerouslySetInnerHTML={{ __html: partA }} />
-      {factsStrip}
-      {partB && <div className="article-body ap-body" dangerouslySetInnerHTML={{ __html: partB }} />}
-      {filmCard}
-      {castStrip}
-      {partC && <div className="article-body ap-body" dangerouslySetInnerHTML={{ __html: partC }} />}
-    </div>
-  );
+  const lead = p.related[0];
+  const others = p.related.slice(1, 4);
 
   const content = (
     <ArticleActionsProvider
@@ -322,209 +230,112 @@ export default async function ArticleView(p: ArticleViewProps) {
       title={p.title}
     >
       <ReadingProgressBar />
-      <div className={`pt-4 sm:pt-6 ${ro ? 'pb-10' : 'pb-24 lg:pb-6'}`}>
-        {/* ---------- Úvodná karta ---------- */}
-        <section className="ap-hero -mx-5 sm:mx-0">
-          {p.cover && <img src={p.cover} alt="" aria-hidden="true" className="ap-hero-bg" />}
-          <div className="ap-hero-shade" />
-          <div className="relative grid gap-7 lg:gap-11 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] items-center px-5 sm:px-8 lg:px-10 pt-6 pb-8 sm:pt-9 sm:pb-11">
-            <div className="min-w-0 order-2 lg:order-1">
-              <nav className="flex flex-wrap items-center gap-x-1.5 text-[13px] text-white/60 mb-4" aria-label="breadcrumb">
-                {p.breadcrumb.map((b, i) => (
-                  <span key={i} className="flex items-center gap-1.5">
-                    {i > 0 && <span aria-hidden="true">/</span>}
-                    {b.href && !ro ? (
-                      <Link href={b.href} className="hover:text-white">
-                        {b.label}
-                      </Link>
-                    ) : (
-                      <span className={i === p.breadcrumb.length - 1 ? 'text-white' : ''}>{b.label}</span>
-                    )}
-                  </span>
-                ))}
-              </nav>
-              <div className="flex flex-wrap gap-2 mb-4">
-                <span className="ap-chip ap-chip-red uppercase tracking-wide">{p.kicker}</span>
-                {p.chips.map((c) => (
-                  <span key={c} className="ap-chip ap-glass text-white">
-                    {c}
-                  </span>
-                ))}
-                <span className="ap-chip ap-glass text-white">
-                  <ApClock className="w-3.5 h-3.5" />
-                  {p.minutes} {t('clanok.min_cteni', 'min čtení')}
+      <article className="kf kf-art">
+        {/* ---------- Hlavička č. 1: fotka cez celú šírku ---------- */}
+        <header className="kf-art-head">
+          {p.cover && <img src={p.cover} alt="" aria-hidden="true" className="kf-art-bg" />}
+          <div className="kf-art-shade" />
+          <div className="kf-w kf-art-head-in">
+            <nav className="kf-art-crumbs" aria-label="breadcrumb">
+              {p.breadcrumb.map((b, i) => (
+                <span key={i}>
+                  {i > 0 && <i aria-hidden="true">/</i>}
+                  {b.href && !ro ? <Link href={b.href}>{b.label}</Link> : <span>{b.label}</span>}
                 </span>
-              </div>
-              <h1 className="font-display font-extrabold text-white text-[28px] leading-[1.12] sm:text-[38px] lg:text-[40px] xl:text-[44px] lg:leading-[1.08] tracking-[-0.025em] mb-4 break-words">
-                {p.title}
-              </h1>
-              {p.perex && <p className="text-[17px] sm:text-[19px] leading-relaxed text-white/80 mb-6 max-w-[560px]">{p.perex}</p>}
-              <div className="flex items-center gap-3">
-                <Maybe href={p.author.href} readOnly={ro} className="flex-none">
-                  <Avatar src={p.author.avatar} name={p.author.name} className="w-11 h-11 rounded-full ring-2 ring-white/70" />
-                </Maybe>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 font-bold text-[15px] text-white">
-                    <Maybe href={p.author.href} readOnly={ro} className="truncate hover:underline">
-                      {p.author.name}
-                    </Maybe>
-                    {p.author.isCritic && <span className="ap-critic">{t('clanok.kritik', 'KRITIK')}</span>}
-                  </div>
-                  <div className="text-[13px] text-white/65 mt-0.5">{dateLabel}</div>
-                </div>
-              </div>
+              ))}
+            </nav>
+            <span className="kf-tag">{p.kicker}</span>
+            <h1>{p.title}</h1>
+            {p.perex && <p className="kf-art-perex">{p.perex}</p>}
+            <div className="kf-art-meta">
+              <Maybe href={p.author.href} readOnly={ro} className="kf-art-author">
+                <Avatar src={p.author.avatar} name={p.author.name} className="w-11 h-11 rounded-full" />
+                <span>
+                  <b>{p.author.name}</b>
+                  {p.author.isCritic && <em>Redakce</em>}
+                </span>
+              </Maybe>
+              <span className="kf-art-date">
+                {dateLabel} · {p.minutes} {t('clanok.min_cteni', 'min čtení')}
+              </span>
+              {!ro && p.trailerYoutubeId && <TrailerButton youtubeId={p.trailerYoutubeId} title={p.title} />}
             </div>
-            {(p.cover || p.trailerYoutubeId) && (
-              <div className="order-1 lg:order-2 min-w-0">
-                {ro ? (
-                  <div className="ap-cover">
-                    {p.cover && <img src={p.cover} alt={p.title} className="absolute inset-0 w-full h-full object-cover" />}
-                  </div>
-                ) : (
-                  <CoverTrailer cover={p.cover} alt={p.title} youtubeId={p.trailerYoutubeId} />
-                )}
-              </div>
-            )}
           </div>
-        </section>
+        </header>
 
-        {/* ---------- Lišta | text | pravý stĺpec ---------- */}
-        <div className="grid gap-8 mt-8 sm:mt-10 lg:grid-cols-[52px_minmax(0,1fr)_280px] xl:grid-cols-[56px_minmax(0,1fr)_300px] xl:gap-10 items-start">
-          <aside className="hidden lg:block sticky top-28 pt-1.5">
-            <ArticleRail />
-          </aside>
-
-          <article id="ap-content" className="min-w-0 max-w-[700px] w-full scroll-mt-28">
+        {/* ---------- Telo č. 3 „Redakční“ ---------- */}
+        <div className="kf-w">
+          <div className="kf-art-col">
             {p.notice}
             {p.adminBar}
-            {body}
+            <div className="kf-art-strip">
+              <Avatar src={p.author.avatar} name={p.author.name} className="w-10 h-10 rounded-full" />
+              <div>
+                <b>{p.author.name}</b>
+                <span>Redakce KrálFilmu · {dateLabel}</span>
+              </div>
+            </div>
+            <div id="ap-text" className="kf-art-body article-body" dangerouslySetInnerHTML={{ __html: html }} />
 
             {p.tags.length > 0 && (
-              <div className="flex flex-wrap gap-2 mt-2 mb-8">
+              <div className="kf-art-tags">
                 {p.tags.map((tag, ti) =>
                   tag.href && !ro ? (
-                    <Link key={`${ti}-${tag.label}`} href={tag.href} className="ap-tag">
-                      <span className="text-accent">#</span>
-                      {tag.label}
-                    </Link>
+                    <Link key={`${ti}-${tag.label}`} href={tag.href}>{tag.label}</Link>
                   ) : (
-                    <span key={`${ti}-${tag.label}`} className="ap-tag">
-                      <span className="text-accent">#</span>
-                      {tag.label}
-                    </span>
+                    <span key={`${ti}-${tag.label}`}>{tag.label}</span>
                   )
                 )}
               </div>
             )}
 
-            <ArticleLikeCard />
-
-            {/* Autor */}
-            <div className="ap-author">
-              <Maybe href={p.author.href} readOnly={ro} className="flex-none">
-                <Avatar src={p.author.avatar} name={p.author.name} className="w-16 h-16 rounded-full ring-[3px] ring-card" />
-              </Maybe>
-              <div className="flex-1 min-w-0">
-                <div className="ap-label">{t('clanok.autor_clanku', 'Autor článku')}</div>
-                <Maybe href={p.author.href} readOnly={ro} className="block font-display font-bold text-[18px] text-ink mt-0.5 hover:text-accent">
-                  {p.author.name}
-                </Maybe>
-                {(p.author.isCritic || p.author.stats) && (
-                  <div className="text-[14px] text-muted mt-0.5">
-                    {[p.author.isCritic ? t('clanok.overeny_kritik', 'Ověřený kritik') : null, p.author.stats].filter(Boolean).join(' · ')}
-                  </div>
-                )}
-                {p.author.bio && <p className="text-[14px] text-muted mt-1.5 line-clamp-2">{p.author.bio}</p>}
-              </div>
-              {!ro && p.author.follow && (
-                <div className="flex-none w-full sm:w-auto">
-                  <FollowButton targetId={p.author.follow.targetId} initialFollowing={p.author.follow.initialFollowing} />
-                </div>
-              )}
-            </div>
-
-            {/* Diskusia */}
-            {hasComments && !ro && p.comments}
+            {hasComments && !ro && <div className="kf-art-disc">{p.comments}</div>}
             {hasComments && ro && (
-              <section id="diskuze" className="scroll-mt-28">
-                <h2 className="font-display font-bold text-[24px] tracking-tight text-ink mb-2">
-                  {t('clanok.diskuze', 'Diskuze')} <span className="text-muted font-semibold">{p.commentCount}</span>
-                </h2>
-                <p className="text-[13.5px] text-muted mb-5">{t('clanok.jen_prihlaseni', 'Komentovat a hodnotit mohou jen přihlášení čtenáři KrálFilmu.cz.')}</p>
+              <section id="diskuze" className="kf-art-disc">
+                <h2 className="kf-dh">{t('clanok.diskuze', 'Diskuze')} <span>{p.commentCount}</span></h2>
                 {(p.readOnlyComments || []).length === 0 ? (
-                  <p className="text-muted text-sm">{t('clanok.zatim_bez_komentaru', 'Zatím žádné komentáře.')}</p>
+                  <p className="kf-dempty">{t('clanok.zatim_bez_komentaru', 'Zatím žádné komentáře.')}</p>
                 ) : (
                   (p.readOnlyComments || []).map((c) => <ReadOnlyComment key={c.id} c={c} authorLabel={t('clanok.badge_autor', 'AUTOR')} />)
                 )}
               </section>
             )}
-          </article>
-
-          <aside className="min-w-0 lg:sticky lg:top-28">
-            <div className="hidden lg:block">
-              <ArticleToc items={toc} readOnly={ro} hasComments={hasComments} />
-            </div>
-            {p.mostRead.length > 0 && (
-              <div>
-                <div className="ap-label mb-3">{p.mostReadTitle}</div>
-                <ol className="space-y-3.5">
-                  {p.mostRead.slice(0, 4).map((m, i) => (
-                    <li key={m.key}>
-                      <Maybe href={m.href} readOnly={ro} className="flex gap-3 items-center group">
-                        <div className="relative flex-none">
-                          {m.image ? (
-                            <img src={m.image} alt="" className="w-[74px] h-[74px] object-cover rounded-xl bg-surface" loading="lazy" />
-                          ) : (
-                            <div className="w-[74px] h-[74px] rounded-xl bg-surface" />
-                          )}
-                          <span className="ap-rank">{i + 1}</span>
-                        </div>
-                        <div className="min-w-0">
-                          <div className="ap-label !text-accent">{m.label}</div>
-                          <div className="text-[14px] font-semibold leading-snug text-ink mt-1 line-clamp-3 group-hover:text-accent">{m.title}</div>
-                        </div>
-                      </Maybe>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            )}
-          </aside>
+          </div>
         </div>
 
-        {/* ---------- Mohlo by vás zajímat ---------- */}
-        {p.related.length > 0 && (
-          <section className="ap-related -mx-5 sm:mx-0 mt-12">
-            <div className="flex items-center gap-2.5 mb-5">
-              <span className="w-1 h-6 rounded bg-accent" aria-hidden="true" />
-              <h2 className="font-display font-bold text-[22px] sm:text-[24px] tracking-tight text-white">{t('clanok.mohlo_by_vas_zajimat', 'Mohlo by vás zajímat')}</h2>
-            </div>
-            <div className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-4">
-              {p.related.slice(0, 4).map((r) => (
-                <Maybe key={r.key} href={r.href} readOnly={ro} className="ap-related-card group">
-                  {r.image ? (
-                    <img src={r.image} alt="" className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" />
-                  ) : (
-                    <div className="absolute inset-0 bg-white/5" />
-                  )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
-                  <div className="absolute left-4 right-4 bottom-4">
-                    <span className="ap-chip ap-chip-red !py-1 !px-2.5 !text-[11px]">{r.label}</span>
-                    <div className="font-display font-bold text-[16.5px] leading-snug text-white mt-2.5 line-clamp-3">{r.title}</div>
-                    {r.minutes ? (
-                      <div className="text-[12.5px] text-white/65 mt-1.5">
-                        {r.minutes} {t('clanok.min_cteni', 'min čtení')}
-                      </div>
-                    ) : null}
+        {/* ---------- Mohlo by vás zajímat č. 2 ---------- */}
+        {lead && (
+          <section className="kf-rel">
+            <div className="kf-w">
+              <div className="kf-sh">
+                <h2>{t('clanok.mohlo_by_vas_zajimat', 'Mohlo by vás zajímat')}</h2>
+                {!ro && <Link href="/novinky">Všechny novinky ›</Link>}
+              </div>
+              <div className="kf-rel-grid">
+                <Maybe href={lead.href} readOnly={ro} className="kf-rel-lead">
+                  {lead.image && <img src={lead.image} alt="" loading="lazy" />}
+                  <div>
+                    <span className="kf-tag">{lead.label}</span>
+                    <b>{lead.title}</b>
                   </div>
                 </Maybe>
-              ))}
+                <div className="kf-rel-list">
+                  {others.map((r) => (
+                    <Maybe key={r.key} href={r.href} readOnly={ro} className="kf-rel-item">
+                      {r.image ? <img src={r.image} alt="" loading="lazy" /> : <span className="ph" />}
+                      <div>
+                        <small>{r.label}</small>
+                        <b>{r.title}</b>
+                      </div>
+                    </Maybe>
+                  ))}
+                </div>
+              </div>
             </div>
           </section>
         )}
-
         {p.footer}
-      </div>
+      </article>
       <MobileActionBar />
     </ArticleActionsProvider>
   );
@@ -532,9 +343,17 @@ export default async function ArticleView(p: ArticleViewProps) {
   if (!ro) return content;
 
   return (
-    <main className={`min-h-screen bg-bg ap-readonly`}>
+    <main className={`min-h-screen bg-white ap-readonly`}>
       <StaticHeader t={t} />
-      <div className="max-w-6xl mx-auto px-5 sm:px-6">{content}</div>
+      {content}
     </main>
   );
+}
+
+// Obrázok v texte dostane popisok z alt/title (ak ho má) — <figure><figcaption>.
+function withCaptions(html: string) {
+  return html.replace(/<p>\s*(<img[^>]*>)\s*<\/p>/g, (_m, img: string) => {
+    const cap = (img.match(/\b(?:title|alt)="([^"]{3,})"/) || [])[1];
+    return `<figure>${img}${cap ? `<figcaption>${cap}</figcaption>` : ''}</figure>`;
+  });
 }

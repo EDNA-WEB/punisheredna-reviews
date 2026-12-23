@@ -31,7 +31,7 @@ export default async function WatchlistPage() {
           title="Zatím nic v seznamu"
           description="Přidej si film tlačítkem „Chci vidět“ na jeho stránce."
           actionLabel="Prohlédnout filmy"
-          actionHref="/recenzie"
+          actionHref="/filmy"
         />
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-5 gap-y-9">

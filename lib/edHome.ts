@@ -1,11 +1,12 @@
 import { prisma } from '@/lib/prisma';
-import { newsVisible, loadCriticReviews, loadMostReadNews } from '@/lib/newsPortal';
+import { newsVisible, loadMostReadNews } from '@/lib/newsPortal';
 import { sharpImage } from '@/lib/imageQuality';
 import { getHeroTrailers, getUpcomingPremieres } from '@/lib/homeData';
 import { getTop10 } from '@/lib/top10';
 import { getWeekendBoxOffice } from '@/lib/weekendBoxOffice';
 import { displayUserName } from '@/lib/deletedUser';
 import type { EdHomeData, EdStory } from '@/components/ed/EdHome';
+import { returnStatus } from '@/lib/kfReturn';
 
 // ---------------------------------------------------------------------------
 // Údaje titulnej strany redakčného webu KrálFilmu.cz (components/ed/EdHome).
@@ -23,7 +24,7 @@ function kickerFor(n: { tags: string[]; movie: { contentType: string } | null })
   if (tag) return tag.trim();
   if (n.movie?.contentType === 'Seriál') return 'Seriály';
   if (n.movie) return 'Filmy';
-  return 'Zprávy';
+  return 'Novinky';
 }
 
 const t = (name: string | null | undefined) => displayUserName(name || '', () => 'Smazaný uživatel');
@@ -48,7 +49,7 @@ export async function loadEdHome(): Promise<EdHomeData> {
         }
       })
       .catch(() => []),
-    loadCriticReviews(8).catch(() => []),
+    Promise.resolve([] as any[]),
     getHeroTrailers(true, null).catch(() => []),
     getUpcomingPremieres(8, true).catch(() => []),
     getTop10(null).catch(() => ({ items: [], updatedAt: null })),
@@ -71,24 +72,15 @@ export async function loadEdHome(): Promise<EdHomeData> {
     };
   });
 
-  // „Nejnovější“ = zprávy aj recenzie kritika podľa času.
-  const reviewFeed = reviews.map((r) => ({
-    href: `/movie/${r.movie.slug}`,
-    kicker: 'Recenze',
-    title: `${r.movie.title}: ${r.excerpt.split(/(?<=[.!?])\s/)[0].slice(0, 110)}`,
-    image: null,
-    date: '',
-    time: shortDay(r.publishedAt),
-    at: new Date(r.publishedAt).getTime()
-  }));
-  const feed = [...stories, ...reviewFeed].sort((a, b) => b.at - a.at).slice(0, 8);
+  const feed = stories.slice(0, 8);
 
   const box = weekend && weekend.entries?.length ? weekend.entries.slice(0, 5) : [];
-  const trending: EdHomeData['trending'] = [];
-  if (reviews[0]) trending.push({ href: `/movie/${reviews[0].movie.slug}`, kicker: 'Recenze', title: `${reviews[0].movie.title}: ${reviews[0].excerpt.split(/(?<=[.!?])\s/)[0].slice(0, 90)}` });
-  if (box[0]) trending.push({ href: '/box-office', kicker: 'Box Office', title: `${box[0].title} vede víkendové tržby${box[0].grossLabel ? ` s ${box[0].grossLabel}` : ''}` });
-  if (mostRead[0] && trending.length < 3) trending.push({ href: `/news/${mostRead[0].slug}`, kicker: 'Nejčtenější', title: mostRead[0].title });
-  if (premieres.length >= 2 && trending.length < 3) trending.push({ href: '/kino', kicker: 'V kinech', title: `${premieres[0].title} a ${premieres[1].title}: co jde brzy do kin` });
+  // Rozpočet a celosvetové tržby filmov z víkendového rebríčka → návratnosť.
+  const ids = box.map((e) => e.movie?.id).filter(Boolean) as string[];
+  const money = ids.length
+    ? await prisma.movie.findMany({ where: { id: { in: ids } }, select: { id: true, budget: true, boxOffice: true } }).catch(() => [])
+    : [];
+  const moneyOf = new Map(money.map((m) => [m.id, m]));
 
   const fmtWeekend = () => {
     if (!weekend?.weekendStart || !weekend?.weekendEnd) return 'Poslední víkend, USA';
@@ -98,22 +90,18 @@ export async function loadEdHome(): Promise<EdHomeData> {
   };
 
   return {
-    trending: trending.length === 3 ? trending : [],
+    trending: [],
     lead: stories[0] || null,
     stories: stories.slice(1, 4),
     feed,
-    reviews: reviews.slice(0, 4).map((r) => ({
-      href: `/movie/${r.movie.slug}`,
-      title: r.movie.title,
-      image: img(r.movie.poster, 600),
-      score10: r.rating !== null ? Math.round(r.rating * 2) : 0,
-      verdict: r.excerpt,
-      author: t(r.author?.name),
-      meta: r.movie.year || ''
-    })),
+    reviews: [],
     videos: trailers.slice(0, 4).map((v) => ({ href: v.movie?.slug ? `/movie/${v.movie.slug}` : `https://www.youtube.com/watch?v=${v.youtubeId}`, title: v.title, image: v.image })),
-    boxOffice: box.length ? { label: fmtWeekend(), items: box.map((e) => ({ rank: e.rank, title: e.title, weekend: e.grossLabel || '–', total: e.totalLabel || '–', weeks: e.weeks })) } : null,
-    premieres: premieres.slice(0, 4).map((p) => ({ href: `/movie/${p.slug}`, title: p.title, image: img(p.poster, 400), badge: [new Date(p.date).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric', timeZone: TZ }), p.genre].filter(Boolean).join(' · ') })),
-    top10: top10.items.slice(0, 10).map((m) => ({ href: `/movie/${m.slug}`, title: m.title, image: img(m.poster, 120) }))
+    boxOffice: box.length ? { label: fmtWeekend(), items: box.map((e) => {
+      const m = e.movie ? moneyOf.get(e.movie.id) : null;
+      const ret = returnStatus(m?.boxOffice ? Number(m.boxOffice) : null, m?.budget ? Number(m.budget) : null, e.weeks === 1);
+      return { rank: e.rank, title: e.title, href: e.movie ? `/movie/${e.movie.slug}` : '/box-office', poster: img(e.poster, 200), weekend: e.grossLabel || '–', total: e.totalLabel || '–', weeks: e.weeks, ret };
+    }) } : null,
+    premieres: premieres.slice(0, 4).map((p) => ({ href: `/movie/${p.slug}`, title: p.title, image: img(p.poster, 400), date: p.date, meta: p.genre || null, badge: new Date(p.date).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric', timeZone: TZ }) })),
+    top10: top10.items.slice(0, 10).map((m, i) => ({ href: `/movie/${m.slug}`, title: m.title, image: img(m.poster, i < 3 ? 500 : 160), meta: [m.year, m.contentType].filter(Boolean).join(' · '), badge: m.percent !== null && m.percent !== undefined ? `${m.percent} %` : null }))
   };
 }

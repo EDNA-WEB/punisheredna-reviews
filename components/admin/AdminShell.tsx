@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import AdminIcon from './AdminIcon';
+import Brand from '../ed/Brand';
 import { ADMIN_NAV, isNavActive, type AdminNavItem } from './adminNav';
 
 type Props = {
@@ -73,13 +74,13 @@ export default function AdminShell({ children, userName, userAvatar, isAdmin, ba
                   <Link
                     href={item.href}
                     className={`group flex items-center gap-2.5 px-3 py-[7px] rounded-lg text-[13.5px] transition-colors ${
-                      active ? 'bg-accent/10 text-accent font-semibold' : 'text-ink/80 hover:bg-surface hover:text-ink'
+                      active ? 'bg-[#101018] text-white font-semibold' : 'text-ink/80 hover:bg-[#f1effc] hover:text-ink'
                     }`}
                   >
-                    <AdminIcon name={item.icon} className={`w-[18px] h-[18px] flex-none ${active ? 'text-accent' : 'text-muted group-hover:text-ink'}`} />
+                    <AdminIcon name={item.icon} className={`w-[18px] h-[18px] flex-none ${active ? 'text-[#ceff38]' : 'text-muted group-hover:text-ink'}`} />
                     <span className="flex-1 truncate">{item.label}</span>
                     {badge > 0 && (
-                      <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-accent text-white text-[11px] font-bold flex items-center justify-center tabular-nums">
+                      <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-[#ff7a8c] text-white text-[11px] font-bold flex items-center justify-center tabular-nums">
                         {badge > 99 ? '99+' : badge}
                       </span>
                     )}
@@ -94,27 +95,9 @@ export default function AdminShell({ children, userName, userAvatar, isAdmin, ba
   );
 
   const brand = (
-    <Link href="/admin" className="flex items-center gap-2.5 px-3">
-      <svg viewBox="0 0 100 100" className="w-8 h-8" aria-hidden>
-        <defs>
-          <linearGradient id="adm-gold" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#FFE08A" />
-            <stop offset="0.45" stopColor="#F5B90B" />
-            <stop offset="1" stopColor="#C98A00" />
-          </linearGradient>
-        </defs>
-        <g fill="url(#adm-gold)" transform="translate(0 6)">
-          <path d="M14 62 L18 30 L34 47 L50 20 L66 47 L82 30 L86 62 Z M45 37 L45 56 L60 46.5 Z" fillRule="evenodd" stroke="url(#adm-gold)" strokeWidth="5" strokeLinejoin="round" />
-          <circle cx="18" cy="27" r="5" />
-          <circle cx="50" cy="15.5" r="5.5" />
-          <circle cx="82" cy="27" r="5" />
-          <rect x="12" y="66" width="76" height="15" rx="4" />
-        </g>
-      </svg>
-      <div className="leading-tight">
-        <div className="font-display font-extrabold text-[15px] text-ink">KrálFilmu</div>
-        <div className="text-[11px] text-muted">Administrace</div>
-      </div>
+    <Link href="/admin" className="kf-adm-brand">
+      <Brand tone="paper" />
+      <small>Admin</small>
     </Link>
   );
 
@@ -128,7 +111,7 @@ export default function AdminShell({ children, userName, userAvatar, isAdmin, ba
   }
 
   return (
-    <div className="min-h-screen bg-bg text-ink">
+    <div className="min-h-screen bg-[#f7f6fb] text-ink kf-adm">
       {/* Bočný panel — počítač */}
       <aside className="hidden lg:flex fixed inset-y-0 left-0 w-[260px] flex-col border-r border-line bg-card z-30">
         <div className="h-16 flex items-center border-b border-line">{brand}</div>

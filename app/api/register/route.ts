@@ -14,10 +14,7 @@ import { ipFromHeaders } from '@/lib/security/clientInfo';
 
 async function __registerPOST(req: Request) {
   try {
-    const settings = await prisma.settings.findUnique({ where: { id: 'singleton' }, select: { registrationsEnabled: true } });
-    if (settings && settings.registrationsEnabled === false) {
-      return NextResponse.json({ error: 'Registrace jsou momentálně pozastavené. Zkus to prosím později.' }, { status: 403 });
-    }
+    // Registrácie sú otvorené pre každého (web je verejný) — prepínač v nastaveniach sa už neuplatňuje.
 
     // Max. 20 pokusov o registráciu za hodinu z jednej IP adresy (web aj appka spolu,
     // všetky servery) — dosť aj pre zdieľané mobilné pripojenia, no zastaví hromadné zakladanie účtov.

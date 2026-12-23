@@ -4,6 +4,7 @@ import { cookies, headers } from 'next/headers';
 import { detectTvMode } from '@/lib/tvMode';
 import './globals.css';
 import './premiera.css';
+import './kf.css';
 import Providers from './providers';
 import { TranslationProvider } from '@/components/TranslationProvider';
 import { getDictionary, getUserLanguage } from '@/lib/i18n';
@@ -26,7 +27,7 @@ import { isActiveMember } from '@/lib/membership';
 import { safeJsonLd } from '@/lib/jsonLd';
 
 // Stránky, kde neprihlásený vidí len samotný formulár (bez navigácie webu).
-const GUEST_SHELL_PATHS = ['/login', '/register', '/zabudnute-heslo', '/obnoveni-hesla', '/nove-heslo', '/overit-email', '/qr-prihlasenie', '/sdilet'];
+const GUEST_SHELL_PATHS = ['/sdilet'];
 const display = Poppins({
   subsets: ['latin', 'latin-ext'],
   variable: '--font-display',
@@ -147,7 +148,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               url: siteUrl,
               potentialAction: {
                 '@type': 'SearchAction',
-                target: `${siteUrl}/recenzie/filter?q={search_term_string}`,
+                target: `${siteUrl}/filmy?q={search_term_string}`,
                 'query-input': 'required name=search_term_string'
               }
             })
@@ -168,7 +169,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                     <EdHeader />
                   </>
                 }
-                footer={<EdFooter logo={<Logo className="h-[44px] w-auto !text-white" />} />}
+                footer={<EdFooter />}
               >
                 {children}
               </SiteChrome>

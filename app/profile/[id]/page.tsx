@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation';
 import UserBanToggle from '@/components/UserBanToggle';
 import UserRestrictionsToggle from '@/components/UserRestrictionsToggle';
 import ProfileTabs from '@/components/ProfileTabs';
-import ProfileHero from '@/components/profile/ProfileHero';
+import ProfileActions from '@/components/profile/ProfileActions';
 import ProfileSidebar from '@/components/profile/ProfileSidebar';
 import { IconUser } from '@/components/Icons';
 import { logActivity } from '@/lib/logActivity';
@@ -150,14 +150,6 @@ export default async function ProfilePage(props: { params: Promise<{ id: string 
     : [];
   const ratingByMovie = new Map(ownRatings.map((r) => [r.movieId, r.value]));
 
-  const blogPosts = await prisma.blogPost.findMany({
-    where: {
-      authorId: user.id,
-      ...(isOwn || viewerIsAdmin ? {} : { published: true })
-    },
-    orderBy: { createdAt: 'desc' },
-    select: { id: true, title: true, coverImage: true, createdAt: true, published: true, isDraft: true }
-  });
 
   const movieListsRaw = await prisma.movieList.findMany({
     where: { authorId: user.id },
@@ -227,93 +219,80 @@ export default async function ProfilePage(props: { params: Promise<{ id: string 
     kontakt: t('profil.kontakt', 'Kontakt')
   };
 
+  const placeLabel = [user.region, user.country].filter(Boolean).join(', ') || null;
   return (
-    <div className="pt-4 sm:pt-6 pb-10">
-      <ProfileHero
-        user={{ id: user.id, name: user.name, avatar: sharp(user.avatar, 150), bio: user.bio, tagline: user.tagline }}
-        badges={{ critic: user.role === 'ADMIN', editor: user.role !== 'ADMIN' && user.isEditor, golden: membershipActive, banned: user.banned }}
-        online={getOnlineStatus(activity?.createdAt || null)}
-        memberSince={`${t('profil.clenem_od', 'Členem od')} ${user.createdAt.toLocaleDateString('cs-CZ', { day: 'numeric', month: 'long', year: 'numeric' })}`}
-        place={[user.region, user.country].filter(Boolean).join(', ') || null}
-        goldenNote={goldenNote}
-        backdrop={backdrop}
-        top3={top3}
-        stats={[
-          { value: nf(ratingsCount), label: t('profil.hodnoceni_mn', 'hodnocení') },
-          { value: nf(reviewsCount), label: t('profil.recenzi_mn', 'recenzí') },
-          { value: nf(user._count.followedBy), label: t('profil.fanousku', 'fanoušků') },
-          { value: nf(user._count.following), label: t('profil.sleduje', 'sleduje'), mobileHidden: true },
-          { value: user.role === 'ADMIN' ? '∞' : nf(karmaValue), label: t('profil.karma', 'karma') }
-        ]}
-        isOwn={isOwn}
-        canInteract={!!viewerId}
-        isFollowing={!!isFollowing}
-        labels={{
-          overeny_kritik: t('profil.overeny_kritik', 'OVĚŘENÝ KRITIK'),
-          redaktor: t('profil.redaktor', 'REDAKTOR'),
-          zablokovany: t('profil.zablokovany', 'ZABLOKOVANÝ'),
-          top3: t('profil.top3', 'Top 3 filmy všech dob'),
-          online_online: 'Online',
-          online_recent: t('profil.online_recent', 'Byl(a) tu nedávno'),
-          online_offline: t('profil.online_offline', 'Dnes tu nebyl(a)')
-        }}
-      />
-
-      {!isOwn && viewerIsAdmin && user.role === 'READER' && (
-        <div className="ap-card flex flex-wrap items-center gap-3 p-4 mt-4">
-          <span className="ap-label">{t('profil.administrace', 'Administrace')}</span>
-          <UserBanToggle id={user.id} banned={user.banned} />
-          <UserRestrictionsToggle
-            id={user.id}
-            initial={{ reviewsDisabled: user.reviewsDisabled, ratingsDisabled: user.ratingsDisabled, commentsDisabled: user.commentsDisabled }}
-          />
-        </div>
-      )}
-
-      <div className="mt-6">
+    <div className="kf kf-prof">
+      <div className="kf-w kf-prof-lay">
+        <aside className="kf-prof-left">
+          <div className="kf-prof-card">
+            {user.avatar ? <img src={sharp(user.avatar, 300)!} alt="" className="kf-prof-av" /> : <span className="kf-prof-av ph">{user.name.slice(0, 1).toUpperCase()}</span>}
+            {user.role === 'ADMIN' || user.isEditor ? <span className="kf-tag">Redakce</span> : null}
+            {user.banned && <span className="kf-tag v">Zablokovaný</span>}
+            <h1>{user.name}</h1>
+            <div className="kf-prof-meta">
+              Členem od {user.createdAt.toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric' })}
+              {placeLabel ? ` · ${placeLabel}` : ''}
+            </div>
+            {user.tagline && <p className="kf-prof-bio">{user.tagline}</p>}
+            <div className="kf-prof-stats">
+              <div><b>{nf(ratingsCount)}</b><span>hodnocení</span></div>
+              <div><b>{nf(comments.length)}</b><span>komentářů</span></div>
+              <div><b>{nf(user._count.followedBy)}</b><span>{user._count.followedBy === 1 ? 'fanoušek' : 'fanoušků'}</span></div>
+            </div>
+            <div className="kf-prof-act">
+              <ProfileActions userId={user.id} isOwn={isOwn} canInteract={!!viewerId} initialFollowing={!!isFollowing} />
+            </div>
+          </div>
+          {!isOwn && viewerIsAdmin && user.role === 'READER' && (
+            <div className="kf-side-box">
+              <h4>Administrace</h4>
+              <div className="flex flex-wrap gap-2">
+                <UserBanToggle id={user.id} banned={user.banned} />
+                <UserRestrictionsToggle
+                  id={user.id}
+                  initial={{ reviewsDisabled: user.reviewsDisabled, ratingsDisabled: user.ratingsDisabled, commentsDisabled: user.commentsDisabled }}
+                />
+              </div>
+            </div>
+          )}
+          <div className="kf-prof-taste">
+            <ProfileSidebar
+              taste={taste}
+              activity={activityData}
+              fans={fans.map((f) => ({ id: f.id, name: f.name, avatar: sharp(f.avatar, 60) }))}
+              fanCount={user._count.followedBy}
+              mutual={mutual}
+              contact={{ ...user, email: null, hideEmail: true, firstName: null, lastName: null }}
+              deletedLabel={t('user.zmazany_pouzivatel', 'Smazaný uživatel')}
+              L={sidebarLabels}
+            />
+          </div>
+        </aside>
+        <div className="kf-prof-main">
           <ProfileTabs
             userId={user.id}
-            reviews={reviewsRaw.map((r) => ({
-              id: r.id,
-              body: r.body,
-              createdAt: r.createdAt.toISOString(),
-              movie: { title: r.movie.title, slug: r.movie.slug, poster: sharp(r.movie.poster, 90), year: r.movie.year },
-              rating: ratingByMovie.get(r.movie.id) ?? null,
-              likeCount: r._count.likes,
-              commentCount: r._count.comments
-            }))}
+            reviews={[]}
             comments={comments.map((c) => ({ ...c, createdAt: c.createdAt.toISOString() }))}
             fans={fans.map((f) => ({ ...f, avatar: sharp(f.avatar, 40) }))}
             latestRatings={latestRatings.map((r) => ({
               ...r,
               createdAt: r.createdAt.toISOString(),
-              movie: { ...r.movie, poster: sharp(r.movie.poster, 120), releaseDate: r.movie.releaseDate ? r.movie.releaseDate.toISOString() : null }
+              movie: { ...r.movie, poster: sharp(r.movie.poster, 200), releaseDate: r.movie.releaseDate ? r.movie.releaseDate.toISOString() : null }
             }))}
             bio={user.bio}
             isOwn={isOwn}
-            blogPosts={blogPosts.map((p) => ({ ...p, coverImage: sharp(p.coverImage, 400), createdAt: p.createdAt.toISOString() }))}
+            blogPosts={[]}
             movieLists={movieLists}
             counts={{
               ratings: ratingsCount,
-              reviews: reviewsCount,
-              blog: blogPosts.length,
+              reviews: 0,
+              blog: 0,
               lists: movieLists.length,
-              comments: comments.length, // zobrazuje sa posledných 30
+              comments: comments.length,
               fans: user._count.followedBy
             }}
-            sidebar={
-              <ProfileSidebar
-            taste={taste}
-            activity={activityData}
-            fans={fans.map((f) => ({ id: f.id, name: f.name, avatar: sharp(f.avatar, 60) }))}
-            fanCount={user._count.followedBy}
-            mutual={mutual}
-            contact={user}
-            deletedLabel={t('user.zmazany_pouzivatel', 'Smazaný uživatel')}
-            L={sidebarLabels}
-              />
-            }
           />
+        </div>
       </div>
     </div>
   );

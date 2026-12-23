@@ -19,7 +19,7 @@ export default function AdminQuickDeleteButton({ movieId, movieTitle }: { movieI
         const data = await res.json().catch(() => ({}));
         throw new Error(data.error || 'Zmazanie zlyhalo.');
       }
-      router.push('/recenzie');
+      router.push('/filmy');
       router.refresh();
     } catch (err: any) {
       alert(err.message || 'Smazání se nezdařilo. Zkus to prosím znovu.');

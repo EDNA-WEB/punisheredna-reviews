@@ -1,84 +1,81 @@
 import Link from 'next/link';
 import { getCachedUserRankings } from '@/lib/cachedGeneralData';
-import { IconUser, IconHeart } from '@/components/Icons';
-import CriticBadge from '@/components/CriticBadge';
+import { prisma } from '@/lib/prisma';
+import { sharpImage } from '@/lib/imageQuality';
+import { valueLabel } from '@/lib/valueLabels';
 
 export const dynamic = 'force-dynamic';
+export const metadata = { title: 'Uživatelé' };
 
+// Uživatelé — schválený návrh č. 1: riadky s poradím, avatarom, menom a stĺpcami Hodnocení / Komentáře / Karma.
 export default async function UsersPage(props: { searchParams: Promise<{ sort?: string }> }) {
-  const { searchParams } = { ...props, searchParams: await props.searchParams };
-  const sortMode = searchParams?.sort === 'karma' ? 'karma' : 'activity';
-
-  const withStats = await getCachedUserRankings();
-
-  const ranked = withStats
-    .filter((u) => u.total > 0 || u.karma > 0)
+  const sp = await props.searchParams;
+  const sort = sp?.sort === 'karma' ? 'karma' : sp?.sort === 'novacci' ? 'novacci' : 'activity';
+  const all = await getCachedUserRankings();
+  const ranked = all
+    .filter((u) => sort === 'novacci' || u.total > 0 || u.karma > 0)
     .sort((a, b) => {
-      if (sortMode === 'karma') {
+      if (sort === 'novacci') return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      if (sort === 'karma') {
         if (a.role === 'ADMIN' && b.role !== 'ADMIN') return -1;
         if (b.role === 'ADMIN' && a.role !== 'ADMIN') return 1;
         return b.karma - a.karma;
       }
       return b.total - a.total;
-    });
+    })
+    .slice(0, 100);
+
+  // Obľúbené žánre (dva najčastejšie z hodnotených filmov) — jeden dopyt pre zobrazených.
+  const ids = ranked.map((u) => u.id);
+  const rated = ids.length
+    ? await prisma.rating.findMany({ where: { userId: { in: ids }, seasonId: null, episodeId: null }, select: { userId: true, movie: { select: { genres: true } } }, take: 5000 }).catch(() => [])
+    : [];
+  const genreCount = new Map<string, Map<string, number>>();
+  for (const r of rated) {
+    const m = genreCount.get(r.userId) || new Map<string, number>();
+    for (const g of (r.movie?.genres || '').split(',').map((x) => x.trim()).filter(Boolean)) m.set(g, (m.get(g) || 0) + 1);
+    genreCount.set(r.userId, m);
+  }
+  const topGenres = (id: string) =>
+    Array.from(genreCount.get(id)?.entries() || [])
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 2)
+      .map(([g]) => valueLabel(g))
+      .join(' · ');
 
   return (
-    <div className="pt-8">
-      <div className="flex items-center justify-between mb-2 flex-wrap gap-3">
-        <h1 className="font-display font-extrabold text-3xl text-ink">Uživatelé</h1>
-        <div className="flex gap-2">
-          <Link href="/pouzivatelia?sort=activity" className={`text-xs font-semibold px-3.5 py-1.5 rounded-full border ${sortMode === 'activity' ? 'bg-night text-white border-night' : 'text-muted border-line hover:border-night'}`}>
-            Podle aktivity
-          </Link>
-          <Link href="/pouzivatelia?sort=karma" className={`text-xs font-semibold px-3.5 py-1.5 rounded-full border ${sortMode === 'karma' ? 'bg-night text-white border-night' : 'text-muted border-line hover:border-night'}`}>
-            Podle karmy
-          </Link>
+    <div className="kf kf-users">
+      <div className="kf-w">
+        <div className="kf-users-top">
+          <div className="kf-ph"><h1>Uživatelé</h1><p>Nejaktivnější čtenáři KrálFilmu podle hodnocení, komentářů a příspěvků v diskuzi.</p></div>
+          <nav className="kf-pills" aria-label="Řazení">
+            <Link href="/pouzivatelia" aria-current={sort === 'activity' ? 'page' : undefined}>Podle aktivity</Link>
+            <Link href="/pouzivatelia?sort=karma" aria-current={sort === 'karma' ? 'page' : undefined}>Podle karmy</Link>
+            <Link href="/pouzivatelia?sort=novacci" aria-current={sort === 'novacci' ? 'page' : undefined}>Nováčci</Link>
+          </nav>
         </div>
+        {ranked.length === 0 ? (
+          <p className="kf-empty">Zatím nikdo nepřispěl.</p>
+        ) : (
+          <>
+            <div className="kf-users-hd"><span>#</span><span /><span>Uživatel</span><span>Hodnocení</span><span>Komentáře</span><span>Karma</span></div>
+            {ranked.map((u, i) => (
+              <Link key={u.id} href={`/profile/${u.id}`} className={`kf-users-row ${i === 0 && sort !== 'novacci' ? 'first' : ''}`}>
+                <span className="n">{i + 1}</span>
+                {u.avatar ? <img src={sharpImage(u.avatar, 120) || u.avatar} alt="" /> : <span className="av">{u.name.slice(0, 1).toUpperCase()}</span>}
+                <span className="t">
+                  <b>{u.name}</b>
+                  {(u.role === 'ADMIN' || u.isEditor) && <span className="kf-tag">Redakce</span>}
+                  <small>Členem od {new Date(u.createdAt).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric' })}{topGenres(u.id) ? ` · ${topGenres(u.id)}` : ''}</small>
+                </span>
+                <span className="c"><b>{u._count.ratings}</b><small>hodnocení</small></span>
+                <span className="c"><b>{u._count.comments}</b><small>komentářů</small></span>
+                <span className="c"><b>{u.role === 'ADMIN' ? '∞' : u.karma}</b><small>karma</small></span>
+              </Link>
+            ))}
+          </>
+        )}
       </div>
-      <p className="text-muted mb-8">
-        {sortMode === 'karma'
-          ? 'Žebříček podle karmy — součtu lajků, které dostaly jejich recenze, komentáře a diskuzní příspěvky.'
-          : 'Žebříček podle počtu příspěvků, komentářů a recenzí na webu.'}
-      </p>
-
-      {ranked.length === 0 ? (
-        <div className="border border-line rounded-xl p-8 text-center text-muted bg-surface">
-          Zatím nikdo nepřispěl.
-        </div>
-      ) : (
-        <div className="border border-line rounded-xl divide-y divide-line overflow-hidden">
-          {ranked.map((u, i) => (
-            <Link key={u.id} href={`/profile/${u.id}`} className="flex items-center gap-4 p-4 bg-card hover:bg-surface transition-colors">
-              <span className="w-8 text-center font-display font-extrabold text-lg text-accent flex-none">{i + 1}</span>
-              {u.avatar ? (
-                <img src={u.avatar} alt={u.name} className="w-10 h-10 rounded-full object-cover flex-none" />
-              ) : (
-                <div className="w-10 h-10 rounded-full bg-surface flex items-center justify-center flex-none">
-                  <IconUser className="w-5 h-5 text-muted" />
-                </div>
-              )}
-              <div className="flex-1 min-w-0">
-                <div className="font-semibold text-ink flex items-center gap-1.5">
-                  {u.name}
-                  {u.role === 'ADMIN' && <CriticBadge size="w-3.5 h-3.5" label={false} />}
-                  
-                </div>
-                <div className="text-xs text-muted mt-0.5">
-                  {u._count.reviews > 0 && `${u._count.reviews} recenzí · `}
-                  {u._count.comments} komentárov · {u._count.posts + u._count.threads} príspevkov v diskusii
-                </div>
-              </div>
-              <div className="text-right flex-none">
-                <div className="font-display font-extrabold text-xl text-ink flex items-center gap-1.5 justify-end">
-                  {sortMode === 'karma' && <IconHeart className="w-4 h-4 text-accent" filled />}
-                  {sortMode === 'karma' ? (u.role === 'ADMIN' ? '∞' : u.karma) : u.total}
-                </div>
-                <div className="text-[11px] text-muted uppercase tracking-wide">{sortMode === 'karma' ? 'karma' : 'spolu'}</div>
-              </div>
-            </Link>
-          ))}
-        </div>
-      )}
     </div>
   );
 }

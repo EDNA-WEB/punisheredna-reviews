@@ -89,8 +89,6 @@ export default function ProfileTabs({
   const tabs: { key: string; label: string; count?: number }[] = [
     { key: 'prehlad', label: t('profil.tab_prehled', 'Přehled') },
     { key: 'hodnotenie', label: t('profil.tab_hodnoceni', 'Hodnocení'), count: counts.ratings },
-    { key: 'reviews', label: t('profil.tab_recenze', 'Recenze'), count: counts.reviews },
-    { key: 'blog', label: t('profil.tab_blog', 'Blog'), count: counts.blog },
     { key: 'seznamy', label: t('profil.tab_seznamy', 'Seznamy'), count: counts.lists },
     { key: 'comments', label: t('profil.tab_komentare', 'Komentáře'), count: counts.comments },
     { key: 'fans', label: t('profil.tab_fanousci', 'Fanoušci'), count: counts.fans },

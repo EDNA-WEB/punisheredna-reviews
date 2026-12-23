@@ -40,7 +40,10 @@ import WhereToWatchBox from '@/components/WhereToWatchBox';
 import OnlinePlayButton from '@/components/OnlinePlayButton';
 import { ONLINE_WATCHING_ENABLED } from '@/lib/onlineFeature';
 import RelatedNewsBox from '@/components/RelatedNewsBox';
-import EdFilm, { type EdFilmData } from '@/components/ed/EdFilm';
+import KfFilm, { type KfFilmData } from '@/components/kf/KfFilm';
+import RateTen from '@/components/kf/RateTen';
+import TrailerButton from '@/components/article/TrailerButton';
+import { returnStatus } from '@/lib/kfReturn';
 import { sharpImage } from '@/lib/imageQuality';
 import TagsBox from '@/components/TagsBox';
 import MovieLinksBox from '@/components/MovieLinksBox';
@@ -123,32 +126,6 @@ export default async function MoviePage(props: { params: Promise<{ slug: string 
   if (!movie) return notFound();
   if (!movie.approved && movie.submittedById !== viewerId && !isAdmin) return notFound();
 
-  // Golden Ticket členovia vidia novo pridaný film hneď, ostatní registrovaní
-  // až o 2 hodiny neskôr — samostatná kontrola od "isMember" vyššie (tá je
-  // špecificky pre online sledovanie, nie pre celkovú viditeľnosť filmu).
-  if (!isAdmin) {
-    const isVisibilityMember = await isActiveMember(viewerId);
-    if (!isVisibilityMember) {
-      const visibleAt = new Date(new Date(movie.createdAt).getTime() + 2 * 60 * 60 * 1000);
-      if (visibleAt > new Date()) {
-        const minutesLeft = Math.max(1, Math.ceil((visibleAt.getTime() - Date.now()) / (60 * 1000)));
-        return (
-          <div className="pt-10 max-w-lg mx-auto text-center">
-            <img src="/golden-ticket-badge.svg" alt="" width={48} height={48} className="mx-auto mb-4" />
-            <h1 className="font-display font-bold text-xl text-ink mb-2">Tento titul bude dostupný brzy</h1>
-            <p className="text-sm text-muted mb-1">
-              Golden Ticket členové ho už mohou vidět — ostatním bude dostupný přibližně za {minutesLeft}{' '}
-              {minutesLeft === 1 ? 'minútu' : minutesLeft < 5 ? 'minúty' : 'minut'}.
-            </p>
-            <Link href="/nastavenia/clenstvo" className="inline-block mt-4 text-accent text-sm font-semibold hover:underline">
-              Zjistit více o členství →
-            </Link>
-          </div>
-        );
-      }
-    }
-  }
-
   // Dáta z cache prešli cez JSON serializáciu, takže "releaseDate" je tu
   // REŤAZEC, nie skutočný Date objekt — priame porovnávanie (">"/">=") aj
   // volanie dátumových metód na reťazci by tichou chybou dávalo nesprávny
@@ -219,7 +196,7 @@ export default async function MoviePage(props: { params: Promise<{ slug: string 
     viewerId
       ? prisma.movieListItem.findFirst({ where: { movieId: movie.id, list: { authorId: viewerId, title: 'Obľúbené' } } })
       : Promise.resolve(null),
-    getCachedRelatedNews(searchTerms, isMember),
+    getCachedRelatedNews(searchTerms, true),
     getCachedMovieTrivia(movie.id),
     movie.contentType === 'Seriál' ? getCachedMovieSeasons(movie.id) : Promise.resolve([]),
     viewerId
@@ -477,7 +454,7 @@ export default async function MoviePage(props: { params: Promise<{ slug: string 
 
 
   // ---------------------------------------------------------------------------
-  // Profil filmu v redakčnom dizajne (components/ed/EdFilm.tsx) — postavený
+  // Profil filmu v dizajne KrálFilmu (components/kf/KfFilm.tsx) — postavený
   // okolo recenzie kritika. Komunitné časti (hodnotenie, recenzie divákov, diskusia)
   // zostávajú pod ním.
   // ---------------------------------------------------------------------------
@@ -529,39 +506,40 @@ export default async function MoviePage(props: { params: Promise<{ slug: string 
   if (boxLabel) credits.push({ label: 'Tržby', value: boxLabel });
   if (movie.ageRating) credits.push({ label: 'Přístupnost', value: movie.ageRating });
 
-  const edFilm: EdFilmData = {
+  const runtimeLabel = movie.runtimeMinutes ? `${Math.floor(movie.runtimeMinutes / 60) ? `${Math.floor(movie.runtimeMinutes / 60)} h ` : ''}${movie.runtimeMinutes % 60 ? `${movie.runtimeMinutes % 60} min` : ''}`.trim() : null;
+  const facts: { label: string; value: string }[] = [];
+  if (splitNames(movie.director).length) facts.push({ label: 'Režie', value: splitNames(movie.director).slice(0, 2).join(', ') });
+  if (movieReleaseDate) facts.push({ label: 'Premiéra', value: movieReleaseDate.toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric' }) });
+  if (runtimeLabel) facts.push({ label: 'Stopáž', value: runtimeLabel });
+  if (splitNames(movie.countries).length) facts.push({ label: 'Země', value: splitNames(movie.countries).slice(0, 2).map((c) => valueLabel(c)).join(', ') });
+  const sideCredits = credits.filter((c) => !['Hrají', 'Premiéra', 'Stopáž'].includes(c.label));
+  const ret = !isVodOnly ? returnStatus(effectiveBoxOffice ? Number(effectiveBoxOffice) : null, effectiveBudget ? Number(effectiveBudget) : null, !!movieReleaseDate && Date.now() - movieReleaseDate.getTime() < 21 * 86400000) : null;
+  const backdrop = movie.photos[0]?.thumbnail ? bigImg(movie.photos[0].thumbnail, 1600) : heroImage;
+
+  const kfFilm: KfFilmData = {
     title: movie.title,
     originalTitle: movie.originalTitle,
-    kind: movie.contentType,
+    kind: movie.contentType === 'Seriál' ? 'Seriál' : 'Film',
     year: displayYear,
+    runtime: runtimeLabel,
     genres: genres.map((g) => valueLabel(g)),
-    poster: bigImg(movie.poster, 240),
-    image: heroImage,
-    imageCaption: null,
+    poster: bigImg(movie.poster, 500),
+    backdrop,
     synopsis: movie.synopsis,
-    credits,
-    cast: castDetails.slice(0, 9).map((c) => ({ name: c.name, photo: c.photo, href: c.slug ? `/osobnost/${c.slug}` : null })),
-    gallery: movie.photos.slice(movie.photos[0]?.thumbnail ? 1 : 0, 7).map((p) => bigImg(p.thumbnail, 320)).filter((x): x is string => !!x),
-    trailerHref: primaryVideo ? `https://www.youtube.com/watch?v=${primaryVideo.youtubeId}` : null,
-    review:
-      criticReview && criticRating !== null && criticParagraphs.length
-        ? {
-            author: displayUserName(criticReview.author.name, t),
-            avatar: criticReview.author.avatar,
-            date: new Date(criticReview.createdAt).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'long', year: 'numeric' }),
-            score10: Math.round(criticRating * 2),
-            verdict: firstSentence || criticParagraphs[0].slice(0, 200),
-            body: criticParagraphs
-          }
-        : null,
-    audience: { percent: percent ?? null, count: movie.ratings.length },
-    related: relatedNews.slice(0, 3).map((n) => ({ href: `/news/${n.slug}`, kicker: 'Zprávy', title: n.title, image: bigImg(n.coverImage, 200) }))
+    facts,
+    credits: sideCredits,
+    percent: percent ?? null,
+    ratingCount: movie.ratings.length,
+    ret,
+    retLine: ret && budgetLabel && boxLabel ? `Rozpočet ${budgetLabel} · tržby ${boxLabel}` : null,
+    cast: castDetails.slice(0, 9).map((c) => ({ name: c.name, photo: c.photo, href: c.slug ? `/osobnost/${c.slug}` : null, meta: c.birthPlace })),
+    gallery: movie.photos.slice(0, 12).map((ph) => bigImg(ph.thumbnail, 480)).filter((x): x is string => !!x),
+    news: relatedNews.slice(0, 4).map((n) => ({ href: `/news/${n.slug}`, title: n.title, image: bigImg(n.coverImage, 200), date: new Date(n.createdAt).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric' }) })),
+    seasons: movie.contentType === 'Seriál' ? seasons.map((se) => ({ href: `/movie/${movie.slug}/sezona/${se.number}`, label: `${se.number}. série`, meta: [se.year, `${se.episodeCount} epizod`].filter(Boolean).join(' · ') })) : []
   };
 
-  const otherReviews = sortedReviews.filter((r) => r.id !== criticReview?.id);
-
   return (
-    <div className="ed pb-4">
+    <div className="pb-4">
       <script
         nonce={(await headers()).get('x-nonce') ?? undefined}
         type="application/ld+json"
@@ -581,103 +559,35 @@ export default async function MoviePage(props: { params: Promise<{ slug: string 
         }}
       />
       {!movie.approved && (
-        <div className="max-w-[1080px] mx-auto px-4 sm:px-5 pt-4">
+        <div className="max-w-[1240px] mx-auto px-5 pt-4">
           <div className="bg-amber-50 border border-amber-300 text-amber-800 text-sm font-semibold rounded px-4 py-3">{t('movie.caka_na_schvalenie')}</div>
         </div>
       )}
-      <EdFilm
-        f={edFilm}
+      <KfFilm
+        f={kfFilm}
         actions={
-          <MovieQuickActionsBar
+          <>
+            {primaryVideo && <TrailerButton youtubeId={primaryVideo.youtubeId} title={movie.title} />}
+            {viewerId ? <WatchlistButton movieId={movie.id} initialInWatchlist={isInWatchlist} /> : <Link href="/login" className="kf-btn gd">Chci vidět</Link>}
+          </>
+        }
+        rate={
+          isUpcoming ? (
+            <p className="kf-rate-note">Hodnotit půjde po premiéře {movieReleaseDate!.toLocaleDateString('cs-CZ', { day: 'numeric', month: 'long', year: 'numeric' })}.</p>
+          ) : (
+            <RateTen movieId={movie.id} initialValue={myRating?.value || 0} loggedIn={!!viewerId} />
+          )
+        }
+        discussion={
+          <MovieDiscussionSection
             movieId={movie.id}
-            movieSlug={movie.slug}
-            movieTitle={movie.title}
-            movieYear={movie.year}
-            myReviewId={myReview?.id || null}
-            myReviewBody={myReview?.body || ''}
-            myReviewRating={myRating?.value || 0}
-            initialInWatchlist={isInWatchlist}
-            initialInFavorites={isInFavorites}
-            isLoggedIn={!!viewerId}
+            comments={discussionCommentsSerialized}
+            viewerId={viewerId}
+            isAdmin={isAdmin}
+            isFollowing={isFollowingDiscussion}
           />
         }
-        side={
-          <>
-            <section className="border-t-[3px] border-[color:var(--ed-ink)] pt-4">
-              <h2 className="ed-sans text-[12.5px] font-bold uppercase tracking-[.12em]">Vaše hodnocení</h2>
-              <div className="mt-4">
-                {isUpcoming ? (
-                  <p className="ed-serif text-[16px] text-[color:var(--ed-text)]">
-                    Hodnotit půjde po premiéře {movieReleaseDate!.toLocaleDateString('cs-CZ', { day: 'numeric', month: 'long', year: 'numeric' })}.
-                  </p>
-                ) : viewerId ? (
-                  <MovieRatingWidget movieId={movie.id} initialValue={myRating?.value || 0} />
-                ) : (
-                  <p className="ed-serif text-[16px] text-[color:var(--ed-text)]">
-                    <Link href="/login" className="font-semibold text-[color:var(--ed-red)] underline underline-offset-2">Přihlaste se</Link> a ohodnoťte {movie.contentType === 'Seriál' ? 'seriál' : 'film'}.
-                  </p>
-                )}
-              </div>
-            </section>
-            {viewerId && <MovieNoteBox movieId={movie.id} initialBody={myNote?.body || ''} />}
-          </>
-        }
-        community={
-          <>
-            {movie.contentType === 'Seriál' && seasons.length > 0 && (
-              <section className="border-t-[3px] border-[color:var(--ed-ink)] pt-5 mb-14" aria-label="Série">
-                <h2 className="ed-display text-[30px]">Série a epizody</h2>
-                <div className="mt-5 flex flex-wrap gap-2.5">
-                  {seasons.map((s) => (
-                    <Link
-                      key={s.id}
-                      href={`/movie/${movie.slug}/sezona/${s.number}`}
-                      className="h-11 px-4 inline-flex items-center gap-2 border border-[color:var(--ed-ink)] ed-sans text-[13px] hover:bg-[color:var(--ed-ink)] hover:text-white transition-colors"
-                    >
-                      <span className="font-bold uppercase tracking-[.06em]">{s.number}. série</span>
-                      <span className="opacity-70">{[s.year, `${s.episodeCount} epizod`].filter(Boolean).join(' · ')}</span>
-                    </Link>
-                  ))}
-                </div>
-              </section>
-            )}
-
-            <section className="border-t-[3px] border-[color:var(--ed-ink)] pt-5" aria-label="Recenze čtenářů">
-              <div className="flex flex-wrap items-end justify-between gap-3">
-                <h2 className="ed-display text-[30px]">
-                  Recenze čtenářů {otherReviews.length > 0 && <span className="text-[color:var(--ed-muted)]">({otherReviews.length})</span>}
-                </h2>
-                {otherReviews.length > 1 && <ReviewSortSelect movieSlug={movie.slug} sortMode={sortMode} />}
-              </div>
-              {otherReviews.length === 0 ? (
-                <p className="ed-serif text-[18px] text-[color:var(--ed-text)] mt-2">
-                  Zatím tu není žádná recenze čtenáře. Viděli jste {movie.contentType === 'Seriál' ? 'tento seriál' : 'tento film'}? Napište, jak se vám líbil.
-                </p>
-              ) : (
-                <div className="mt-4 divide-y divide-dotted divide-[#999]">
-                  {otherReviews.map((r) => (
-                    <div key={r.id} className="py-6">
-                      {renderReviewCard(r, true)}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
-
-            <section className="border-t-[3px] border-[color:var(--ed-ink)] pt-5 mt-14" aria-label="Diskuze">
-              <h2 className="ed-display text-[30px]">Diskuze</h2>
-              <div className="mt-4">
-                <MovieDiscussionSection
-                  movieId={movie.id}
-                  comments={discussionCommentsSerialized}
-                  viewerId={viewerId}
-                  isAdmin={isAdmin}
-                  isFollowing={isFollowingDiscussion}
-                />
-              </div>
-            </section>
-          </>
-        }
+        admin={viewerId ? <MovieNoteBox movieId={movie.id} initialBody={myNote?.body || ''} /> : null}
       />
 
       {isAdmin && <AdminQuickEditButton movieId={movie.id} />}

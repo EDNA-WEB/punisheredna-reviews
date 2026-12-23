@@ -14,11 +14,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: siteUrl, changeFrequency: 'daily', priority: 1 },
-    { url: `${siteUrl}/recenzie`, changeFrequency: 'daily', priority: 0.8 },
     { url: `${siteUrl}/novinky`, changeFrequency: 'daily', priority: 0.8 },
     { url: `${siteUrl}/kino`, changeFrequency: 'weekly', priority: 0.7 },
     { url: `${siteUrl}/rebricky`, changeFrequency: 'weekly', priority: 0.6 },
-    { url: `${siteUrl}/obchod`, changeFrequency: 'weekly', priority: 0.6 }
+    { url: `${siteUrl}/filmy`, changeFrequency: 'daily', priority: 0.7 },
+    { url: `${siteUrl}/serialy`, changeFrequency: 'daily', priority: 0.7 },
+    { url: `${siteUrl}/box-office`, changeFrequency: 'weekly', priority: 0.6 }
   ];
 
   const movieRoutes: MetadataRoute.Sitemap = movies.map((m) => ({
@@ -41,12 +42,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.5
   }));
 
-  const shopRoutes: MetadataRoute.Sitemap = shopProducts.map((p) => ({
-    url: `${siteUrl}/obchod/produkt/${p.slug}`,
-    lastModified: p.createdAt,
-    changeFrequency: 'weekly',
-    priority: 0.5
-  }));
 
-  return [...staticRoutes, ...movieRoutes, ...personRoutes, ...newsRoutes, ...shopRoutes];
+
+  void shopProducts;
+  return [...staticRoutes, ...movieRoutes, ...personRoutes, ...newsRoutes];
 }

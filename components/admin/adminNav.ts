@@ -1,4 +1,3 @@
-import { ONLINE_WATCHING_ENABLED } from '@/lib/onlineFeature';
 // Navigácia administrácie — sekcie zoskupené podľa účelu (ako v profesionálnych
 // administráciách). editor: true = vidí aj redaktor (ostatné len admin).
 export type AdminNavItem = { href: string; label: string; icon: string; editor?: boolean; exact?: boolean };
@@ -15,46 +14,36 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     ]
   },
   {
-    label: 'Obsah',
+    label: 'Redakce',
     items: [
-      { href: '/admin/movies', label: 'Filmy a seriály', icon: 'film' },
-      { href: '/admin/people', label: 'Osobnosti', icon: 'user' },
-      { href: '/admin/reviews', label: 'Recenze', icon: 'star' },
       { href: '/admin/news', label: 'Novinky', icon: 'news', editor: true },
-      { href: '/admin/sdileni', label: 'Sdílení článků', icon: 'link' },
-      { href: '/admin/oblubene', label: 'Oblíbené mezi fanoušky', icon: 'link' },
-      { href: '/admin/trailers', label: 'Trailery', icon: 'play' }
+      { href: '/admin/trailers', label: 'Trailery', icon: 'play' },
+      { href: '/admin/premieres', label: 'Premiéry', icon: 'calendar' },
+      { href: '/admin/sdileni', label: 'Sdílení článků', icon: 'link' }
     ]
   },
   {
-    label: 'Profil filmu',
+    label: 'Databáze',
     items: [
-      { href: '/admin/premieres', label: 'Premiéry', icon: 'calendar' },
+      { href: '/admin/movies', label: 'Filmy a seriály', icon: 'film' },
+      { href: '/admin/people', label: 'Osobnosti', icon: 'user' },
       { href: '/admin/tagy', label: 'Tagy', icon: 'tag' },
-      ...(ONLINE_WATCHING_ENABLED ? [{ href: '/admin/online', label: 'Online', icon: 'tv' }] : []),
       { href: '/admin/kde-sledovat', label: 'Kde sledovat', icon: 'stream' },
       { href: '/admin/odkazy', label: 'Odkazy', icon: 'link' },
       { href: '/admin/lokalizacia', label: 'Dabing a titulky', icon: 'globe' },
-      { href: '/admin/zaujimavosti', label: 'Zajímavosti', icon: 'bulb' }
+      { href: '/admin/zaujimavosti', label: 'Zajímavosti', icon: 'bulb' },
+      { href: '/admin/oblubene', label: 'Oblíbené mezi fanoušky', icon: 'link' }
     ]
   },
   {
     label: 'Komunita',
     items: [
       { href: '/admin/users', label: 'Uživatelé', icon: 'users' },
-      { href: '/admin/blokovane-emaily', label: 'Blokované e-maily', icon: 'users' },
-      { href: '/admin/bezpecnost', label: 'Bezpečnost', icon: 'users' },
-      { href: '/admin/navrhy-obsahu', label: 'Návrhy obsahu', icon: 'inbox' },
       { href: '/admin/nahlasenia', label: 'Nahlášení', icon: 'flag' },
+      { href: '/admin/navrhy-obsahu', label: 'Návrhy obsahu', icon: 'inbox' },
       { href: '/admin/upozornenia', label: 'Upozornění', icon: 'bell' },
-      { href: '/admin/clenstvo', label: 'Členství', icon: 'ticket' }
-    ]
-  },
-  {
-    label: 'Obchod',
-    items: [
-      { href: '/admin/obchod/produkty', label: 'Produkty', icon: 'bag' },
-      { href: '/admin/obchod/kategorie', label: 'Kategorie', icon: 'folder' }
+      { href: '/admin/blokovane-emaily', label: 'Blokované e-maily', icon: 'users' },
+      { href: '/admin/bezpecnost', label: 'Bezpečnost', icon: 'users' }
     ]
   },
   {
