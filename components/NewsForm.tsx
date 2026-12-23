@@ -5,12 +5,14 @@ import { useRouter } from 'next/navigation';
 import ArticleEditor from './ArticleEditor';
 import TagInput from './TagInput';
 import { mdToHtml, readingTime } from '@/lib/markdown';
-import { IconUser, IconClock, IconBook, IconImage } from './Icons';
+import { IconImage } from './Icons';
 
 type Initial = { id?: string; title?: string; summary?: string; coverImage?: string | null; body?: string; movieId?: string | null; movieTitle?: string | null; publishAt?: string | null; isDraft?: boolean; tags?: string[] };
 type MovieOption = { id: string; title: string; year: string | null };
 
-export default function NewsForm({ initial }: { initial?: Initial }) {
+type Tab = 'text' | 'foto' | 'zarazeni' | 'publikovani';
+
+export default function NewsForm({ initial, authorName }: { initial?: Initial; authorName?: string | null }) {
   const router = useRouter();
   const isEdit = !!initial?.id;
   const wasDraft = !!initial?.isDraft;
@@ -36,7 +38,8 @@ export default function NewsForm({ initial }: { initial?: Initial }) {
   const [movieSearching, setMovieSearching] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState<'draft' | 'publish' | null>(null);
-  const [previewMode, setPreviewMode] = useState(false);
+  const [tab, setTab] = useState<Tab>('text');
+  const [device, setDevice] = useState<'pc' | 'mobil'>('pc');
 
   async function searchMovies(q: string) {
     setMovieQuery(q);
@@ -90,11 +93,13 @@ export default function NewsForm({ initial }: { initial?: Initial }) {
   async function submit(e: React.FormEvent, asDraft: boolean) {
     e.preventDefault();
     if (!title.trim()) {
-      setError('Zadej prosím název novinky.');
+      setError('Zadejte prosím titulek.');
+      setTab('text');
       return;
     }
     if (tags.length < 5) {
-      setError('Musíš přidat alespoň 5 tagů.');
+      setError('Přidejte alespoň 5 tagů.');
+      setTab('zarazeni');
       return;
     }
     setLoading(asDraft ? 'draft' : 'publish');
@@ -107,7 +112,7 @@ export default function NewsForm({ initial }: { initial?: Initial }) {
         body: JSON.stringify(payload)
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Uloženie zlyhalo.');
+      if (!res.ok) throw new Error(data.error || 'Uložení se nezdařilo.');
       router.push(asDraft ? `/admin/news/${data.id}/edit` : '/admin/news');
       router.refresh();
     } catch (err: any) {
@@ -117,213 +122,158 @@ export default function NewsForm({ initial }: { initial?: Initial }) {
     }
   }
 
-  const statusLabel = wasDraft
-    ? { text: 'Rozpísané', className: 'text-accent border-accent/40 bg-surface' }
-    : publishAt && new Date(publishAt) > new Date()
-    ? { text: 'Naplánované', className: 'text-accent border-accent/40 bg-surface' }
-    : isEdit
-    ? { text: '✓ Publikované', className: 'text-emerald-600 border-emerald-300 bg-emerald-50' }
-    : { text: 'Nová novinka', className: 'text-muted border-line bg-surface' };
+  const scheduled = !!publishAt && new Date(publishAt) > new Date();
+  const status = wasDraft || !isEdit ? { text: isEdit ? 'Koncept' : 'Nová novinka', c: '#6236d5' } : scheduled ? { text: 'Naplánováno', c: '#e08a00' } : { text: 'Publikováno', c: '#18a35b' };
+  const tabs: { key: Tab; label: string; badge?: string }[] = [
+    { key: 'text', label: 'Text' },
+    { key: 'foto', label: 'Titulní fotka', badge: cover ? undefined : '!' },
+    { key: 'zarazeni', label: 'Zařazení', badge: tags.length < 5 ? `${tags.length}/5` : undefined },
+    { key: 'publikovani', label: 'Publikování' }
+  ];
+  const html = mdToHtml(body);
+  const dateLabel = (publishAt ? new Date(publishAt) : new Date()).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'long', year: 'numeric' });
 
   return (
-    <form onSubmit={(e) => submit(e, false)}>
-      <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
-        <span className={`text-xs font-semibold border px-3 py-1.5 rounded-full ${statusLabel.className}`}>{statusLabel.text}</span>
-        <button
-          type="button"
-          onClick={() => setPreviewMode((p) => !p)}
-          className="text-sm font-semibold text-ink border border-line px-4 py-2 rounded-full hover:border-accent hover:text-accent transition-colors"
-        >
-          {previewMode ? '← Zpět na úpravu' : 'Zobrazit náhled'}
-        </button>
+    <form onSubmit={(e) => submit(e, false)} className="kf-ed">
+      {/* Horná lišta */}
+      <div className="kf-ed-top">
+        <div className="kf-ed-top-l">
+          <b>{isEdit ? 'Upravit novinku' : 'Nová novinka'}</b>
+          <span className="kf-ed-st" style={{ color: status.c }}>{status.text}</span>
+        </div>
+        {error && <span className="kf-ed-err">{error}</span>}
+        <div className="kf-ed-top-r">
+          <button type="button" onClick={() => router.back()} className="kf-ed-btn ghost">Zrušit</button>
+          <button type="button" onClick={(e) => submit(e, true)} disabled={loading !== null} className="kf-ed-btn line">
+            {loading === 'draft' ? 'Ukládám…' : 'Uložit koncept'}
+          </button>
+          <button type="submit" disabled={loading !== null} className="kf-ed-btn acid">
+            {loading === 'publish' ? 'Ukládám…' : scheduled ? 'Naplánovat' : wasDraft || !isEdit ? 'Publikovat' : 'Uložit změny'}
+          </button>
+        </div>
       </div>
 
-      {previewMode ? (
-        <div className="max-w-2xl border border-line rounded-xl p-6 bg-card">
-          <div className="text-xs font-bold uppercase tracking-wide text-muted mb-4">Takto bude článek vypadat na webu</div>
-          {cover && <img src={cover} alt={title} className="w-full max-h-[360px] object-cover rounded-xl mb-6 bg-surface" />}
-          <h1 className="font-display font-extrabold text-3xl text-ink leading-tight mb-3">{title || 'Název novinky'}</h1>
-          <div className="flex items-center gap-3 flex-wrap text-sm text-muted mb-6">
-            <span className="flex items-center gap-1.5"><IconUser className="w-4 h-4" />KrálFilmu</span>
-            <span className="flex items-center gap-1.5">
-              <IconClock className="w-4 h-4" />
-              {new Date().toLocaleDateString('cs-CZ', { day: 'numeric', month: 'long', year: 'numeric' })}
-            </span>
-            <span className="flex items-center gap-1.5"><IconBook className="w-4 h-4" />{readingTime(body)} min čítania</span>
+      <div className="kf-ed-split">
+        {/* Ľavá strana — editor */}
+        <section className="kf-ed-left">
+          <div className="kf-ed-tabs" role="tablist">
+            {tabs.map((t) => (
+              <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)}>
+                {t.label}
+                {t.badge && <em>{t.badge}</em>}
+              </button>
+            ))}
           </div>
-          <div
-            className="article-body text-lg leading-relaxed text-ink font-body mb-6"
-            dangerouslySetInnerHTML={{ __html: mdToHtml(body) || '<p class="text-muted">Zatím nic nenapsáno…</p>' }}
-          />
-          {tags.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {tags.map((tag) => (
-                <span key={tag} className="text-xs font-semibold text-accent bg-surface border border-accent/40 px-2.5 py-1 rounded-full">
-                  #{tag}
-                </span>
-              ))}
+
+          {tab === 'text' && (
+            <>
+              <div className="kf-ed-fld">
+                <label htmlFor="ed-title">Titulek <small>{title.length} znaků</small></label>
+                <textarea id="ed-title" rows={2} className="kf-ed-inp big" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Název novinky…" />
+              </div>
+              <div className="kf-ed-fld">
+                <label htmlFor="ed-perex">Perex <small>{summary.length} / 200</small></label>
+                <textarea id="ed-perex" rows={3} className="kf-ed-inp serif" value={summary} onChange={(e) => setSummary(e.target.value)} maxLength={200} placeholder="Krátký popis, který se zobrazí na kartě novinky (1–2 věty)…" />
+              </div>
+              <div className="kf-ed-fld">
+                <label>Text článku <small>{readingTime(body)} min čtení</small></label>
+                <div className="kf-ed-body"><ArticleEditor value={body} onChange={setBody} /></div>
+              </div>
+            </>
+          )}
+
+          {tab === 'foto' && (
+            <div className="kf-ed-fld">
+              <label>Titulní fotka</label>
+              <label htmlFor="news-cover-upload" className={`kf-ed-cover ${cover ? 'has' : ''}`} style={cover ? { backgroundImage: `url('${cover}')` } : undefined}>
+                {cover ? <span>Změnit fotku</span> : (<><IconImage className="w-8 h-8" /><b>Nahrát titulní fotku</b><small>Ideálně na šířku, alespoň 1200 px</small></>)}
+              </label>
+              <input id="news-cover-upload" type="file" accept="image/*" className="hidden" onChange={handleCoverUpload} />
+              {cover && <button type="button" onClick={() => setCover('')} className="kf-ed-link danger">Odebrat fotku</button>}
+              <p className="kf-ed-hint">Obrázky a videa z YouTube do textu vkládáte tlačítky v nástrojové liště na kartě Text.</p>
             </div>
           )}
-        </div>
-      ) : (
-        <div className="grid lg:grid-cols-[1fr_320px] gap-8 items-start">
-          {/* Hlavný stĺpec — písanie */}
-          <div className="space-y-5 min-w-0">
-            <input
-              className="w-full text-3xl font-display font-extrabold text-ink bg-transparent border-0 border-b-2 border-line focus:border-accent outline-none pb-3 transition-colors placeholder:text-line"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Název novinky…"
-            />
 
-            <input
-              className="w-full text-[15px] text-muted bg-transparent border-0 outline-none placeholder:text-muted/60"
-              value={summary}
-              onChange={(e) => setSummary(e.target.value)}
-              maxLength={200}
-              placeholder="Krátký popis, který se zobrazí na kartě novinky (1–2 věty)…"
-            />
-
-            <ArticleEditor value={body} onChange={setBody} />
-
-            <div className="border-t border-line pt-5">
-              <label className="block text-sm font-semibold text-ink mb-2">Tagy</label>
-              <TagInput tags={tags} onChange={setTags} />
-            </div>
-          </div>
-
-          {/* Bočný panel — publikovanie a nastavenia */}
-          <div className="space-y-4 lg:sticky lg:top-4">
-            <div className="border border-line rounded-xl overflow-hidden">
-              <div className="bg-surface px-4 py-2.5 border-b border-line">
-                <h3 className="text-xs font-bold uppercase tracking-wide text-muted">Publikovanie</h3>
-              </div>
-              <div className="p-4 space-y-4">
-                <div>
-                  <label className="block text-xs font-semibold text-ink mb-1.5">Naplánovat na přesný čas</label>
-                  <input
-                    type="datetime-local"
-                    className="field-input-sm w-full"
-                    value={publishAt}
-                    onChange={(e) => setPublishAt(e.target.value)}
-                  />
-                  <p className="text-xs text-muted mt-1.5">
-                    {publishAt
-                      ? 'Nezobrazí se nikde na webu, dokud tento čas nenastane.'
-                      : 'Necháš prázdné → zveřejní se okamžitě.'}
-                  </p>
-                  {publishAt && (
-                    <button type="button" onClick={() => setPublishAt('')} className="text-xs text-danger hover:underline mt-1">
-                      Zrušit plánování
-                    </button>
-                  )}
-                </div>
-
-                {error && <div className="text-danger text-xs">{error}</div>}
-
-                <div className="space-y-2 pt-1">
-                  <button
-                    type="submit"
-                    disabled={loading !== null}
-                    className="w-full bg-accent text-white px-4 py-2.5 rounded-full text-sm font-semibold hover:bg-accent-dark disabled:opacity-50 transition-colors"
-                  >
-                    {loading === 'publish' ? 'Ukládám…' : wasDraft ? 'Zveřejnit' : isEdit ? 'Uložit změny' : 'Publikovat novinku'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => submit(e, true)}
-                    disabled={loading !== null}
-                    className="w-full text-sm font-semibold text-ink border border-line px-4 py-2.5 rounded-full hover:border-accent hover:text-accent disabled:opacity-50 transition-colors"
-                  >
-                    {loading === 'draft' ? 'Ukládám…' : 'Uložit jako koncept'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => router.back()}
-                    className="w-full text-xs font-semibold text-muted hover:text-ink py-1.5"
-                  >
-                    Zrušit
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div className="border border-line rounded-xl overflow-hidden">
-              <div className="bg-surface px-4 py-2.5 border-b border-line">
-                <h3 className="text-xs font-bold uppercase tracking-wide text-muted">Titulní obrázek</h3>
-              </div>
-              <div className="p-4">
-                <label
-                  htmlFor="news-cover-upload"
-                  className="group relative block rounded-lg cursor-pointer bg-cover bg-center aspect-video overflow-hidden border border-dashed border-line"
-                  style={cover ? { backgroundImage: `url('${cover}')` } : undefined}
-                >
-                  {cover ? (
-                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/50 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
-                      <span className="text-white text-xs font-semibold">Změnit obrázek</span>
-                    </div>
-                  ) : (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center text-muted gap-1">
-                      <IconImage className="w-7 h-7" />
-                      <span className="text-xs font-semibold">Klikni pre nahratie</span>
-                    </div>
-                  )}
-                </label>
-                <input id="news-cover-upload" type="file" accept="image/*" className="hidden" onChange={handleCoverUpload} />
-                {cover && (
-                  <button type="button" onClick={() => setCover('')} className="text-xs text-danger hover:underline mt-2">
-                    Odstranit obrázek
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div className="border border-line rounded-xl overflow-hidden">
-              <div className="bg-surface px-4 py-2.5 border-b border-line">
-                <h3 className="text-xs font-bold uppercase tracking-wide text-muted">Súvisiaci film</h3>
-              </div>
-              <div className="p-4 relative">
+          {tab === 'zarazeni' && (
+            <>
+              <div className="kf-ed-fld" style={{ position: 'relative' }}>
+                <label>Související film nebo seriál</label>
                 {movieLabel ? (
-                  <div className="flex items-center gap-2 bg-surface border border-line rounded-lg px-3 py-2">
-                    <span className="text-sm text-ink flex-1 truncate">{movieLabel}</span>
-                    <button type="button" onClick={clearMovie} className="text-xs font-semibold text-muted hover:text-danger flex-none">
-                      Odebrat
-                    </button>
+                  <div className="kf-ed-film">
+                    <b>{movieLabel}</b>
+                    <button type="button" onClick={clearMovie} className="kf-ed-link danger">Odebrat</button>
                   </div>
                 ) : (
-                  <input
-                    className="field-input-sm w-full"
-                    value={movieQuery}
-                    onChange={(e) => searchMovies(e.target.value)}
-                    placeholder="Piš název filmu nebo seriálu…"
-                  />
+                  <input className="kf-ed-inp" value={movieQuery} onChange={(e) => searchMovies(e.target.value)} placeholder="Pište název filmu nebo seriálu…" />
                 )}
                 {movieQuery.trim().length >= 2 && !movieLabel && (
-                  <div className="absolute left-4 right-4 mt-1 bg-card border border-line rounded-lg shadow-lg max-h-64 overflow-y-auto z-10">
-                    {movieSearching ? (
-                      <p className="text-xs text-muted p-3">Hledám…</p>
-                    ) : movieResults.length === 0 ? (
-                      <p className="text-xs text-muted p-3">Nic se nenašlo.</p>
-                    ) : (
-                      movieResults.map((m) => (
-                        <button
-                          key={m.id}
-                          type="button"
-                          onClick={() => pickMovie(m)}
-                          className="block w-full text-left text-sm text-ink px-3 py-2 hover:bg-surface"
-                        >
-                          {m.title}{m.year ? ` (${m.year})` : ''}
-                        </button>
-                      ))
-                    )}
+                  <div className="kf-ed-drop">
+                    {movieSearching ? <p>Hledám…</p> : movieResults.length === 0 ? <p>Nic se nenašlo.</p> : movieResults.map((m) => (
+                      <button key={m.id} type="button" onClick={() => pickMovie(m)}>{m.title}{m.year ? ` (${m.year})` : ''}</button>
+                    ))}
                   </div>
                 )}
-                <p className="text-xs text-muted mt-1.5">Zobrazí se i v profilech herců, kteří v něm hráli.</p>
+                <p className="kf-ed-hint">Novinka se zobrazí i na profilu filmu a u herců, kteří v něm hráli.</p>
               </div>
+              <div className="kf-ed-fld">
+                <label>Tagy <small style={{ color: tags.length < 5 ? '#e0435d' : undefined }}>{tags.length < 5 ? `ještě ${5 - tags.length} (minimum 5)` : `${tags.length} tagů`}</small></label>
+                <TagInput tags={tags} onChange={setTags} />
+                <p className="kf-ed-hint">První tag se zobrazí jako štítek nad titulkem.</p>
+              </div>
+            </>
+          )}
+
+          {tab === 'publikovani' && (
+            <div className="kf-ed-fld">
+              <label>Kdy zveřejnit</label>
+              <div className="kf-ed-seg">
+                <button type="button" aria-pressed={!publishAt} onClick={() => setPublishAt('')}>Ihned</button>
+                <button type="button" aria-pressed={!!publishAt} onClick={() => !publishAt && setPublishAt(nowLocal(60))}>Naplánovat</button>
+              </div>
+              {publishAt && <input type="datetime-local" className="kf-ed-inp" style={{ marginTop: 12 }} value={publishAt} onChange={(e) => setPublishAt(e.target.value)} />}
+              <p className="kf-ed-hint">{publishAt ? 'Novinka se nikde na webu nezobrazí, dokud tento čas nenastane.' : 'Po kliknutí na Publikovat se novinka hned zobrazí na webu.'}</p>
+              <ul className="kf-ed-chk">
+                <li className={title.trim() ? 'ok' : ''}>Titulek</li>
+                <li className={summary.trim() ? 'ok' : ''}>Perex</li>
+                <li className={body.trim() ? 'ok' : ''}>Text článku</li>
+                <li className={cover ? 'ok' : ''}>Titulní fotka</li>
+                <li className={movieId ? 'ok' : ''}>Propojení s filmem (nepovinné)</li>
+                <li className={tags.length >= 5 ? 'ok' : ''}>Alespoň 5 tagů</li>
+              </ul>
+            </div>
+          )}
+        </section>
+
+        {/* Pravá strana — živý náhľad */}
+        <section className="kf-ed-right">
+          <div className="kf-ed-pvh">
+            <span>Živý náhled</span>
+            <div className="kf-ed-seg sm">
+              <button type="button" aria-pressed={device === 'pc'} onClick={() => setDevice('pc')}>Počítač</button>
+              <button type="button" aria-pressed={device === 'mobil'} onClick={() => setDevice('mobil')}>Mobil</button>
             </div>
           </div>
-        </div>
-      )}
+          <div className={`kf-ed-pv ${device}`}>
+            <div className="kf kf-ed-art">
+              <header className="kf-ed-hero" style={cover ? { backgroundImage: `linear-gradient(0deg,#101018 8%,#10101866 62%,#10101822),url('${cover}')` } : undefined}>
+                <div>
+                  {tags[0] && <span className="kf-tag">{tags[0]}</span>}
+                  <h1>{title || 'Název novinky'}</h1>
+                  {summary && <p>{summary}</p>}
+                  <div className="by"><span className="av">{(authorName || 'R').slice(0, 1).toUpperCase()}</span><b>{authorName || 'Redakce'}</b><span className="rb">REDAKCE</span><small>{dateLabel} · {readingTime(body)} min čtení</small></div>
+                </div>
+              </header>
+              <div className="kf-art-body kf-ed-pvbody" dangerouslySetInnerHTML={{ __html: html || '<p>Zatím nic nenapsáno…</p>' }} />
+            </div>
+          </div>
+        </section>
+      </div>
     </form>
   );
+}
+
+function nowLocal(addMin: number) {
+  const d = new Date(Date.now() + addMin * 60000);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }

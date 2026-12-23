@@ -2,7 +2,6 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import NewsForm from '@/components/NewsForm';
-import AdminPageHeader from '@/components/admin/AdminPageHeader';
 
 export default async function NewNewsPage(props: { searchParams: Promise<{ title?: string }> }) {
   const sp = await props.searchParams;
@@ -13,14 +12,13 @@ export default async function NewNewsPage(props: { searchParams: Promise<{ title
   if (!session || (!isAdmin && !isEditor)) redirect('/login');
 
   return (
-    <div className="admin-page">
-      <AdminPageHeader title={<>Nová novinka</>} />
+    <div className="admin-page kf-ed-page">
       {!isAdmin && isEditor && (
-        <p className="text-sm text-muted mb-6 -mt-4">
+        <p className="text-sm text-muted mb-3 mt-3">
           Jako redaktor můžeš v administraci přidávat jen novinky — nic jiného tu není dostupné.
         </p>
       )}
-      <NewsForm initial={title ? { title } : undefined} />
+      <NewsForm initial={title ? { title } : undefined} authorName={session.user?.name || null} />
     </div>
   );
 }

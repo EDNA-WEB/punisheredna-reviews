@@ -4,14 +4,13 @@ import { prisma } from '@/lib/prisma';
 import { redirect, notFound } from 'next/navigation';
 import NewsForm from '@/components/NewsForm';
 import RevisionHistory from '@/components/RevisionHistory';
-import AdminPageHeader from '@/components/admin/AdminPageHeader';
 
 export default async function EditNewsPage(props: { params: Promise<{ id: string }> }) {
   const { params } = { ...props, params: await props.params };
   const session = await getServerSession(authOptions);
   if (!session || (session.user as any).role !== 'ADMIN') redirect('/login');
 
-  const news = await prisma.newsPost.findUnique({ where: { id: params.id } });
+  const news = await prisma.newsPost.findUnique({ where: { id: params.id }, include: { author: { select: { name: true } } } });
   if (!news) return notFound();
 
   const relatedMovie = news.movieId
@@ -20,12 +19,11 @@ export default async function EditNewsPage(props: { params: Promise<{ id: string
   const movieTitle = relatedMovie ? `${relatedMovie.title}${relatedMovie.year ? ` (${relatedMovie.year})` : ''}` : null;
 
   return (
-    <div className="admin-page">
-      <AdminPageHeader title={<>Upravit novinku</>} />
-      <div className="mb-6 max-w-2xl">
+    <div className="admin-page kf-ed-page">
+      <NewsForm initial={{ ...news, publishAt: news.publishAt ? news.publishAt.toISOString() : null, movieTitle }} authorName={news.author?.name || null} />
+      <div className="kf-ed-rev">
         <RevisionHistory apiBase={`/api/news/${news.id}`} />
       </div>
-      <NewsForm initial={{ ...news, publishAt: news.publishAt ? news.publishAt.toISOString() : null, movieTitle }} />
     </div>
   );
 }
