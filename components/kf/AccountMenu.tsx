@@ -46,7 +46,7 @@ export default function AccountMenu({ userId, userName, userAvatar, unread, admi
     ? <img src={userAvatar} alt="" className={`kf-acc-av ${size}`} />
     : <span className={`kf-acc-av ${size} ph`}>{name.slice(0, 1).toUpperCase()}</span>;
   const item = (href: string, icon: string, label: string, extra?: ReactNode) => (
-    <Link href={href} onClick={() => setOpen(false)} className="kf-acc-it" aria-current={pathname === href ? 'page' : undefined}>
+    <Link href={href} onClick={() => { if (href === pathname) setOpen(false); }} className="kf-acc-it" aria-current={pathname === href ? 'page' : undefined}>
       <I n={icon} /><span>{label}</span>{extra}
     </Link>
   );
@@ -59,7 +59,7 @@ export default function AccountMenu({ userId, userName, userAvatar, unread, admi
       </button>
       {open && (
         <div className="kf-acc-panel" role="menu">
-          <Link href={`/profile/${userId}`} onClick={() => setOpen(false)} className="kf-acc-head">
+          <Link href={`/profile/${userId}`} className="kf-acc-head">
             {av('l')}
             <span><b>{name}</b><small>Zobrazit profil</small></span>
           </Link>
