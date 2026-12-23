@@ -22,7 +22,7 @@ export async function GET() {
     privacyModalText: settings?.privacyModalText || null,
     privacyCategories: settings?.privacyCategories || null,
     cookiesPolicyText: settings?.cookiesPolicyText || null,
-    registrationsEnabled: settings?.registrationsEnabled ?? true,
+    registrationsEnabled: true, // registrácie sú vždy otvorené (prepínač bol odstránený)
     onlineFreeForAll: settings?.onlineFreeForAll ?? false
   });
 }
@@ -34,7 +34,7 @@ export async function PATCH(req: Request) {
   }
 
   const body = await req.json();
-  const { wallpaper, mobileWallpaper, mobileLogo, appStoreUrl, googlePlayUrl, facebookUrl, instagramUrl, tiktokUrl, youtubeUrl, buyMeACoffeeUrl, privacyModalText, privacyCategories, cookiesPolicyText, registrationsEnabled, onlineFreeForAll } = body;
+  const { wallpaper, mobileWallpaper, mobileLogo, appStoreUrl, googlePlayUrl, facebookUrl, instagramUrl, tiktokUrl, youtubeUrl, buyMeACoffeeUrl, privacyModalText, privacyCategories, cookiesPolicyText, onlineFreeForAll } = body;
 
   for (const url of [appStoreUrl, googlePlayUrl, facebookUrl, instagramUrl, tiktokUrl, youtubeUrl, buyMeACoffeeUrl]) {
     const urlError = validateSafeUrl(url);
@@ -99,7 +99,6 @@ export async function PATCH(req: Request) {
   if ('privacyModalText' in body) data.privacyModalText = privacyModalText || null;
   if ('privacyCategories' in body) data.privacyCategories = privacyCategories || null;
   if ('cookiesPolicyText' in body) data.cookiesPolicyText = cookiesPolicyText || null;
-  if ('registrationsEnabled' in body) data.registrationsEnabled = !!registrationsEnabled;
   if ('onlineFreeForAll' in body) data.onlineFreeForAll = !!onlineFreeForAll;
 
   const settings = await prisma.settings.upsert({

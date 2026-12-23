@@ -58,7 +58,7 @@ export default function ListShelf({ listId, initialItems, isOwn, loggedIn, initi
                     {it.movie.poster && <img src={it.movie.poster} alt="" loading="lazy" />}
                   </Link>
                   <span className="kf-shelf-n">{i + 1}</span>
-                  <button type="button" className="kf-shelf-ck" onClick={() => toggle(it.movie.id)} aria-pressed={s} aria-label={s ? 'Zrušit zhlédnuto' : 'Označit jako zhlédnuté'}>{s ? '✓' : ''}</button>
+                  <button type="button" className="kf-shelf-ck" onClick={() => toggle(it.movie.id)} aria-pressed={s} aria-label={s ? 'Zrušit zhlédnuto' : 'Označit jako zhlédnuté'}>{s ? '\u2713\uFE0E' : ''}</button>
                   <span className={`kf-shelf-k ${series ? 's' : ''}`}>{series ? 'Seriál' : 'Film'}</span>
                   {isOwn && <button type="button" className="kf-shelf-x" onClick={() => remove(it.id)} aria-label="Odstranit ze seznamu">×</button>}
                 </div>

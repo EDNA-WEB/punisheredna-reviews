@@ -3,7 +3,6 @@ import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { redirect } from 'next/navigation';
 import SystemBroadcastForm from '@/components/SystemBroadcastForm';
-import RegistrationsToggle from '@/components/RegistrationsToggle';
 import OnlineFreeForAllToggle from '@/components/OnlineFreeForAllToggle';
 import { getOrCreateSystemAccount } from '@/lib/recoveryCode';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
@@ -17,15 +16,11 @@ export default async function AdminSystemPage() {
 
   const system = await getOrCreateSystemAccount();
   const recipientCount = await prisma.user.count({ where: { banned: false, id: { not: system.id } } });
-  const settings = await prisma.settings.findUnique({ where: { id: 'singleton' }, select: { registrationsEnabled: true, onlineFreeForAll: true } });
+  const settings = await prisma.settings.findUnique({ where: { id: 'singleton' }, select: { onlineFreeForAll: true } });
 
   return (
     <div className="admin-page">
       <AdminPageHeader title={<>Systém</>} />
-
-      <div className="mb-4">
-        <RegistrationsToggle initialEnabled={settings?.registrationsEnabled ?? true} />
-      </div>
 
       {ONLINE_WATCHING_ENABLED && (
         <div className="mb-8">

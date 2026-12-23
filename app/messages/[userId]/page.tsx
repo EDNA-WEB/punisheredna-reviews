@@ -109,7 +109,7 @@ export default async function ConversationPage(props: { params: Promise<{ userId
         center={
           <>
             <div className="kf-mail-head">
-              <Link href="/messages" className="kf-mail-back" aria-label="Zpět na konverzace">←</Link>
+              <Link href="/messages" className="kf-mail-back" aria-label="Zpět na konverzace"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6" /></svg></Link>
               <Link href={`/profile/${other.id}`} className="kf-mail-who">
                 {other.avatar ? (
                   <img src={other.avatar} alt="" className="kf-mail-av" style={{ width: 42, height: 42 }} />

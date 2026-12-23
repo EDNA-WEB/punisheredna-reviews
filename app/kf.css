@@ -678,3 +678,45 @@
 .kf-adm-st{font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;background:#ceff38;color:#101018;flex:none}
 .kf-adm-st.d{background:#eceaf3;color:#6b6880}
 @media(max-width:640px){.kf-adm-cmp{grid-template-columns:1fr;padding:22px}}
+
+/* ---- Menu účtu (avatar) ---- */
+.kf-acc{position:relative}
+.kf-acc-btn{position:relative;display:flex;border-radius:50%;padding:0}
+.kf-acc-av{display:block;border-radius:50%;object-fit:cover;flex:none;background:#2a2838}
+.kf-acc-av.s{width:42px;height:42px;box-shadow:0 0 0 2px #ffffff1f}
+.kf-acc-btn:hover .kf-acc-av.s,.kf-acc-btn[aria-expanded=true] .kf-acc-av.s{box-shadow:0 0 0 2px #ceff38}
+.kf-acc-av.l{width:48px;height:48px}
+.kf-acc-av.ph{display:flex;align-items:center;justify-content:center;font:800 16px var(--font-ed-sans);color:#101018;background:#ceff38}
+.kf-acc-dot{position:absolute;top:-3px;right:-4px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#ff5c7a;color:#fff;font:800 10.5px/19px var(--font-ed-sans);font-style:normal;text-align:center;box-shadow:0 0 0 2px #101018}
+.kf-acc-panel{position:absolute;right:0;top:calc(100% + 12px);width:300px;background:#18171f;color:#fff;border:1px solid #ffffff17;border-radius:18px;box-shadow:0 24px 60px #0008;overflow:hidden;z-index:60;font-family:var(--font-ed-sans);animation:kfAcc .14s ease-out}
+@keyframes kfAcc{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.kf-acc-head{display:flex;align-items:center;gap:12px;padding:16px 18px;background:#6236d5}
+.kf-acc-head b{display:block;font-size:16px;font-weight:800;letter-spacing:-.02em;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kf-acc-head small{font-size:12.5px;font-weight:700;color:#ceff38}
+.kf-acc-head:hover small{text-decoration:underline}
+.kf-acc-sec{padding:8px;border-bottom:1px solid #ffffff14}
+.kf-acc-it,.kf-acc-out{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:10px;font-size:14px;font-weight:700;color:#e9e7f2;text-align:left}
+.kf-acc-it svg,.kf-acc-out svg{color:#9a97ad;flex:none}
+.kf-acc-it span,.kf-acc-out span{flex:1}
+.kf-acc-it:hover,.kf-acc-it[aria-current]{background:#ffffff12;color:#fff}
+.kf-acc-it:hover svg,.kf-acc-it[aria-current] svg{color:#ceff38}
+.kf-acc-it em{font-style:normal;font-size:11.5px;font-weight:800;background:#ceff38;color:#101018;border-radius:999px;padding:2px 8px}
+.kf-acc-out{margin:8px;width:calc(100% - 16px);color:#ff8fa3}
+.kf-acc-out svg{color:#ff8fa3}
+.kf-acc-out:hover{background:#ff5c7a1f}
+@media(max-width:760px){
+  .kf-acc-panel{position:fixed;left:10px;right:10px;top:66px;width:auto;max-height:calc(100dvh - 80px);overflow-y:auto}
+  .kf-acc-sec:first-of-type{display:grid;grid-template-columns:1fr 1fr;gap:2px}
+}
+
+/* ---- Oprava: lišta V kurzu na mobile sa dá posúvať prstom ---- */
+.mh4-trend{overflow:hidden;position:relative}
+.mh4-trend-in{overflow-x:auto!important;overflow-y:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-x;overscroll-behavior-x:contain;max-width:none!important;width:100%}
+@media(min-width:1381px){.mh4-trend-in{max-width:1380px!important}}
+@media(max-width:760px){
+  .mh4-trend::after{content:"";position:absolute;right:0;top:0;bottom:0;width:28px;background:linear-gradient(90deg,transparent,var(--acid));pointer-events:none}
+  .mh4-trend-in>a.mh4-bo{margin-left:0;padding-right:24px}
+}
+
+/* Tlačidlo „Číst dál“ — šípka ako ikona (nie emoji) */
+.credit b.mq-more{display:inline-flex;align-items:center;gap:6px}

@@ -7,7 +7,6 @@ import { useT } from '@/components/TranslationProvider';
 
 export default function RegisterForm() {
   const t = useT();
-  const registrationsEnabled = true;
   const [nickname, setNickname] = useState('');
   const [website, setWebsite] = useState('');
   const [formLoadedAt] = useState(() => Date.now());
@@ -67,9 +66,6 @@ export default function RegisterForm() {
     <div className="kf-auth-form">
       <h1 className="kf-auth-h">Vytvořte si účet</h1>
       <p className="kf-auth-sub">Registrace je zdarma a zabere minutu.</p>
-      {!registrationsEnabled ? (
-        <div className="kf-fm-msg">Registrace jsou momentálně pozastavené. <Link href="/login">Přihlaste se</Link>.</div>
-      ) : (
         <form onSubmit={submit} className="kf-fm">
           <input type="text" name="website" value={website} onChange={(e) => setWebsite(e.target.value)} tabIndex={-1} autoComplete="off" className="absolute left-[-9999px] w-px h-px opacity-0" aria-hidden="true" />
           <label className="kf-f">
@@ -92,7 +88,7 @@ export default function RegisterForm() {
           </div>
           <div className="kf-rules">
             {passwordChecks.map((c) => (
-              <span key={c.label} className={c.valid ? 'y' : ''}>{c.valid ? '✓ ' : ''}{c.label}</span>
+              <span key={c.label} className={c.valid ? 'y' : ''}>{c.valid ? '\u2713\uFE0E ' : ''}{c.label}</span>
             ))}
           </div>
           <div className="kf-captcha">
@@ -109,7 +105,6 @@ export default function RegisterForm() {
           {error && <div className="kf-fm-err">{error}</div>}
           <button type="submit" disabled={loading} className="kf-btn kf-fm-submit">{loading ? 'Vytvářím účet…' : 'Zaregistrovat se'}</button>
         </form>
-      )}
     </div>
   );
 }

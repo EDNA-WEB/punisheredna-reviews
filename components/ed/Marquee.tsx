@@ -18,7 +18,7 @@ export default function Marquee({ items }: { items: EdStory[] }) {
             <strong>{current.kicker}</strong>
             <h1>{current.title}</h1>
             {current.dek && <p className="line-clamp-2">{current.dek}</p>}
-            <div className="credit"><b>Číst dál ↗</b> {[current.author,current.date].filter(Boolean).join(' · ')}</div>
+            <div className="credit"><b className="mq-more">Číst dál <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg></b> {[current.author,current.date].filter(Boolean).join(' · ')}</div>
           </div>
         </Link>
         {items.length > 1 && <div className="reel">

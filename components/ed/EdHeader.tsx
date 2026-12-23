@@ -4,7 +4,7 @@ import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import Logo from '../Logo';
 import SearchBar from '../SearchBar';
-import AvatarMenu from '../AvatarMenu';
+import AccountMenu from '../kf/AccountMenu';
 import EdMasthead from './EdMasthead';
 import { loadEdTrending } from '@/lib/edTrending';
 
@@ -15,25 +15,21 @@ export default async function EdHeader() {
   const role = ((session?.user as any)?.role as string | undefined) || null;
   const isEditor = !!(session?.user as any)?.isEditor;
   let avatar: string | null = null;
+  let unread = 0;
   if (userId) {
-    const u = await prisma.user.findUnique({ where: { id: userId }, select: { avatar: true } }).catch(() => null);
+    const [u, n] = await Promise.all([
+      prisma.user.findUnique({ where: { id: userId }, select: { avatar: true } }).catch(() => null),
+      prisma.message.count({ where: { receiverId: userId, read: false } }).catch(() => 0)
+    ]);
     avatar = u?.avatar || null;
+    unread = n;
   }
   const trending = await loadEdTrending().catch(() => ({ topics: [], boxOffice: null }));
   const adminHref = role === 'ADMIN' ? '/admin' : isEditor ? '/admin/news/new' : null;
   const date = new Date().toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Prague' });
 
   const account = userId ? (
-    <span className="flex items-center gap-4">
-      {adminHref && (
-        <Link href={adminHref} className="text-[color:var(--ed-red)] hover:underline">
-          Administrace
-        </Link>
-      )}
-      <span className="normal-case tracking-normal">
-        <AvatarMenu userId={userId} userName={session?.user?.name || null} userAvatar={avatar} />
-      </span>
-    </span>
+    <AccountMenu userId={userId} userName={session?.user?.name || null} userAvatar={avatar} unread={unread} adminHref={adminHref} isAdmin={role === 'ADMIN'} />
   ) : (
     <Link href="/login" className="text-[color:var(--ed-ink)] hover:text-[color:var(--ed-red)]">
       Přihlásit se
