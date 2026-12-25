@@ -1,7 +1,5 @@
 'use client';
 
-import AdRail from './kf/AdRail';
-
 import { usePathname } from 'next/navigation';
 
 // Verejná "obálka" webu (tapeta, horná lišta, menu, štatistiky, pätička).
@@ -25,20 +23,14 @@ export default function SiteChrome({ top, footer, children }: { top: React.React
   // rozloženie), ostatné stránky zatiaľ v pôvodnom obsahovom stĺpci.
   const fullWidth = pathname === '/' || FULL.some((re) => re.test(pathname));
   return (
-    <>
+    <div className="kf-site">
       {top}
-      <div className="kf-ads">
-        <AdRail side="l" />
-        <div className="kf-ads-main">
-          {fullWidth ? (
-            <main className="bg-white min-h-screen">{children}</main>
-          ) : (
-            <div className="main-content-shell max-w-6xl mx-auto px-5 sm:px-6 pt-6 pb-20 bg-bg min-h-screen">{children}</div>
-          )}
-        </div>
-        <AdRail side="r" />
-      </div>
+      {fullWidth ? (
+        <main className="bg-white min-h-screen">{children}</main>
+      ) : (
+        <div className="main-content-shell max-w-6xl mx-auto px-5 sm:px-6 pt-6 pb-20 bg-bg min-h-screen">{children}</div>
+      )}
       {footer}
-    </>
+    </div>
   );
 }
