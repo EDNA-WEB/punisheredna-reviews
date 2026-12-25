@@ -146,7 +146,7 @@ export default async function NewsDetailPage(props: { params: Promise<{ slug: st
         ]}
         chips={movieTitle ? [movieTitle] : []}
         title={news.title}
-        perex={null}
+        perex={news.summary || null}
         minutes={readingTime(news.body)}
         date={(news.publishAt || news.createdAt).toISOString()}
         author={{
