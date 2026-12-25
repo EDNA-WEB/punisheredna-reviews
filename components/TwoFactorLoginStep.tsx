@@ -52,46 +52,44 @@ export default function TwoFactorLoginStep({
   }
 
   return (
-    <div className="p-8 max-w-md mx-auto">
-      <div className="flex items-center gap-2.5 mb-2">
-        <IconLock className="w-5 h-5 text-accent flex-none" />
-        <h1 className="font-display font-bold text-xl text-white">{t('2fa.nadpis', 'Dvoufázové ověření')}</h1>
+    <div className="kf-2fa">
+      <h1 className="kf-auth-h">Ověření</h1>
+      <div className="kf-2fa-lead">
+        <span className="kf-2fa-ic"><IconLock className="w-5 h-5" /></span>
+        <p>
+          {backupMode
+            ? 'Zadejte jeden ze záložních kódů, které jste si uložili při zapnutí dvoufázového ověření.'
+            : 'Zadejte 6místný kód z ověřovací aplikace (Google Authenticator, Microsoft Authenticator a podobně).'}
+        </p>
       </div>
-      <p className="text-sm text-white/70 leading-relaxed">
-        {backupMode
-          ? t('2fa.zadaj_zalozny', 'Zadej jeden ze záložních kódů, které sis uložil při zapnutí ověření.')
-          : t('2fa.zadaj_kod', 'Zadej 6místný kód z ověřovací aplikace (Google Authenticator, Microsoft Authenticator…).')}
-      </p>
 
       <form
         onSubmit={(e) => {
           e.preventDefault();
           if (code) send(code);
         }}
-        className="mt-4"
+        className="kf-fm"
       >
         {backupMode ? (
-          <input
-            ref={inputRef}
-            value={code}
-            onChange={(e) => setCode(e.target.value.toUpperCase().slice(0, 12))}
-            placeholder="XXXX-XXXX"
-            autoComplete="off"
-            spellCheck={false}
-            className="w-full bg-black/35 border border-white/15 rounded px-3.5 py-3 text-white font-mono tracking-widest text-lg focus:outline-none focus:border-accent"
-          />
+          <label className="kf-f">
+            Záložní kód
+            <input
+              ref={inputRef}
+              value={code}
+              onChange={(e) => setCode(e.target.value.toUpperCase().slice(0, 12))}
+              placeholder="XXXX-XXXX"
+              autoComplete="off"
+              spellCheck={false}
+              className="kf-2fa-backup"
+            />
+          </label>
         ) : (
-          <label className="relative block cursor-text">
-            <div className="flex gap-2">
+          <label className="kf-2fa-code">
+            <div className="kf-2fa-digits" aria-hidden="true">
               {Array.from({ length: 6 }).map((_, i) => (
-                <div
-                  key={i}
-                  className={`w-12 h-14 rounded-md bg-black/35 border flex items-center justify-center text-2xl font-semibold text-white ${
-                    i === Math.min(code.length, 5) && !loading ? 'border-accent' : 'border-white/15'
-                  }`}
-                >
+                <span key={i} className={`${code[i] ? 'on' : ''} ${i === Math.min(code.length, 5) && !loading ? 'cur' : ''}`}>
                   {code[i] || ''}
-                </div>
+                </span>
               ))}
             </div>
             <input
@@ -100,24 +98,19 @@ export default function TwoFactorLoginStep({
               onChange={(e) => changeDigits(e.target.value)}
               inputMode="numeric"
               autoComplete="one-time-code"
-              aria-label={t('2fa.kod_z_aplikacie', 'Kód z aplikace')}
-              className="absolute inset-0 w-full h-full opacity-0"
+              aria-label="Kód z aplikace"
             />
           </label>
         )}
 
-        {error && <div className="text-red-400 text-sm mt-3">{error}</div>}
+        {error && <div className="kf-fm-err">{error}</div>}
 
-        <button
-          type="submit"
-          disabled={loading || !code}
-          className="w-full bg-accent text-white py-2.5 rounded text-sm font-semibold hover:bg-accent-dark disabled:opacity-50 transition-colors mt-4"
-        >
-          {loading ? t('auth.prihlasujem') : t('2fa.overit', 'Ověřit a přihlásit')}
+        <button type="submit" disabled={loading || !code} className="kf-btn kf-fm-submit">
+          {loading ? 'Ověřuji…' : 'Ověřit a přihlásit'}
         </button>
       </form>
 
-      <div className="flex items-center justify-between mt-4 text-sm">
+      <div className="kf-2fa-links">
         <button
           type="button"
           onClick={() => {
@@ -125,13 +118,10 @@ export default function TwoFactorLoginStep({
             setCode('');
             setError('');
           }}
-          className="text-accent font-semibold hover:underline"
         >
-          {backupMode ? t('2fa.pouzit_aplikaciu', 'Použít kód z aplikace') : t('2fa.pouzit_zalozny', 'Použít záložní kód')}
+          {backupMode ? 'Použít kód z aplikace' : 'Použít záložní kód'}
         </button>
-        <button type="button" onClick={onBack} className="text-white/55 hover:text-white">
-          {t('2fa.spat', 'Zpět na přihlášení')}
-        </button>
+        <button type="button" onClick={onBack} className="muted">Zpět na přihlášení</button>
       </div>
     </div>
   );

@@ -833,3 +833,46 @@
 .kf-byline .av{width:22px;height:22px;border-radius:50%;background:#6236d5;color:#fff;display:grid;place-items:center;font-size:10.5px;font-weight:800;flex:none}
 .kf-byline b{font-weight:800;color:#101018}
 .kf-byline .dot{color:#c4c1d3}
+
+/* ---- Soukromá poznámka v profilu filmu ---- */
+.kf-note-sub{margin:-4px 0 10px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.kf-note textarea{display:block;width:100%;min-height:84px;resize:vertical;border:1.5px solid #dcd9e8;border-radius:12px;padding:11px 13px;font:400 15px/1.5 var(--font-ed-serif),Georgia,serif;color:#101018;background:#faf9fd;outline:0}
+.kf-note textarea:focus{border-color:#6236d5;background:#fff;box-shadow:0 0 0 4px #6236d51a}
+.kf-note-ft{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+.kf-note-ft small{font-size:11.5px;font-weight:700;color:#b5b2c6}
+.kf-note-ft button{height:36px;padding:0 14px;border-radius:10px;background:#101018;color:#fff;font:800 13px var(--font-ed-sans)}
+.kf-note-ft button:disabled{background:#f1effc;color:#9c99b0}
+.kf-note-ft button.ok:disabled{background:#ceff38;color:#101018}
+
+/* ---- Dvoufázové ověření při přihlášení ---- */
+.kf-2fa{display:grid;gap:20px}
+.kf-2fa-lead{display:flex;gap:12px;align-items:flex-start;background:var(--tint);border-radius:14px;padding:14px 16px}
+.kf-2fa-lead p{margin:0;font-size:14.5px;line-height:1.5;font-weight:600;color:#4a475c}
+.kf-2fa-ic{width:36px;height:36px;border-radius:10px;background:#6236d5;color:#fff;display:grid;place-items:center;flex:none}
+.kf-2fa-code{position:relative;display:block;cursor:text}
+.kf-2fa-digits{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.kf-2fa-digits span{height:62px;border-radius:14px;border:1.5px solid #dcd9e8;background:#fff;display:grid;place-items:center;font:800 28px var(--font-ed-sans);color:#101018;transition:border-color .15s,box-shadow .15s}
+.kf-2fa-digits span.on{background:#f1effc;border-color:#f1effc}
+.kf-2fa-digits span.cur{border-color:#6236d5;box-shadow:0 0 0 4px #6236d51f}
+.kf-2fa-code input{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.kf-f input.kf-2fa-backup{font-family:ui-monospace,monospace;letter-spacing:.2em;font-size:18px;text-transform:uppercase}
+.kf-2fa-links{display:flex;justify-content:space-between;gap:12px;font-size:14px;font-weight:800}
+.kf-2fa-links button{color:#6236d5}.kf-2fa-links button.muted{color:var(--muted)}
+.kf-2fa-links button:hover{text-decoration:underline}
+@media(max-width:420px){.kf-2fa-digits{gap:6px}.kf-2fa-digits span{height:54px;font-size:24px}}
+
+/* ---- Reklamné plochy po stranách (ako ČSFD) ---- */
+.kf-rail{display:none}
+@media(min-width:1280px){
+  .kf-ads{display:grid;grid-template-columns:160px minmax(0,1fr) 160px;gap:20px;max-width:1632px;margin:0 auto;padding:0 16px}
+  .kf-ads-main{min-width:0;overflow:clip}
+  .kf-rail{display:block;padding-top:24px}
+  .kf-rail-in{position:sticky;top:20px}
+}
+.kf-ad-lbl{display:block;font:800 9.5px var(--font-ed-sans),Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#b5b2c6;margin:0 0 6px;text-align:center}
+.kf-ad{border-radius:12px;overflow:hidden;background:#f5f4fa;border:1px dashed #dcd9e8}
+.kf-ad-sky{width:160px;height:600px}
+.kf-ad a{display:grid;place-items:center;align-content:center;gap:6px;height:100%;padding:16px;text-align:center;color:#9c99b0;font-family:var(--font-ed-sans),Arial,sans-serif}
+.kf-ad a b{font-size:13px;font-weight:800;line-height:1.3;color:#6d6a80}
+.kf-ad a small{font-size:11px;font-weight:700}
+.kf-ad a:hover{background:#f1effc}.kf-ad a:hover b{color:#6236d5}
