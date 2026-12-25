@@ -3,6 +3,8 @@ import type { ReactNode } from 'react';
 import { getDictionary, getUserLanguage } from '@/lib/i18n';
 import Logo from '../Logo';
 import TrailerButton from './TrailerButton';
+import AdBox from '../kf/AdBox';
+import ShareIcons from '../kf/ShareIcons';
 import { ArticleActionsProvider, MobileActionBar, ReadingProgressBar } from './ArticleActions';
 import { ApArrow, ApClock, ApThumb, ApUser } from './ArticleIcons';
 
@@ -214,7 +216,8 @@ export default async function ArticleView(p: ArticleViewProps) {
 
   // Text článku: okrem citácií a obrázkov s popiskom nič iné medzi textom (schválený návrh č. 3).
   const html = withCaptions(p.html);
-  const dateLabel = new Date(p.date).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'long', year: 'numeric' });
+  const dateLabel = new Date(p.date).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Prague' });
+  const dateTime = new Date(p.date).toLocaleString('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Prague' });
   const hasComments = p.commentCount !== null;
   const lead = p.related[0];
   const others = p.related.slice(1, 4);
@@ -230,13 +233,11 @@ export default async function ArticleView(p: ArticleViewProps) {
       title={p.title}
     >
       <ReadingProgressBar />
-      <article className="kf kf-art">
-        {/* ---------- Hlavička č. 1: fotka cez celú šírku ---------- */}
-        <header className="kf-art-head">
-          {p.cover && <img src={p.cover} alt="" aria-hidden="true" className="kf-art-bg" />}
-          <div className="kf-art-shade" />
-          <div className="kf-w kf-art-head-in">
-            <nav className="kf-art-crumbs" aria-label="breadcrumb">
+      <article className="kf kf-art kf-art4">
+        {/* ---------- Pruh s drobčekovou navigáciou (návrh č. 4) ---------- */}
+        <div className="kf-art4-bar">
+          <div className="kf-w">
+            <nav className="kf-art4-crumbs" aria-label="breadcrumb">
               {p.breadcrumb.map((b, i) => (
                 <span key={i}>
                   {i > 0 && <i aria-hidden="true">/</i>}
@@ -244,38 +245,34 @@ export default async function ArticleView(p: ArticleViewProps) {
                 </span>
               ))}
             </nav>
-            <span className="kf-tag">{p.kicker}</span>
-            <h1>{p.title}</h1>
-            {p.perex && <p className="kf-art-perex">{p.perex}</p>}
-            <div className="kf-art-meta">
-              <Maybe href={p.author.href} readOnly={ro} className="kf-art-author">
-                <Avatar src={p.author.avatar} name={p.author.name} className="w-11 h-11 rounded-full" />
-                <span>
-                  <b>{p.author.name}</b>
-                  {p.author.isCritic && <em>Redakce</em>}
-                </span>
-              </Maybe>
-              <span className="kf-art-date">
-                {dateLabel} · {p.minutes} {t('clanok.min_cteni', 'min čtení')}
-              </span>
-              {!ro && p.trailerYoutubeId && <TrailerButton youtubeId={p.trailerYoutubeId} title={p.title} />}
-            </div>
+            <span className="kf-art4-upd">Publikováno {dateTime}</span>
           </div>
-        </header>
+        </div>
 
-        {/* ---------- Telo č. 3 „Redakční“ ---------- */}
-        <div className="kf-w">
-          <div className="kf-art-col">
+        <div className="kf-w kf-art4-grid">
+          <div className="kf-art4-main">
             {p.notice}
             {p.adminBar}
-            <div className="kf-art-strip">
-              <Avatar src={p.author.avatar} name={p.author.name} className="w-10 h-10 rounded-full" />
-              <div>
+            <span className="kf-tag">{p.kicker}</span>
+            <h1 className="kf-art4-h">{p.title}</h1>
+            {p.perex && <p className="kf-art4-perex">{p.perex}</p>}
+            {p.cover && (
+              <figure className="kf-art4-cover">
+                <img src={p.cover} alt={p.title} />
+              </figure>
+            )}
+            <div className="kf-art4-meta">
+              <Maybe href={p.author.href} readOnly={ro} className="kf-art4-author">
+                <Avatar src={p.author.avatar} name={p.author.name} className="w-10 h-10 rounded-full" />
                 <b>{p.author.name}</b>
-                <span>Redakce KrálFilmu · {dateLabel}</span>
-              </div>
+                {p.author.isCritic && <em>Redakce</em>}
+              </Maybe>
+              <span className="kf-art4-date">{dateLabel} · {p.minutes} {t('clanok.min_cteni', 'min čtení')}</span>
+              {!ro && p.trailerYoutubeId && <TrailerButton youtubeId={p.trailerYoutubeId} title={p.title} />}
+              {!ro && <ShareIcons title={p.title} />}
             </div>
-            <div id="ap-text" className="kf-art-body article-body" dangerouslySetInnerHTML={{ __html: html }} />
+
+            <div id="ap-text" className="kf-art-body kf-art4-body article-body" dangerouslySetInnerHTML={{ __html: html }} />
 
             {p.tags.length > 0 && (
               <div className="kf-art-tags">
@@ -301,6 +298,37 @@ export default async function ArticleView(p: ArticleViewProps) {
               </section>
             )}
           </div>
+
+          {/* ---------- Pravý panel: reklama, Právě čtete, Nejčtenější ---------- */}
+          <aside className="kf-art4-rail">
+            {!ro && <div className="kf-art4-ad"><AdBox w={300} h={250} slot="article-top" /></div>}
+            {p.movie && (
+              <div className="kf-art4-box">
+                <h4>Právě čtete o</h4>
+                <Maybe href={p.movie.href} readOnly={ro} className="kf-art4-movie">
+                  {p.movie.poster ? <img src={p.movie.poster} alt="" /> : <span className="ph" />}
+                  <span>
+                    <b>{p.movie.title}</b>
+                    <small>{[p.movie.isSeries ? 'Seriál' : 'Film', p.movie.year, p.movie.genres.slice(0, 2).join(', ')].filter(Boolean).join(' · ')}</small>
+                    {p.movie.percent !== null && <em>{p.movie.percent} %<i> · {p.movie.ratingCount} hodnocení</i></em>}
+                  </span>
+                </Maybe>
+              </div>
+            )}
+            {p.mostRead.length > 0 && (
+              <div className="kf-art4-box">
+                <h4>{p.mostReadTitle}</h4>
+                {p.mostRead.slice(0, 5).map((r, i) => (
+                  <Maybe key={r.key} href={r.href} readOnly={ro} className="kf-art4-mr">
+                    <em>{i + 1}</em>
+                    <b>{r.title}</b>
+                    {r.image ? <img src={r.image} alt="" loading="lazy" /> : <span className="ph" />}
+                  </Maybe>
+                ))}
+              </div>
+            )}
+            {!ro && <div className="kf-art4-ad sticky"><AdBox w={300} h={600} slot="article-rail" /></div>}
+          </aside>
         </div>
 
         {/* ---------- Mohlo by vás zajímat č. 2 ---------- */}

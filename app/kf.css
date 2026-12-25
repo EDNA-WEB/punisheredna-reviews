@@ -4,7 +4,7 @@
 :where(.kf) a{color:inherit;text-decoration:none}
 .kf *{box-sizing:border-box}
 .kf img{display:block;object-fit:cover}
-.kf-w{max-width:1240px;margin:0 auto;padding:0 32px}
+.kf-w{max-width:1180px;margin:0 auto;padding:0 32px}
 .kf-serif{font-family:var(--font-ed-serif),Georgia,serif}
 .kf-ph h1{display:flex;align-items:center;gap:14px;font:800 clamp(40px,5vw,64px)/1 var(--font-ed-sans);letter-spacing:-.05em;margin:0}
 .kf-ph h1::before{content:"";width:.32em;height:.68em;background:var(--vio);transform:skew(-14deg);flex:none}
@@ -57,7 +57,7 @@
 
 /* Pätička č. 1 */
 .kf-foot{background:#101018;color:#fff;margin-top:80px;font-family:var(--font-ed-sans),Arial,sans-serif}
-.kf-foot-in{max-width:1240px;margin:0 auto;padding:56px 32px 36px}
+.kf-foot-in{max-width:1180px;margin:0 auto;padding:56px 32px 36px}
 .kf-foot-top{display:flex;flex-direction:column;align-items:center;text-align:center}
 .kf-foot-top p{font:600 15px var(--font-ed-sans),Arial,sans-serif;color:#ffffffb0;margin-top:12px;letter-spacing:-.01em}
 .kf-foot-nav{margin-top:36px;padding-top:28px;border-top:1px solid #ffffff26;display:flex;flex-wrap:wrap;justify-content:center;gap:12px 32px;font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;list-style:none}
@@ -862,3 +862,67 @@
 @media(max-width:420px){.kf-2fa-digits{gap:6px}.kf-2fa-digits span{height:54px;font-size:24px}}
 
 @media(min-width:900px){.kf-mbar{display:none}}
+
+/* ===== Jednotná šírka webu 1180 px (hlavička, obsah, pätička) ===== */
+@media(min-width:1100px){
+  .mh4-bar,.mh4-trend-in,.mh4-dir,.bar,.directory,.frame{max-width:1180px!important;padding-inline:32px!important}
+}
+
+/* ===== Reklamné plochy ===== */
+.kf-adb>span{display:block;font:800 9.5px var(--font-ed-sans),Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#b5b2c6;text-align:center;margin-bottom:6px}
+.kf-adb>div{border-radius:6px;background:repeating-linear-gradient(135deg,#f4f3f8 0 14px,#efeef5 14px 28px);border:1px solid #e3e1ec;display:grid;place-items:center;font:700 13px var(--font-ed-sans),Arial,sans-serif;color:#a9a6bb}
+.kf-side{display:none}
+@media(min-width:1580px){
+  .kf-side{display:block;position:fixed;z-index:30}
+  .kf-side.l{left:calc(50% - 590px - 28px - 160px)}
+  .kf-side.r{left:calc(50% + 590px + 28px)}
+}
+
+/* ===== Článok – schválený návrh č. 4 ===== */
+.kf-art4-bar{border-bottom:1px solid #e8e6f0}
+.kf-art4-bar .kf-w{display:flex;align-items:center;gap:16px;min-height:46px;font-size:13px;font-weight:600;color:#6d6a80}
+.kf-art4-crumbs{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+.kf-art4-crumbs i{font-style:normal;opacity:.5;margin-right:8px}
+.kf-art4-crumbs a:hover{color:#6236d5}
+.kf-art4-upd{margin-left:auto;white-space:nowrap}
+.kf-art4-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:48px;align-items:start;padding-top:28px;padding-bottom:20px}
+.kf-art4-main{min-width:0}
+.kf-art4-h{font:800 clamp(30px,3.4vw,46px)/1.07 var(--font-ed-sans);letter-spacing:-.045em;margin:14px 0 14px;color:#101018;text-wrap:balance}
+.kf-art4-perex{font:500 clamp(17px,1.4vw,20px)/1.5 var(--font-ed-sans);color:#3b3950;margin:0 0 22px;letter-spacing:-.01em}
+.kf-art4-cover{margin:0 0 4px}
+.kf-art4-cover img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:#f1effc}
+.kf-art4-meta{display:flex;align-items:center;flex-wrap:wrap;gap:12px 16px;padding:14px 0;margin:16px 0 26px;border-top:1px solid #e8e6f0;border-bottom:1px solid #e8e6f0}
+.kf-art4-author{display:flex;align-items:center;gap:10px}
+.kf-art4-author b{font-weight:800;font-size:14.5px;color:#101018}
+.kf-art4-author em{font:800 9.5px var(--font-ed-sans);font-style:normal;letter-spacing:.12em;text-transform:uppercase;background:#ceff38;color:#101018;padding:3px 6px;transform:skew(-10deg)}
+.kf-art4-date{font-size:13.5px;font-weight:600;color:#6d6a80}
+.kf-share{margin-left:auto;display:flex;gap:6px}
+.kf-share button{width:36px;height:36px;border-radius:50%;border:1px solid #e8e6f0;display:grid;place-items:center;color:#101018;background:#fff;transition:all .15s}
+.kf-share button:hover{border-color:#101018}
+.kf-share button.ok{background:#ceff38;border-color:#ceff38}
+.kf-art4-body{font-size:clamp(17.5px,1.3vw,19px)!important}
+.kf-art4-body>p:first-of-type::first-letter{float:none;font:inherit;color:inherit;margin:0}
+.kf-art4-body img{width:100%;max-height:460px;object-fit:contain;background:#f3f2f7;border-radius:8px}
+.kf-art4-rail{display:grid;gap:26px;align-content:start;position:sticky;top:20px}
+.kf-art4-ad{display:flex;justify-content:center}
+.kf-art4-box h4{display:flex;align-items:center;gap:10px;font:800 18px var(--font-ed-sans);letter-spacing:-.02em;margin:0;padding-bottom:10px;border-bottom:3px solid #101018;color:#101018}
+.kf-art4-box h4::before{content:"";width:8px;height:18px;background:#6236d5;transform:skew(-14deg);flex:none}
+.kf-art4-movie{display:flex;gap:12px;align-items:center;padding:12px 0}
+.kf-art4-movie img,.kf-art4-movie .ph{width:56px;height:84px;border-radius:6px;object-fit:cover;background:#f1effc;flex:none}
+.kf-art4-movie b{display:block;font-size:15px;font-weight:800;color:#101018;line-height:1.25}
+.kf-art4-movie small{display:block;font-size:12.5px;font-weight:600;color:#6d6a80;margin-top:3px}
+.kf-art4-movie em{display:inline-block;margin-top:6px;font-style:normal;font-weight:800;font-size:13px;background:#101018;color:#ceff38;padding:3px 8px;border-radius:6px}
+.kf-art4-movie em i{font-style:normal;color:#bcbac9;font-weight:600}
+.kf-art4-movie:hover b{color:#6236d5}
+.kf-art4-mr{display:grid;grid-template-columns:22px minmax(0,1fr) 84px;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #e8e6f0}
+.kf-art4-mr em{font:800 22px var(--font-ed-sans);font-style:normal;color:#6236d5}
+.kf-art4-mr b{font-size:14px;line-height:1.3;font-weight:800;color:#101018;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.kf-art4-mr:hover b{color:#6236d5}
+.kf-art4-mr img,.kf-art4-mr .ph{width:84px;height:56px;object-fit:cover;border-radius:6px;background:#f1effc}
+@media(max-width:1000px){
+  .kf-art4-grid{grid-template-columns:minmax(0,1fr);gap:30px}
+  .kf-art4-rail{position:static}
+  .kf-art4-ad{display:none}
+  .kf-art4-upd{display:none}
+  .kf-share{margin-left:0}
+}

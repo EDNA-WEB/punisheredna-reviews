@@ -6,7 +6,7 @@ import type React from 'react';
 // Reporter / IndieWire / Empire). Farby a písma: app/globals.css, predpona .ed
 // ---------------------------------------------------------------------------
 
-export const ED_WRAP = 'max-w-[1240px] mx-auto px-5 sm:px-8';
+export const ED_WRAP = 'max-w-[1180px] mx-auto px-5 sm:px-8';
 
 export function EdImg({ src, alt = '', className = '', eager = false }: { src: string | null | undefined; alt?: string; className?: string; eager?: boolean }) {
   return (
