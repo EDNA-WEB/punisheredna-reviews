@@ -861,3 +861,4 @@
 .kf-2fa-links button:hover{text-decoration:underline}
 @media(max-width:420px){.kf-2fa-digits{gap:6px}.kf-2fa-digits span{height:54px;font-size:24px}}
 
+@media(min-width:900px){.kf-mbar{display:none}}
