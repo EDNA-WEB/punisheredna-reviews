@@ -55,6 +55,7 @@ export default async function SharedNewsPage(props: Props) {
     select: {
       id: true,
       title: true,
+      summary: true,
       body: true,
       tags: true,
       coverImage: true,
