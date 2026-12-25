@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import { getDictionary, getUserLanguage } from '@/lib/i18n';
 import Logo from '../Logo';
 import TrailerButton from './TrailerButton';
-import AdBox from '../kf/AdBox';
 import ShareIcons from '../kf/ShareIcons';
 import { ArticleActionsProvider, MobileActionBar, ReadingProgressBar } from './ArticleActions';
 import { ApArrow, ApClock, ApThumb, ApUser } from './ArticleIcons';
@@ -301,7 +300,6 @@ export default async function ArticleView(p: ArticleViewProps) {
 
           {/* ---------- Pravý panel: reklama, Právě čtete, Nejčtenější ---------- */}
           <aside className="kf-art4-rail">
-            {!ro && <div className="kf-art4-ad"><AdBox w={300} h={250} slot="article-top" /></div>}
             {p.movie && (
               <div className="kf-art4-box">
                 <h4>Právě čtete o</h4>
@@ -327,7 +325,6 @@ export default async function ArticleView(p: ArticleViewProps) {
                 ))}
               </div>
             )}
-            {!ro && <div className="kf-art4-ad sticky"><AdBox w={300} h={600} slot="article-rail" /></div>}
           </aside>
         </div>
 

@@ -902,7 +902,9 @@
 .kf-share button.ok{background:#ceff38;border-color:#ceff38}
 .kf-art4-body{font-size:clamp(17.5px,1.3vw,19px)!important}
 .kf-art4-body>p:first-of-type::first-letter{float:none;font:inherit;color:inherit;margin:0}
-.kf-art4-body img{width:100%;max-height:460px;object-fit:contain;background:#f3f2f7;border-radius:8px}
+.kf-art4-body img{display:block;width:auto!important;height:auto!important;max-width:100%;max-height:520px;margin:0 auto;border-radius:10px;background:none;object-fit:initial}
+.kf-art4-body figure{margin:1.6em 0;text-align:center}
+.kf-art4-body figcaption{text-align:left;max-width:100%}
 .kf-art4-rail{display:grid;gap:26px;align-content:start;position:sticky;top:20px}
 .kf-art4-ad{display:flex;justify-content:center}
 .kf-art4-box h4{display:flex;align-items:center;gap:10px;font:800 18px var(--font-ed-sans);letter-spacing:-.02em;margin:0;padding-bottom:10px;border-bottom:3px solid #101018;color:#101018}

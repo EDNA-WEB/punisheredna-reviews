@@ -1,6 +1,5 @@
 'use client';
 
-import SideAds from './kf/SideAds';
 
 import { usePathname } from 'next/navigation';
 
@@ -26,7 +25,6 @@ export default function SiteChrome({ top, footer, children }: { top: React.React
   const fullWidth = pathname === '/' || FULL.some((re) => re.test(pathname));
   return (
     <>
-      <SideAds />
       {top}
       {fullWidth ? (
         <main className="bg-white min-h-screen">{children}</main>
