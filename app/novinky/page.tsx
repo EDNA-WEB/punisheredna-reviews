@@ -1,3 +1,4 @@
+import { newsIdsByDate, byIds } from '@/lib/newsOrder';
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { publishedNewsFilterForMember } from '@/lib/publishedFilter';
@@ -24,13 +25,12 @@ export default async function AllNewsPage(props: { searchParams: Promise<{ page?
   const skip = page === 1 ? 0 : FIRST_PAGE + (page - 2) * PAGE_SIZE;
   const take = page === 1 ? FIRST_PAGE : PAGE_SIZE;
 
-  const rows = await prisma.newsPost.findMany({
-    where: filter,
-    orderBy: { createdAt: 'desc' },
-    skip,
-    take,
+  const ids = await newsIdsByDate(filter, skip, take);
+  const rows0 = await prisma.newsPost.findMany({
+    where: { id: { in: ids } },
     select: { id: true, slug: true, title: true, summary: true, body: true, coverImage: true, createdAt: true, publishAt: true, tags: true, _count: { select: { comments: true } } }
   });
+  const rows = byIds(rows0, ids);
   const news = rows.map((n) => {
     const at = n.publishAt && n.publishAt < new Date() ? n.publishAt : n.createdAt;
     return {

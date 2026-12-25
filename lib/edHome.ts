@@ -1,3 +1,4 @@
+import { newsIdsByDate, byIds } from '@/lib/newsOrder';
 import { prisma } from '@/lib/prisma';
 import { newsVisible, loadMostReadNews } from '@/lib/newsPortal';
 import { sharpImage } from '@/lib/imageQuality';
@@ -31,12 +32,11 @@ const t = (name: string | null | undefined) => displayUserName(name || '', () =>
 
 export async function loadEdHome(): Promise<EdHomeData> {
   const [newsRaw, reviews, trailers, premieres, top10, weekend, mostRead] = await Promise.all([
-    prisma.newsPost
-      .findMany({
-        where: newsVisible(),
-        orderBy: { createdAt: 'desc' },
-        take: 12,
+    newsIdsByDate(newsVisible(), 0, 12)
+      .then((ids) => prisma.newsPost.findMany({
+        where: { id: { in: ids } },
         select: {
+          id: true,
           slug: true,
           title: true,
           summary: true,
@@ -47,7 +47,7 @@ export async function loadEdHome(): Promise<EdHomeData> {
           author: { select: { name: true } },
           movie: { select: { contentType: true } }
         }
-      })
+      }).then((rows) => byIds(rows, ids)))
       .catch(() => []),
     Promise.resolve([] as any[]),
     getHeroTrailers(true, null).catch(() => []),

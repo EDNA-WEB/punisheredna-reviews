@@ -1,3 +1,4 @@
+import { newsIdsByDate, byIds } from '@/lib/newsOrder';
 import { prisma } from '@/lib/prisma';
 import { publishedNewsFilterForMember } from '@/lib/publishedFilter';
 import { readingTime } from '@/lib/markdown';
@@ -62,8 +63,9 @@ function toItem(n: {
 
 // Najnovšie zprávy (zoradené podľa času zverejnenia).
 export async function loadLatestNews(skip: number, take: number): Promise<PortalItem[]> {
-  const rows = await prisma.newsPost.findMany({ where: newsVisible(), orderBy: { createdAt: 'desc' }, skip, take, select: SELECT });
-  return rows.map(toItem);
+  const ids = await newsIdsByDate(newsVisible(), skip, take);
+  const rows = await prisma.newsPost.findMany({ where: { id: { in: ids } }, select: { ...SELECT, id: true } });
+  return byIds(rows, ids).map(toItem);
 }
 
 export async function countNews(): Promise<number> {
@@ -110,7 +112,8 @@ export async function loadNewsPortal() {
 
 // Najnovší titulok pre pás „Právě teď“ v hlavičke.
 export async function loadBreaking(): Promise<{ slug: string; title: string; publishedAt: string } | null> {
-  const n = await prisma.newsPost.findFirst({ where: newsVisible(), orderBy: { createdAt: 'desc' }, select: { slug: true, title: true, createdAt: true, publishAt: true } });
+  const [id] = await newsIdsByDate(newsVisible(), 0, 1);
+  const n = id ? await prisma.newsPost.findUnique({ where: { id }, select: { slug: true, title: true, createdAt: true, publishAt: true } }) : null;
   if (!n) return null;
   return { slug: n.slug, title: n.title, publishedAt: (n.publishAt && n.publishAt < new Date() ? n.publishAt : n.createdAt).toISOString() };
 }

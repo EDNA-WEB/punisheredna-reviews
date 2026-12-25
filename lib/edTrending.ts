@@ -1,3 +1,4 @@
+import { newsIdsByDate, byIds } from '@/lib/newsOrder';
 import { prisma } from '@/lib/prisma';
 import { newsVisible, loadCriticReviews } from '@/lib/newsPortal';
 import { getWeekendBoxOffice } from '@/lib/weekendBoxOffice';
@@ -11,13 +12,8 @@ export type EdTrending = {
 export async function loadEdTrending(): Promise<EdTrending> {
   const [reviews, news, weekend] = await Promise.all([
     loadCriticReviews(4).catch(() => []),
-    prisma.newsPost
-      .findMany({
-        where: newsVisible(),
-        orderBy: { createdAt: 'desc' },
-        take: 8,
-        select: { slug: true, tags: true, movie: { select: { slug: true, title: true } } }
-      })
+    newsIdsByDate(newsVisible(), 0, 8)
+      .then(async (ids) => byIds(await prisma.newsPost.findMany({ where: { id: { in: ids } }, select: { id: true, slug: true, tags: true, movie: { select: { slug: true, title: true } } } }), ids))
       .catch(() => []),
     getWeekendBoxOffice().catch(() => null)
   ]);
