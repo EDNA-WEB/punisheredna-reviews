@@ -27,3 +27,19 @@
   .edition :global(.mh4-right){gap:0}
   .edition :global(.kf-foot-top){gap:12px}
 }
+
+.edition :global(.mh4-trend)::after{background:linear-gradient(90deg,transparent,#fff)}
+.edition ~ :global(.kf-cookie){padding:0;background:#101018;border-top:1px solid #343443;max-height:70vh;overflow-y:auto}
+.edition ~ :global(.kf-cookie) :global(.kf-cookie-in){
+  padding:12px clamp(16px,3vw,32px);border-radius:0;gap:10px 20px;box-shadow:none
+}
+.edition ~ :global(.kf-cookie) :global(.kf-cookie-text) b{font-size:13px;font-weight:600}
+.edition ~ :global(.kf-cookie) :global(.kf-cookie-text) p{font-size:13px;margin:0;color:#d9d8e1}
+.edition ~ :global(.kf-cookie) :global(.kf-cookie-btns) button{font-size:12px;font-weight:600;border-radius:5px;padding:8px 12px;min-height:38px}
+@media(max-width:760px){
+  .edition ~ :global(.kf-cookie) :global(.kf-cookie-text) b{display:inline;margin-right:6px}
+  .edition ~ :global(.kf-cookie) :global(.kf-cookie-text) p{display:inline}
+  .edition ~ :global(.kf-cookie) :global(.kf-cookie-text){flex-basis:100%}
+  .edition ~ :global(.kf-cookie) :global(.kf-cookie-btns){display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%}
+  .edition ~ :global(.kf-cookie) :global(.kf-cookie-btns) button{padding:6px 3px;min-height:40px}
+}
