@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 
 // Zelené tlačidlo „Přehrát trailer“ v hlavičke článku — otvorí prehrávač cez celú obrazovku.
-export default function TrailerButton({ youtubeId, title }: { youtubeId: string; title: string }) {
+export default function TrailerButton({ youtubeId, title, children, className }: { children?: React.ReactNode; className?: string; youtubeId: string; title: string }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!open) return;
@@ -13,9 +13,9 @@ export default function TrailerButton({ youtubeId, title }: { youtubeId: string;
   }, [open]);
   return (
     <>
-      <button type="button" className="kf-btn" onClick={() => setOpen(true)}>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z" /></svg>
-        Přehrát trailer
+      <button type="button" aria-label={`Přehrát trailer: ${title}`} className={className || 'kf-btn'} onClick={() => setOpen(true)}>
+        {children ?? <><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z" /></svg>
+        Přehrát trailer</>}
       </button>
       {open && (
         <div className="kf-modal" role="dialog" aria-label={title} onClick={() => setOpen(false)}>

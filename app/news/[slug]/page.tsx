@@ -131,7 +131,7 @@ export default async function NewsDetailPage(props: { params: Promise<{ slug: st
             image: news.coverImage,
             url: `${process.env.NEXTAUTH_URL || 'http://localhost:3000'}/news/${news.slug}`,
             authorName: news.author.name,
-            publishedAt: news.createdAt,
+            publishedAt: news.publishAt || news.createdAt,
             tags: news.tags
           })
         }}

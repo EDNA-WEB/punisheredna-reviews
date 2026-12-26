@@ -1,3 +1,4 @@
+import styles from './Reading.module.css';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { getDictionary, getUserLanguage } from '@/lib/i18n';
@@ -215,7 +216,6 @@ export default async function ArticleView(p: ArticleViewProps) {
 
   // Text článku: okrem citácií a obrázkov s popiskom nič iné medzi textom (schválený návrh č. 3).
   const html = withCaptions(p.html);
-  const dateLabel = new Date(p.date).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Prague' });
   const dateTime = new Date(p.date).toLocaleString('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Prague' });
   const hasComments = p.commentCount !== null;
   const lead = p.related[0];
@@ -232,7 +232,7 @@ export default async function ArticleView(p: ArticleViewProps) {
       title={p.title}
     >
       <ReadingProgressBar />
-      <article className="kf kf-art kf-art4">
+      <article className={`kf kf-art kf-art4 ${styles.page}`}>
         {/* ---------- Pruh s drobčekovou navigáciou (návrh č. 4) ---------- */}
         <div className="kf-art4-bar">
           <div className="kf-w">
@@ -244,7 +244,6 @@ export default async function ArticleView(p: ArticleViewProps) {
                 </span>
               ))}
             </nav>
-            <span className="kf-art4-upd">Publikováno {dateTime}</span>
           </div>
         </div>
 
@@ -255,23 +254,23 @@ export default async function ArticleView(p: ArticleViewProps) {
             <span className="kf-tag">{p.kicker}</span>
             <h1 className="kf-art4-h">{p.title}</h1>
             {p.perex && <p className="kf-art4-perex">{p.perex}</p>}
-            {p.cover && (
-              <figure className="kf-art4-cover">
-                <img src={p.cover} alt={p.title} />
-              </figure>
-            )}
             <div className="kf-art4-meta">
               <Maybe href={p.author.href} readOnly={ro} className="kf-art4-author">
                 <Avatar src={p.author.avatar} name={p.author.name} className="w-10 h-10 rounded-full" />
                 <b>{p.author.name}</b>
                 {p.author.isCritic && <em>Redakce</em>}
               </Maybe>
-              <span className="kf-art4-date">{dateLabel} · {p.minutes} {t('clanok.min_cteni', 'min čtení')}</span>
-              {!ro && p.trailerYoutubeId && <TrailerButton youtubeId={p.trailerYoutubeId} title={p.title} />}
+              <span className="kf-art4-date"><time dateTime={p.date}>{dateTime}</time> · {p.minutes} {t('clanok.min_cteni', 'min čtení')}</span>
+              {!ro && !p.movie && p.trailerYoutubeId && <TrailerButton youtubeId={p.trailerYoutubeId} title={p.title} />}
               {!ro && <ShareIcons title={p.title} />}
             </div>
 
-            <div id="ap-text" className="kf-art-body kf-art4-body article-body" dangerouslySetInnerHTML={{ __html: html }} />
+            {p.cover && (
+              <figure className="kf-art4-cover">
+                <img fetchPriority="high" src={p.cover} alt={p.title} />
+              </figure>
+            )}
+            <div id="ap-text" className={`kf-art-body kf-art4-body ${styles.copy}`} dangerouslySetInnerHTML={{ __html: html }} />
 
             {p.tags.length > 0 && (
               <div className="kf-art-tags">
@@ -301,7 +300,7 @@ export default async function ArticleView(p: ArticleViewProps) {
           {/* ---------- Pravý panel: reklama, Právě čtete, Nejčtenější ---------- */}
           <aside className="kf-art4-rail">
             {p.movie && (
-              <div className="kf-art4-box">
+              <div className={`kf-art4-box ${styles.film}`}>
                 <h4>Právě čtete o</h4>
                 <Maybe href={p.movie.href} readOnly={ro} className="kf-art4-movie">
                   {p.movie.poster ? <img src={p.movie.poster} alt="" /> : <span className="ph" />}
@@ -311,6 +310,7 @@ export default async function ArticleView(p: ArticleViewProps) {
                     {p.movie.percent !== null && <em>{p.movie.percent} %<i> · {p.movie.ratingCount} hodnocení</i></em>}
                   </span>
                 </Maybe>
+                {!ro && p.trailerYoutubeId && <TrailerButton youtubeId={p.trailerYoutubeId} title={p.movie.title} />}
               </div>
             )}
             {p.mostRead.length > 0 && (
@@ -318,9 +318,8 @@ export default async function ArticleView(p: ArticleViewProps) {
                 <h4>{p.mostReadTitle}</h4>
                 {p.mostRead.slice(0, 5).map((r, i) => (
                   <Maybe key={r.key} href={r.href} readOnly={ro} className="kf-art4-mr">
-                    <em>{i + 1}</em>
+                    <em>0{i + 1}</em>
                     <b>{r.title}</b>
-                    {r.image ? <img src={r.image} alt="" loading="lazy" /> : <span className="ph" />}
                   </Maybe>
                 ))}
               </div>
