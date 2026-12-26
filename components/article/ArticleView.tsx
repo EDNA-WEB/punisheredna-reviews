@@ -1,3 +1,4 @@
+import ReadingTools from './ReadingTools';
 import styles from './Reading.module.css';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -219,7 +220,7 @@ export default async function ArticleView(p: ArticleViewProps) {
   const dateTime = new Date(p.date).toLocaleString('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Prague' });
   const hasComments = p.commentCount !== null;
   const lead = p.related[0];
-  const others = p.related.slice(1, 4);
+
 
   const content = (
     <ArticleActionsProvider
@@ -247,11 +248,11 @@ export default async function ArticleView(p: ArticleViewProps) {
           </div>
         </div>
 
-        <div className="kf-w kf-art4-grid">
-          <div className="kf-art4-main">
+        <header className={`kf-w ${styles.intro}`}>
+          <div>
             {p.notice}
             {p.adminBar}
-            <span className="kf-tag">{p.kicker}</span>
+            <span className={styles.label}>{p.kicker}</span>
             <h1 className="kf-art4-h">{p.title}</h1>
             {p.perex && <p className="kf-art4-perex">{p.perex}</p>}
             <div className="kf-art4-meta">
@@ -264,12 +265,16 @@ export default async function ArticleView(p: ArticleViewProps) {
               {!ro && !p.movie && p.trailerYoutubeId && <TrailerButton youtubeId={p.trailerYoutubeId} title={p.title} />}
               {!ro && <ShareIcons title={p.title} />}
             </div>
-
+          </div>
             {p.cover && (
               <figure className="kf-art4-cover">
                 <img fetchPriority="high" src={p.cover} alt={p.title} />
               </figure>
             )}
+        </header>
+        <div className={`kf-w ${styles.layout}`}>
+          <div className={styles.main}>
+            {!ro && <ReadingTools key={p.sharePath || p.title} comments={p.commentCount} />}
             <div id="ap-text" className={`kf-art-body kf-art4-body ${styles.copy}`} dangerouslySetInnerHTML={{ __html: html }} />
 
             {p.tags.length > 0 && (
@@ -284,21 +289,9 @@ export default async function ArticleView(p: ArticleViewProps) {
               </div>
             )}
 
-            {hasComments && !ro && <div className="kf-art-disc">{p.comments}</div>}
-            {hasComments && ro && (
-              <section id="diskuze" className="kf-art-disc">
-                <h2 className="kf-dh">{t('clanok.diskuze', 'Diskuze')} <span>{p.commentCount}</span></h2>
-                {(p.readOnlyComments || []).length === 0 ? (
-                  <p className="kf-dempty">{t('clanok.zatim_bez_komentaru', 'Zatím žádné komentáře.')}</p>
-                ) : (
-                  (p.readOnlyComments || []).map((c) => <ReadOnlyComment key={c.id} c={c} authorLabel={t('clanok.badge_autor', 'AUTOR')} />)
-                )}
-              </section>
-            )}
           </div>
 
-          {/* ---------- Pravý panel: reklama, Právě čtete, Nejčtenější ---------- */}
-          <aside className="kf-art4-rail">
+          <aside className={styles.rail}>
             {p.movie && (
               <div className={`kf-art4-box ${styles.film}`}>
                 <h4>Právě čtete o</h4>
@@ -327,37 +320,34 @@ export default async function ArticleView(p: ArticleViewProps) {
           </aside>
         </div>
 
-        {/* ---------- Mohlo by vás zajímat č. 2 ---------- */}
         {lead && (
-          <section className="kf-rel">
-            <div className="kf-w">
-              <div className="kf-sh">
-                <h2>{t('clanok.mohlo_by_vas_zajimat', 'Mohlo by vás zajímat')}</h2>
-                {!ro && <Link href="/novinky">Všechny novinky ›</Link>}
-              </div>
-              <div className="kf-rel-grid">
-                <Maybe href={lead.href} readOnly={ro} className="kf-rel-lead">
-                  {lead.image && <img src={lead.image} alt="" loading="lazy" />}
-                  <div>
-                    <span className="kf-tag">{lead.label}</span>
-                    <b>{lead.title}</b>
-                  </div>
+          <section className={`kf-w ${styles.related}`}>
+            <h2>{t('clanok.mohlo_by_vas_zajimat', 'Mohlo by vás zajímat')}</h2>
+            <div>
+              {p.related.slice(0, 4).map(r => (
+                <Maybe key={r.key} href={r.href} readOnly={ro} className={styles.recommendation}>
+                  {r.image && <img src={r.image} alt="" loading="lazy" />}
+                  <small>{r.label}</small>
+                  <b>{r.title}</b>
                 </Maybe>
-                <div className="kf-rel-list">
-                  {others.map((r) => (
-                    <Maybe key={r.key} href={r.href} readOnly={ro} className="kf-rel-item">
-                      {r.image ? <img src={r.image} alt="" loading="lazy" /> : <span className="ph" />}
-                      <div>
-                        <small>{r.label}</small>
-                        <b>{r.title}</b>
-                      </div>
-                    </Maybe>
-                  ))}
-                </div>
-              </div>
+              ))}
             </div>
+            {!ro && <Link href="/novinky">Všechny novinky →</Link>}
           </section>
         )}
+        {hasComments && <div className={`kf-w ${styles.discussion}`}>
+            {hasComments && !ro && <div className="kf-art-disc">{p.comments}</div>}
+            {hasComments && ro && (
+              <section id="diskuze" className="kf-art-disc">
+                <h2 className="kf-dh">{t('clanok.diskuze', 'Diskuze')} <span>{p.commentCount}</span></h2>
+                {(p.readOnlyComments || []).length === 0 ? (
+                  <p className="kf-dempty">{t('clanok.zatim_bez_komentaru', 'Zatím žádné komentáře.')}</p>
+                ) : (
+                  (p.readOnlyComments || []).map((c) => <ReadOnlyComment key={c.id} c={c} authorLabel={t('clanok.badge_autor', 'AUTOR')} />)
+                )}
+              </section>
+            )}
+        </div>}
         {p.footer}
       </article>
       <MobileActionBar />

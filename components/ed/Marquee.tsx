@@ -3,21 +3,28 @@ import type { EdStory } from './EdHome';
 import s from './Magazine.module.css';
 
 export default function Marquee({ items }: { items: EdStory[] }) {
-  if (!items.length) return null;
+  const [lead, ...also] = items;
+  if (!lead) return null;
   return (
     <section className={s.hero} aria-label="Hlavní zprávy">
-      {items.map((story, i) => (
-        <Link key={story.href} href={story.href}>
-          {story.image && <img src={story.image} alt="" fetchPriority={i ? 'auto' : 'high'} />}
-          <div>
-            {i === 0 ? <>
-              <strong>{story.kicker}</strong>
-              <h1>{story.title}</h1>
-              <small>{[story.author, story.date].filter(Boolean).join(' · ')}</small>
-            </> : <h2>{story.title}</h2>}
-          </div>
-        </Link>
-      ))}
+      <Link href={lead.href} className={s.lead}>
+        {lead.image && <img src={lead.image} alt="" fetchPriority="high" />}
+        <div>
+          <strong>{lead.kicker}</strong>
+          <h1>{lead.title}</h1>
+          {lead.dek && <p>{lead.dek}</p>}
+          <small>{[lead.author, lead.date].filter(Boolean).join(' · ')}</small>
+          <span>Číst článek →</span>
+        </div>
+      </Link>
+      {!!also.length && <div className={s.also}>
+        {also.map(item => (
+          <Link href={item.href} key={item.href}>
+            {item.image && <img src={item.image} alt="" />}
+            <div><strong>{item.kicker}</strong><h2>{item.title}</h2></div>
+          </Link>
+        ))}
+      </div>}
     </section>
   );
 }

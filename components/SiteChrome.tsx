@@ -1,6 +1,7 @@
 'use client';
 
 
+import frame from './ed/Frame.module.css';
 import { usePathname } from 'next/navigation';
 
 // Verejná "obálka" webu (tapeta, horná lišta, menu, štatistiky, pätička).
@@ -24,7 +25,7 @@ export default function SiteChrome({ top, footer, children }: { top: React.React
   // rozloženie), ostatné stránky zatiaľ v pôvodnom obsahovom stĺpci.
   const fullWidth = pathname === '/' || FULL.some((re) => re.test(pathname));
   return (
-    <>
+    <div className={pathname === '/' || pathname.startsWith('/news/') ? frame.edition : undefined} style={{display: 'contents'}}>
       {top}
       {fullWidth ? (
         <main className="bg-white min-h-screen">{children}</main>
@@ -32,6 +33,6 @@ export default function SiteChrome({ top, footer, children }: { top: React.React
         <div className="main-content-shell max-w-6xl mx-auto px-5 sm:px-6 pt-6 pb-20 bg-bg min-h-screen">{children}</div>
       )}
       {footer}
-    </>
+    </div>
   );
 }
