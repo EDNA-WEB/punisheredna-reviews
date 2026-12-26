@@ -1,0 +1,63 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import styles from './Reading.module.css';
+
+const sizeKey = 'kf:reading-size';
+const sizes = [17, 19, 21, 23];
+
+export default function ReadingTools({ comments }: { comments: number | null }) {
+  const [size, setSize] = useState(1);
+  const [focus, setFocus] = useState(false);
+  const [sections, setSections] = useState<HTMLElement[]>([]);
+  const bar = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const body = document.getElementById('ap-text');
+    setSections(Array.from(body?.querySelectorAll<HTMLElement>('h2,h3') || []).filter(el => el.textContent?.trim()));
+    try {
+      const saved = localStorage.getItem(sizeKey);
+      if (saved && sizes[Number(saved)]) setSize(Number(saved));
+    } catch { /* Storage is optional. */ }
+  }, []);
+
+  useEffect(() => {
+    const page = bar.current?.closest('article');
+    page?.style.setProperty('--reading-size', sizes[size] + 'px');
+    page?.classList.toggle(styles.focus, focus);
+    function escape(e: KeyboardEvent) {
+      if (e.key === 'Escape') setFocus(false);
+    }
+    if (focus) window.addEventListener('keydown', escape);
+    return () => {
+      page?.style.removeProperty('--reading-size');
+      page?.classList.remove(styles.focus);
+      window.removeEventListener('keydown', escape);
+    };
+  }, [size, focus]);
+
+  function resize(value: number) {
+    setSize(value);
+    try { localStorage.setItem(sizeKey, String(value)); } catch {}
+  }
+
+  return (
+    <div ref={bar} className={styles.tools} role="group" aria-label="Nastavení čtení">
+      <button onClick={() => resize(size - 1)} disabled={size === 0} aria-label="Zmenšit písmo">A−</button>
+      <button onClick={() => resize(size + 1)} disabled={size === sizes.length - 1} aria-label="Zvětšit písmo">A+</button>
+      <button aria-pressed={focus} onClick={() => setFocus(!focus)}>{focus ? 'Ukončit čtení' : 'Režim čtení'}</button>
+      {sections.length > 0 && (
+        <select aria-label="Přejít na část článku" value="" onChange={e => {
+          const el = sections[Number(e.target.value)];
+          el.tabIndex = -1;
+          el.focus({ preventScroll: true });
+          el.scrollIntoView({ block: 'start' });
+        }}>
+          <option value="" disabled>Obsah ↓</option>
+          {sections.map((el, i) => <option key={i} value={i}>{el.textContent}</option>)}
+        </select>
+      )}
+      {comments !== null && <a href="#diskuze">Diskuze ({comments})</a>}
+    </div>
+  );
+}

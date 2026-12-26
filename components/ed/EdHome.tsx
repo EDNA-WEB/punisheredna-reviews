@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Briefing from './Briefing';
 import Marquee from './Marquee';
 import { EdImg } from './ui';
 import TrailerButton from '../article/TrailerButton';
@@ -6,7 +7,7 @@ import ReturnMeter from '@/components/kf/ReturnMeter';
 import { RETURN_NOTE, type ReturnStatus } from '@/lib/kfReturn';
 import s from './Magazine.module.css';
 
-export type EdStory = { href: string; kicker: string; title: string; dek?: string | null; image: string | null; poster?: string | null; author?: string | null; date: string; time?: string | null };
+export type EdStory = { comments: number; href: string; kicker: string; title: string; dek?: string | null; image: string | null; poster?: string | null; author?: string | null; date: string; time?: string | null };
 export type EdPoster = { href: string; title: string; image: string | null; meta?: string | null; badge?: string | null; date?: string };
 export type EdVideo = { youtubeId: string; href: string; title: string; image: string | null };
 export type EdBox = { rank: number; title: string; href: string; poster: string | null; weekend: string; total: string; weeks: number | null; ret: ReturnStatus | null };
@@ -24,28 +25,12 @@ export type EdHomeData = {
 
 export default function EdHome({ d }: { d: EdHomeData }) {
   return (
-    <div className={`ed edition ${s.home}`}>
+    <div className={`ed ${s.home}`}>
       <div className={s.wrap}>
         <Marquee items={d.lead ? [d.lead, ...d.stories] : []} />
         {!d.lead && <h1>KrálFilmu.cz</h1>}
         <div className={s.columns}>
-          {d.feed.length > 0 && (
-            <section>
-              <h2 className={s.heading}>Nejnovější</h2>
-              {d.feed.map(story => (
-                <Link key={story.href} href={story.href} className={s.story}>
-                  <EdImg src={story.image} className={s.thumb} />
-                  <div>
-                    <strong>{story.kicker}</strong>
-                    <h3>{story.title}</h3>
-                    {story.dek && <p>{story.dek}</p>}
-                    <small>{[story.author, story.date].filter(Boolean).join(' · ')}</small>
-                  </div>
-                </Link>
-              ))}
-              <Link className={s.more} href="/novinky">Všechny novinky →</Link>
-            </section>
-          )}
+          {!!d.feed.length && <Briefing stories={d.feed} />}
           {(d.popular.length > 0 || d.boxOffice) && <div>
             {d.popular.length > 0 && <section>
               <h2 className={s.heading}>Nejčtenější</h2>
@@ -56,24 +41,24 @@ export default function EdHome({ d }: { d: EdHomeData }) {
               ))}
             </section>}
             {d.boxOffice && (
-              <aside className="kf-hbo" aria-label="Box Office">
-                <div className="kf-hbo-head">
+              <aside className={s.box} aria-label="Box Office">
+                <div className={s.boxTitle}>
                   <h2>Box Office</h2>
                   <span>{d.boxOffice.label}</span>
                 </div>
                 {d.boxOffice.items.map((b) => (
-                  <Link key={b.rank} href={b.href} className="kf-hbo-row">
-                    <span className="n">{b.rank}</span>
-                    <EdImg src={b.poster} className="p" />
-                    <div className="t">
+                  <Link key={b.rank} href={b.href} className={s.gross}>
+                    <span className={s.rank}>{b.rank}</span>
+                    <EdImg src={b.poster} className={s.poster} />
+                    <div className={s.amount}>
                       <b>{b.title}</b>
                       <small>{b.weekend} víkend · {b.weeks === 1 ? 'nová premiéra' : b.weeks ? `${b.weeks}. týden` : 'USA'}</small>
                       {b.ret && <ReturnMeter r={b.ret} compact />}
                     </div>
                   </Link>
                 ))}
-                <p className="kf-hbo-note">{RETURN_NOTE}</p>
-                <Link href="/box-office" className="kf-hbo-more">Celý žebříček ›</Link>
+                <p className={s.note}>{RETURN_NOTE}</p>
+                <Link href="/box-office" className={s.more}>Celý žebříček ›</Link>
               </aside>
             )}
           </div>}
@@ -114,7 +99,7 @@ export default function EdHome({ d }: { d: EdHomeData }) {
               <Link key={p.href} href={p.href}>
                 <span>{String(i + 1).padStart(2, '0')}</span>
                 <EdImg src={p.image} className={s.poster} />
-                <b>{p.title}</b><small>{p.badge}</small>
+                <div><b>{p.title}</b><small>{p.meta}</small></div><b>{p.badge}</b>
               </Link>
             ))}
           </div>
