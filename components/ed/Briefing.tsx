@@ -16,7 +16,8 @@ export default function Briefing({ stories }: { stories: EdStory[] }) {
   const list = stories.filter(x => normalized([x.title, x.author, x.kicker, x.dek].join(' ')).includes(term));
   if (discussion) list.sort((a,b) => b.comments - a.comments);
   return (
-    <section>
+    <details className={s.archive}>
+      <summary>Prohledat poslední zprávy</summary>
       <div className={s.filters}>
         <h2 className={s.heading}>Novinky</h2>
         <input type="search" value={query} aria-label="Hledat v posledních novinkách" placeholder="Filtrovat zprávy…" onChange={e => { setQuery(e.target.value); setLimit(pageSize); }} />
@@ -40,6 +41,6 @@ export default function Briefing({ stories }: { stories: EdStory[] }) {
       </div>
       {list.length > limit && <button className={s.more} onClick={() => setLimit(limit + pageSize)}>Další zprávy ↓</button>}
       <Link className={s.more} href="/novinky">Všechny novinky →</Link>
-    </section>
+    </details>
   );
 }

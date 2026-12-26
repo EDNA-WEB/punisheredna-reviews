@@ -25,7 +25,7 @@ export default function SiteChrome({ top, footer, children }: { top: React.React
   // rozloženie), ostatné stránky zatiaľ v pôvodnom obsahovom stĺpci.
   const fullWidth = pathname === '/' || FULL.some((re) => re.test(pathname));
   return (
-    <div className={pathname === '/' || pathname.startsWith('/news/') ? frame.edition : undefined} style={{display: 'contents'}}>
+    <div className={frame.edition} style={{display: 'contents'}}>
       {top}
       {fullWidth ? (
         <main className="bg-white min-h-screen">{children}</main>
