@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ED_NAV } from './nav';
 import type { EdTrending } from '@/lib/edTrending';
 
@@ -31,6 +31,7 @@ export default function EdMasthead({ date, account, search, adminHref, trending 
   const pathname = usePathname() || '/';
   const [menu, setMenu] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  useEffect(() => { setMenu(false); setSearchOpen(false); }, [pathname]);
   const active = (href: string) => !href.includes('?') && pathname.startsWith(href);
   const close = () => { setMenu(false); setSearchOpen(false); };
   const topics = trending?.topics || [];
