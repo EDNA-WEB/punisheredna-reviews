@@ -1,7 +1,12 @@
 .kf-press{--headline:var(--font-press),"Arial Narrow",sans-serif}
 .kf-press .kf{--night:#101012;--vio:#6045cc;--tint:#f4f4f5;--soft:#fafafa;--line:#e4e4e7}
 .kf-press .mh4,.kf-press .kf-foot{background:#101012}
-.kf-press .mh4-account>a{background:white;color:#101012;border-radius:22px}
+@media(min-width:761px){
+  .kf-press .mh4-account>a{background:white;color:#101012;border-radius:22px}
+}
+@media(max-width:760px){
+  .kf-press .mh4-account>a:hover{background-color:#ffffff20}
+}
 .kf-press .mh4-trend-in a{color:inherit}
 .kf-press .main-content-shell{background:#fff;max-width:1148px}
 .kf-press :where(main,.main-content-shell, .kf-adm-cmp) :is(h1,h2,h3){font-family:var(--headline);font-weight:600;letter-spacing:-.015em}
