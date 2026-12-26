@@ -27,11 +27,38 @@ export default function EdHome({ d }: { d: EdHomeData }) {
   return (
     <div className={`ed ${s.home}`}>
       <div className={s.wrap}>
-        <Marquee items={d.lead ? [d.lead, ...d.stories] : []} />
-        {!d.lead && <h1>KrálFilmu.cz</h1>}
-        <div className={s.columns}>
-          {!!d.feed.length && <Briefing stories={d.feed} />}
-          {(d.popular.length > 0 || d.boxOffice) && <div>
+        {d.lead ? <Marquee items={[d.lead, ...d.stories]} latest={d.feed.slice(0, 4)} /> : <h1>KrálFilmu.cz</h1>}
+        {d.feed.length > 8 && <Briefing stories={d.feed} />}
+      </div>
+      {!!d.videos.length && <section className={s.trailers}>
+        <div className={s.wrap}>
+          <h2 className={s.heading}>Trailery</h2>
+          <div className={s.clips}>
+            {d.videos.map(v => (
+              <div key={v.youtubeId + v.title}>
+                <TrailerButton youtubeId={v.youtubeId} title={v.title} className={s.play}>
+                  <EdImg src={v.image} className={s.preview} />
+                  <span aria-hidden="true">▶</span>
+                </TrailerButton>
+                <a href={v.href}>{v.title}</a>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>}
+      <div className={s.wrap}>
+        {!!d.premieres.length && <section>
+          <h2 className={s.heading}><Link href="/kino">Brzy v kinech →</Link></h2>
+          <div className={s.posters}>
+            {d.premieres.map(p => (
+              <Link key={p.href} href={p.href}>
+                <EdImg src={p.image} className={s.poster} />
+                <b>{p.title}</b><small>{[p.badge, p.meta].filter(Boolean).join(' · ')}</small>
+              </Link>
+            ))}
+          </div>
+        </section>}
+          {(d.popular.length > 0 || d.boxOffice) && <div className={s.columns}>
             {d.popular.length > 0 && <section>
               <h2 className={s.heading}>Nejčtenější</h2>
               {d.popular.map((item, i) => (
@@ -62,36 +89,6 @@ export default function EdHome({ d }: { d: EdHomeData }) {
               </aside>
             )}
           </div>}
-        </div>
-      </div>
-      {!!d.videos.length && <section className={s.trailers}>
-        <div className={s.wrap}>
-          <h2 className={s.heading}>Trailery</h2>
-          <div className={s.clips}>
-            {d.videos.map(v => (
-              <div key={v.youtubeId + v.title}>
-                <TrailerButton youtubeId={v.youtubeId} title={v.title} className={s.play}>
-                  <EdImg src={v.image} className={s.preview} />
-                  <span aria-hidden="true">▶</span>
-                </TrailerButton>
-                <a href={v.href}>{v.title}</a>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>}
-      <div className={s.wrap}>
-        {!!d.premieres.length && <section>
-          <h2 className={s.heading}><Link href="/kino">Brzy v kinech →</Link></h2>
-          <div className={s.posters}>
-            {d.premieres.map(p => (
-              <Link key={p.href} href={p.href}>
-                <EdImg src={p.image} className={s.poster} />
-                <b>{p.title}</b><small>{[p.badge, p.meta].filter(Boolean).join(' · ')}</small>
-              </Link>
-            ))}
-          </div>
-        </section>}
         {!!d.top10.length && <section>
           <h2 className={s.heading}>Populární na IMDb</h2>
           <div className={s.chart}>

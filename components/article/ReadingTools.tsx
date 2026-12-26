@@ -1,19 +1,22 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import styles from './Reading.module.css';
 
 const sizeKey = 'kf:reading-size';
-const sizes = [17, 19, 21, 23];
+const sizes = [16, 18, 20, 22];
 
 export default function ReadingTools({ comments }: { comments: number | null }) {
   const [size, setSize] = useState(1);
   const [focus, setFocus] = useState(false);
   const [sections, setSections] = useState<HTMLElement[]>([]);
+  const [target, setTarget] = useState<HTMLElement | null>(null);
   const bar = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const body = document.getElementById('ap-text');
+    setTarget(document.getElementById("section-nav"));
     setSections(Array.from(body?.querySelectorAll<HTMLElement>('h2,h3') || []).filter(el => el.textContent?.trim()));
     try {
       const saved = localStorage.getItem(sizeKey);
@@ -36,6 +39,12 @@ export default function ReadingTools({ comments }: { comments: number | null }) 
     };
   }, [size, focus]);
 
+  function jump(el: HTMLElement) {
+    el.tabIndex = -1;
+    el.focus({ preventScroll: true });
+    el.scrollIntoView({ block: 'start' });
+  }
+
   function resize(value: number) {
     setSize(value);
     try { localStorage.setItem(sizeKey, String(value)); } catch {}
@@ -47,16 +56,16 @@ export default function ReadingTools({ comments }: { comments: number | null }) 
       <button onClick={() => resize(size + 1)} disabled={size === sizes.length - 1} aria-label="Zvětšit písmo">A+</button>
       <button aria-pressed={focus} onClick={() => setFocus(!focus)}>{focus ? 'Ukončit čtení' : 'Režim čtení'}</button>
       {sections.length > 0 && (
-        <select aria-label="Přejít na část článku" value="" onChange={e => {
-          const el = sections[Number(e.target.value)];
-          el.tabIndex = -1;
-          el.focus({ preventScroll: true });
-          el.scrollIntoView({ block: 'start' });
-        }}>
+        <select aria-label="Přejít na část článku" value="" onChange={e => jump(sections[Number(e.target.value)])}>
           <option value="" disabled>Obsah ↓</option>
           {sections.map((el, i) => <option key={i} value={i}>{el.textContent}</option>)}
         </select>
       )}
+      {target && sections.length > 1 && createPortal(
+        <nav aria-label="Obsah článku">
+          <h2>V článku</h2>
+          {sections.map((el, i) => <button key={i} onClick={() => jump(el)}>{el.textContent}</button>)}
+        </nav>, target)}
       {comments !== null && <a href="#diskuze">Diskuze ({comments})</a>}
     </div>
   );

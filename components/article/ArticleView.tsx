@@ -249,12 +249,12 @@ export default async function ArticleView(p: ArticleViewProps) {
         </div>
 
         <header className={`kf-w ${styles.intro}`}>
-          <div>
-            {p.notice}
-            {p.adminBar}
-            <span className={styles.label}>{p.kicker}</span>
-            <h1 className="kf-art4-h">{p.title}</h1>
-            {p.perex && <p className="kf-art4-perex">{p.perex}</p>}
+          {p.notice}
+          {p.adminBar}
+          <div className={p.cover ? styles.cover : styles.plain}>
+            {p.cover && <img fetchPriority="high" src={p.cover} alt="" />}
+            <h1 className="kf-art4-h"><span className="sr-only">{p.kicker} · </span>{p.title}</h1>
+          </div>
             <div className="kf-art4-meta">
               <Maybe href={p.author.href} readOnly={ro} className="kf-art4-author">
                 <Avatar src={p.author.avatar} name={p.author.name} className="w-10 h-10 rounded-full" />
@@ -265,16 +265,11 @@ export default async function ArticleView(p: ArticleViewProps) {
               {!ro && !p.movie && p.trailerYoutubeId && <TrailerButton youtubeId={p.trailerYoutubeId} title={p.title} />}
               {!ro && <ShareIcons title={p.title} />}
             </div>
-          </div>
-            {p.cover && (
-              <figure className="kf-art4-cover">
-                <img fetchPriority="high" src={p.cover} alt={p.title} />
-              </figure>
-            )}
         </header>
         <div className={`kf-w ${styles.layout}`}>
           <div className={styles.main}>
             {!ro && <ReadingTools key={p.sharePath || p.title} comments={p.commentCount} />}
+            {p.perex && <p className="kf-art4-perex">{p.perex}</p>}
             <div id="ap-text" className={`kf-art-body kf-art4-body ${styles.copy}`} dangerouslySetInnerHTML={{ __html: html }} />
 
             {p.tags.length > 0 && (
@@ -317,6 +312,7 @@ export default async function ArticleView(p: ArticleViewProps) {
                 ))}
               </div>
             )}
+            {!ro && <div id="section-nav" className={styles.contents} />}
           </aside>
         </div>
 

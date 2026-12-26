@@ -72,7 +72,7 @@ export async function loadEdHome(): Promise<EdHomeData> {
     };
   });
 
-  const feed = stories.slice(3);
+  const feed = stories.slice(1);
 
   const box = weekend && weekend.entries?.length ? weekend.entries.slice(0, 5) : [];
   // Rozpočet a celosvetové tržby filmov z víkendového rebríčka → návratnosť.
@@ -92,7 +92,7 @@ export async function loadEdHome(): Promise<EdHomeData> {
   return {
     popular: mostRead.map(({ slug, title }) => ({ href: `/news/${slug}`, title })),
     lead: stories[0] || null,
-    stories: stories.slice(1, 3),
+    stories: stories.slice(5, 9),
     feed,
     videos: trailers.slice(0, 3).map((v) => ({ youtubeId: v.youtubeId, href: v.movie?.slug ? `/movie/${v.movie.slug}` : `https://www.youtube.com/watch?v=${v.youtubeId}`, title: v.title, image: v.image })),
     boxOffice: box.length ? { label: fmtWeekend(), items: box.map((e) => {

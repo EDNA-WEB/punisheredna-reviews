@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from 'next';
-import { Poppins, Inter, Newsreader, Libre_Franklin } from 'next/font/google';
+import { Oswald, Poppins, Inter, Newsreader, Libre_Franklin } from 'next/font/google';
 import { cookies, headers } from 'next/headers';
 import { detectTvMode } from '@/lib/tvMode';
 import './globals.css';
 import './premiera.css';
 import './kf.css';
+import './press.css';
 import Providers from './providers';
 import { TranslationProvider } from '@/components/TranslationProvider';
 import { getDictionary, getUserLanguage } from '@/lib/i18n';
@@ -44,6 +45,7 @@ const edSans = Libre_Franklin({
   variable: '--font-ed-sans',
   weight: ['400', '500', '600', '700', '800']
 });
+const press = Oswald({ subsets: ['latin', 'latin-ext'], weight: ['500', '600', '700'], variable: '--font-press' });
 const body = Inter({
   subsets: ['latin', 'latin-ext'],
   variable: '--font-body',
@@ -155,7 +157,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           }}
         />
       </head>
-      <body className={`${display.variable} ${body.variable} ${edSerif.variable} ${edSans.variable} font-body text-ink overflow-x-hidden`}>
+      <body className={`kf-press ${press.variable} ${display.variable} ${body.variable} ${edSerif.variable} ${edSans.variable} font-body text-ink overflow-x-hidden`}>
         <ServiceWorkerRegister />
         <TvModeToggle />
         <TranslationProvider dict={dict}>
