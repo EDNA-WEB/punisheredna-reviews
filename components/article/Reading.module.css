@@ -9,7 +9,7 @@
 .page .cover :global(.kf-art4-h){padding:clamp(16px,2vw,24px);color:white}
 .plain{padding-top:12px}
 .contents:empty{display:none}
-.contents{position:sticky;top:72px}
+.contents{position:sticky;top:72px;max-height:calc(100vh - 100px);overflow:auto}
 .contents button{display:block;text-align:left;padding:10px 0;border-bottom:var(--rule);width:100%;font-size:14px}
 .contents button:hover{color:var(--purple)}
 .contents h2{font:600 19px var(--font-press);text-transform:uppercase}
@@ -68,7 +68,8 @@
 .focus .tools{position:sticky;top:0;background:white;z-index:5}
 @media(max-width:960px){
   .page .intro,.page .layout,.page :global(.kf-art4-bar .kf-w){max-width:790px;grid-template-columns:1fr}
-    .contents{display:none}
+  .contents{display:none}
+  .rail:has(>:first-child:nth-last-child(2))>:first-child{grid-column:1/-1}
   .rail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .rail>:only-child{grid-column:1/-1}
   .related>div{grid-template-columns:repeat(2,minmax(0,1fr))}

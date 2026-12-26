@@ -1,5 +1,5 @@
 .edition :global(.mh4-bar),.edition :global(.mh4-trend-in),.edition :global(.mh4-dir),.edition :global(.kf-foot-in){
-  max-width:1164px;padding-inline:clamp(16px,3vw,32px)
+  max-width:1164px!important;padding-inline:clamp(16px,3vw,32px)
 }
 .edition :global(.mh4-bar){height:58px;gap:22px}
 .edition :global(.mh4 .kf-brand){font-size:25px}
@@ -10,6 +10,7 @@
 .edition :global(.mh4-trend){background:#101012;color:#eee;border-top:1px solid #333;border-bottom:0}
 .edition :global(.mh4-trend-in){height:40px;font-size:12px;font-weight:500;gap:14px}
 .edition :global(.mh4-trend-in)>b{color:#cbbbff;font-size:10px;background:transparent;padding:0}
+.edition :global(.mh4-trend-in)>a+a::before{left:-8px;background:#ffffff70}
 .edition :global(.mh4-trend-in) a:hover{color:#cbbbff}
 .edition :global(.kf-foot){margin-top:42px}
 .edition :global(.kf-foot-in){padding-block:26px}
@@ -28,7 +29,7 @@
   .edition :global(.kf-foot-top){gap:12px}
 }
 
-.edition :global(.mh4-trend)::after{background:linear-gradient(90deg,transparent,#fff)}
+.edition :global(.mh4-trend)::after{background:linear-gradient(90deg,transparent,#101012)}
 .edition ~ :global(.kf-cookie){padding:0;background:#101018;border-top:1px solid #343443;max-height:70vh;overflow-y:auto}
 .edition ~ :global(.kf-cookie) :global(.kf-cookie-in){
   padding:12px clamp(16px,3vw,32px);border-radius:0;gap:10px 20px;box-shadow:none
