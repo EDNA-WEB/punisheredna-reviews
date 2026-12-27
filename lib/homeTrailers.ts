@@ -4,7 +4,7 @@ import { youtubeVideoId } from './markdown';
 import { sharpImage } from './imageQuality';
 import type { EdVideo } from '@/components/ed/EdHome';
 
-export async function homeTrailers(): Promise<EdVideo[]> {
+export async function homeTrailers(limit:4|12=4): Promise<EdVideo[]> {
   const rows = await prisma.movieVideo.findMany({
     where: { category: 'trailer', featuredOnHome: true, episodeId: null,
       movie: { approved: true }, OR: [
@@ -27,7 +27,7 @@ export async function homeTrailers(): Promise<EdVideo[]> {
       title: row.title?.includes(row.movie.title) ? row.title : row.movie.title,
       image: row.previewImage ? sharpImage(row.previewImage, 400) : 'https://img.youtube.com/vi/' + youtubeId + '/hqdefault.jpg'
     });
-    if (result.length === 4) break;
+    if (result.length === limit) break;
   }
   return result;
 }

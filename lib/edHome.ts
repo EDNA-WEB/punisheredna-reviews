@@ -50,7 +50,7 @@ export async function loadEdHome(): Promise<EdHomeData> {
         }
       }).then((rows) => byIds(rows, ids)))
       .catch(() => []),
-    homeTrailers().catch(error => { console.error('[home trailers]', error); return []; }),
+    homeTrailers(12).catch(error => { console.error('[home trailers]', error); return []; }),
     getUpcomingPremieres(24, true).catch(() => []),
     getTop10(null).catch(() => ({ items: [], updatedAt: null })),
     getWeekendBoxOffice().catch(() => null),
