@@ -10,7 +10,7 @@ export const maxDuration = 60;
 let nextCheck = 0;
 
 export default async function HomePage() {
-  if (Date.now() >= nextCheck) {
+  if (process.env.VERCEL_ENV === 'production' && Date.now() >= nextCheck) {
     nextCheck = Date.now() + 120000;
     after(async () => {
       try { await syncTrailers(); }

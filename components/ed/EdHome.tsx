@@ -2,7 +2,7 @@ import Link from 'next/link';
 import Briefing from './Briefing';
 import Marquee from './Marquee';
 import { EdImg } from './ui';
-import TrailerButton from '../article/TrailerButton';
+import LiveTrailers from './LiveTrailers';
 import ReturnMeter from '@/components/kf/ReturnMeter';
 import { RETURN_NOTE, type ReturnStatus } from '@/lib/kfReturn';
 import s from './Magazine.module.css';
@@ -30,22 +30,7 @@ export default function EdHome({ d }: { d: EdHomeData }) {
         {d.lead ? <Marquee items={[d.lead, ...d.stories]} latest={d.feed.slice(0, 4)} /> : <h1>KrálFilmu.cz</h1>}
         {d.feed.length > 8 && <Briefing stories={d.feed} />}
       </div>
-      {!!d.videos.length && <section className={s.trailers}>
-        <div className={s.wrap}>
-          <h2 className={s.heading}>Trailery</h2>
-          <div className={s.clips}>
-            {d.videos.map(v => (
-              <div key={v.youtubeId + v.title}>
-                <TrailerButton youtubeId={v.youtubeId} title={v.title} className={s.play}>
-                  <EdImg src={v.image} className={s.preview} />
-                  <span aria-hidden="true">▶</span>
-                </TrailerButton>
-                <a href={v.href}>{v.title}</a>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>}
+      <LiveTrailers initial={d.videos} />
       <div className={s.wrap}>
         {!!d.premieres.length && <section>
           <h2 className={s.heading}><Link href="/kino">Brzy v kinech →</Link></h2>
