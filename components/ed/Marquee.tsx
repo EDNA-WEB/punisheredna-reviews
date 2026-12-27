@@ -1,3 +1,4 @@
+import SwipeRail from './SwipeRail';
 import Link from 'next/link';
 import type { EdStory } from './EdHome';
 import s from './Magazine.module.css';
@@ -23,14 +24,14 @@ export default function Marquee({ items, latest }: { items: EdStory[]; latest: E
           <Link className={s.moreNews} href="/novinky">Další novinky →</Link>
         </aside>}
       </div>
-      {!!also.length && <div className={s.tiles}>
+      {!!also.length && <SwipeRail count={also.length}>
         {also.map(item => (
           <Link href={item.href} key={item.href}>
             {item.image && <img src={item.image} alt="" />}
             <h2>{item.title}</h2>
           </Link>
         ))}
-      </div>}
+      </SwipeRail>}
     </section>
   );
 }

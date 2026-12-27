@@ -119,3 +119,20 @@
   .trailerNav button:disabled{opacity:.35}
   .trailerNav span{font:600 13px var(--font-body);font-variant-numeric:tabular-nums;color:#d1befd}
 }
+
+.storyNav{display:none}
+@media(max-width:850px){
+  .tiles,.trailerTrack{display:flex;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .tiles::-webkit-scrollbar{display:none}
+  .tiles{gap:12px;margin-bottom:8px}
+  .tiles>a{flex:0 0 84%;min-width:0;min-height:188px;aspect-ratio:1.55;scroll-snap-align:start;scroll-snap-stop:always}
+  .tiles>a:only-child{flex-basis:100%}
+  .tiles>a:last-child{scroll-snap-align:end}
+  .tiles a,.trailerTrack a,.trailerTrack button,.trailerTrack img,.tiles img{touch-action:auto;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
+  .trailerTrack{gap:12px}
+  .storyNav{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:14px}
+  .storyNav button{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#eceaf4;color:#372363}
+  .storyNav button:disabled{opacity:.35}
+  .storyNav span{font:600 13px var(--font-body);font-variant-numeric:tabular-nums}
+}
+@media(min-width:570px) and (max-width:850px){.tiles>a{flex-basis:72%;aspect-ratio:2}}
