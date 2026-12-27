@@ -51,7 +51,7 @@ export async function loadEdHome(): Promise<EdHomeData> {
       }).then((rows) => byIds(rows, ids)))
       .catch(() => []),
     homeTrailers().catch(error => { console.error('[home trailers]', error); return []; }),
-    getUpcomingPremieres(8, true).catch(() => []),
+    getUpcomingPremieres(12, true).catch(() => []),
     getTop10(null).catch(() => ({ items: [], updatedAt: null })),
     getWeekendBoxOffice().catch(() => null),
     loadMostReadNews(24 * 7, 5).catch(() => [])
@@ -101,7 +101,7 @@ export async function loadEdHome(): Promise<EdHomeData> {
       const ret = returnStatus(m?.boxOffice ? Number(m.boxOffice) : null, m?.budget ? Number(m.budget) : null, e.weeks === 1);
       return { rank: e.rank, title: e.title, href: e.movie ? `/movie/${e.movie.slug}` : '/box-office', poster: img(e.poster, 200), weekend: e.grossLabel || '–', total: e.totalLabel || '–', weeks: e.weeks, ret };
     }) } : null,
-    premieres: premieres.slice(0, 6).map((p) => ({ href: `/movie/${p.slug}`, title: p.title, image: img(p.poster, 400), date: p.date, meta: p.genre || null, badge: new Date(p.date).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric', timeZone: TZ }) })),
+    premieres: premieres.slice(0, 12).map((p) => ({ href: `/movie/${p.slug}`, title: p.title, image: img(p.poster, 400), date: p.date, meta: p.genre || null, badge: new Date(p.date).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric', timeZone: TZ }) })),
     top10: top10.items.slice(0, 10).map((m) => ({ href: `/movie/${m.slug}`, title: m.title, image: img(m.poster, 100), meta: [m.year, m.contentType].filter(Boolean).join(' · '), badge: m.percent !== null && m.percent !== undefined ? `${m.percent} %` : null }))
   };
 }

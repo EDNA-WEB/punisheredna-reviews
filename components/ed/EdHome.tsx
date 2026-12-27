@@ -33,11 +33,14 @@ export default function EdHome({ d }: { d: EdHomeData }) {
       <LiveTrailers initial={d.videos} />
       <div className={s.wrap}>
         {!!d.premieres.length && <section>
-          <h2 className={s.heading}><Link href="/kino">Brzy v kinech →</Link></h2>
+          <div className="cinema-links">
+            <h2 className={s.heading}><Link href="/kino">Brzy v kinech</Link></h2>
+            <Link href="/kino/rocny-prehlad?year=2027">Premiéry 2027 ›</Link>
+          </div>
           <div className={s.posters}>
             {d.premieres.map(p => (
               <Link key={p.href} href={p.href}>
-                <EdImg src={p.image} className={s.poster} />
+                {p.image ? <EdImg src={p.image} className={s.poster} /> : <span className="cinema-missing">{p.title}</span>}
                 <b>{p.title}</b><small>{[p.badge, p.meta].filter(Boolean).join(' · ')}</small>
               </Link>
             ))}

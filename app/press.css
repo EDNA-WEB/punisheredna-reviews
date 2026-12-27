@@ -37,3 +37,18 @@
   .kf-press .kf-pc b{font-size:15px}
   .kf-press .kf-pills :is(a,button){padding:9px 11px}
 }
+
+.cinema-links,.cinema-nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.cinema-links{justify-content:space-between}
+.cinema-links>a{font-size:14px;font-weight:600;color:#6045cc}
+.cinema-nav{margin:0 0 24px}
+.cinema-nav a{background:#ffffff17;color:#fff;border-radius:20px;padding:8px 15px;font-size:14px}
+.cinema-nav a[aria-current],.cinema-nav a:hover{background:#fff;color:#131317}
+.cinema-missing{display:flex;align-items:center;justify-content:center;text-align:center;aspect-ratio:2/3;width:100%;background:linear-gradient(145deg,#443666,#171524);color:white;font:500 clamp(15px,1.4vw,20px)/1.22 var(--font-press);padding:16px;overflow-wrap:anywhere;border-radius:6px}
+.cinema-soon{margin-top:42px;padding-block:20px 36px}
+.cinema-soon h2{font-size:26px}
+.cinema-soon ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:12px 24px;margin:18px 0 30px}
+.cinema-soon li{font-size:15px;border-bottom:1px solid #ffffff25;padding:6px 0}
+.cinema-soon a:hover{text-decoration:underline}
+.cinema-soon summary{cursor:pointer}
+.cinema-soon p{margin-top:24px;color:#c4c0d0;font-size:13px}

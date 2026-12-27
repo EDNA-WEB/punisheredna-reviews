@@ -1,3 +1,5 @@
+import plan from '@/lib/cinema2027.json';
+import { prisma } from '@/lib/prisma';
 import Link from 'next/link';
 import { getCachedKinoPremieres, getCachedVodPremieres } from '@/lib/cachedMovieData';
 import { sharpImage } from '@/lib/imageQuality';
@@ -25,15 +27,26 @@ export default async function Premieres({ kind, mode, sp }: { kind: 'kino' | 'vo
   const year = Number(sp.year) || now.getFullYear();
   const start = mode === 'month' ? new Date(year, month - 1, 1) : new Date(year, 0, 1);
   const end = mode === 'month' ? new Date(year, month, 1) : new Date(year + 1, 0, 1);
+  const annual = kind==='kino' && mode==='year' && year===2027;
+  const waiting = annual ? plan.filter(e=>!e.date && !e.slot) : [];
+  const announced = annual ? await prisma.movie.findMany({
+    where:{approved:true,contentType:'Film',OR:[
+      {id:{in:waiting.map(e=>'ufd27-'+e.key)}},
+      {year:{in:['2025','2026','2027','2028']},OR:[
+        {title:{in:waiting.flatMap(e=>[e.title,e.original]),mode:'insensitive'}},
+        {originalTitle:{in:waiting.flatMap(e=>[e.title,e.original]),mode:'insensitive'}}
+      ]}
+    ]},select:{id:true,slug:true,title:true,originalTitle:true}
+  }) : [];
   const load = kind === 'kino' ? getCachedKinoPremieres : getCachedVodPremieres;
-  const { movies } = await load(start.toISOString(), end.toISOString()).catch(() => ({ movies: [] as any[], people: [] }));
+  const { movies } = await load(start.toISOString(), end.toISOString());
   const list = (movies as any[]).filter((m) => m.releaseDate).map((m) => ({ ...m, releaseDate: new Date(m.releaseDate) }));
 
   const base = kind === 'kino' ? '/kino' : '/vod';
   const title = kind === 'kino' ? 'V kinech' : 'Streaming';
   const sub =
     kind === 'kino'
-      ? mode === 'month' ? `Kinopremiéry v ČR · ${MONTHS_LONG[month - 1]} ${year}` : `Všechny kinopremiéry roku ${year}`
+      ? mode === 'month' ? `Kinopremiéry v ČR · ${MONTHS_LONG[month - 1]} ${year}` : `Kinopremiéry v ČR · ${year} · ${list.length} titulů`
       : mode === 'month' ? `Novinky na streamovacích službách · ${MONTHS_LONG[month - 1]} ${year}` : `Všechny online premiéry roku ${year}`;
 
   const card = (m: any) => {
@@ -42,7 +55,7 @@ export default async function Premieres({ kind, mode, sp }: { kind: 'kino' | 'vo
     return (
       <Link key={m.id} href={`/movie/${m.slug}`} className="kf-pc kf-prem-card">
         <div className="pi">
-          {m.poster && <img src={img(m.poster, 342)!} alt="" loading="lazy" />}
+          {m.poster ? <img src={img(m.poster, 342)!} alt="" loading="lazy" /> : <span className="cinema-missing">{m.title}</span>}
           <span className="kf-prem-date">{m.releaseDate.toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric' })}</span>
           {b && <span className={`bd ${b.tone === 'v' ? 'v' : ''}`}>{b.text}</span>}
         </div>
@@ -70,6 +83,10 @@ export default async function Premieres({ kind, mode, sp }: { kind: 'kino' | 'vo
             <Link href={mode === 'month' ? `${base}?month=${month}&year=${year + 1}` : `${base}/rocny-prehlad?year=${year + 1}`} aria-label="Další rok">›</Link>
           </div>
         </div>
+        {kind==='kino' && <nav className="cinema-nav" aria-label="Rok premiéry">
+          {[2026,2027,2028].map(y=><Link key={y} href={'/kino/rocny-prehlad?year='+y} aria-current={mode==='year' && year===y?'page':undefined}>{y}</Link>)}
+          {annual && <a href="#bez-data">Bez termínu ({waiting.length})</a>}
+        </nav>}
         {mode === 'month' && (
           <nav className="kf-months" aria-label="Měsíce">
             {MONTHS.map((l, i) => (
@@ -89,6 +106,17 @@ export default async function Premieres({ kind, mode, sp }: { kind: 'kino' | 'vo
             </section>
           ))
         )}
+        {annual && <section id="bez-data" className="cinema-soon">
+          <h2>Ohlášené filmy bez přesného termínu</h2>
+          <ul>{waiting.map(e=>{
+            const movie=announced.find(m=>m.id==='ufd27-'+e.key) || announced.find(m=>[e.title,e.original].some(n=>[m.title,m.originalTitle].some(t=>t?.toLowerCase()===n.toLowerCase())));
+            return <li key={e.key}>{movie ? <Link href={'/movie/'+movie.slug}>{e.title}</Link> : e.title}</li>;
+          })}</ul>
+          <details><summary>Rezervované termíny bez konečného názvu</summary>
+            <ul>{plan.filter(e=>e.slot).map(e=><li key={e.key}>{new Date(e.date).toLocaleDateString('cs-CZ')} · {e.distributor} · {e.original}</li>)}</ul>
+          </details>
+          <p>Zdroj plánu · <a href="https://ufd.cz/plan-premier-ufd-c-482026">Unie filmových distributorů, 48/2026</a>. Termíny se mohou změnit.</p>
+        </section>}
       </div>
     </div>
   );

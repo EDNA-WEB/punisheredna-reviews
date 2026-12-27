@@ -189,7 +189,7 @@ export type HomePremiere = { id: string; slug: string; title: string; poster: st
 
 export async function getUpcomingPremieres(limit = 8, isMember = false): Promise<HomePremiere[]> {
   const rows = await prisma.moviePremiereDate.findMany({
-    where: { releaseDate: { gte: new Date(new Date().setHours(0, 0, 0, 0)) }, type: { not: 'VOD' }, movie: { approved: true, ...movieVisibleFilter(isMember) } },
+    where: { releaseDate: { gte: new Date(new Date().setHours(0, 0, 0, 0)) }, type: 'KINO', country: 'CZ', movie: { approved: true, contentType: 'Film', ...movieVisibleFilter(isMember) } },
     orderBy: { releaseDate: 'asc' },
     take: 60,
     select: { releaseDate: true, movie: { select: { id: true, title: true, slug: true, poster: true, genres: true } } }
@@ -199,7 +199,7 @@ export async function getUpcomingPremieres(limit = 8, isMember = false): Promise
   for (const r of rows) {
     if (seen.has(r.movie.id)) continue;
     seen.add(r.movie.id);
-    out.push({ id: r.movie.id, slug: r.movie.slug, title: r.movie.title, poster: img(r.movie.poster, 104), genre: splitList(r.movie.genres)[0] || null, date: r.releaseDate.toISOString() });
+    out.push({ id: r.movie.id, slug: r.movie.slug, title: r.movie.title, poster: img(r.movie.poster, 400), genre: splitList(r.movie.genres)[0] || null, date: r.releaseDate.toISOString() });
     if (out.length >= limit) break;
   }
   return out;
