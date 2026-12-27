@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { publishedNewsFilterForMember } from '@/lib/publishedFilter';
 import { excerpt } from '@/lib/markdown';
 
-const siteUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000';
+import { siteUrl } from '@/lib/publicSite';
 
 function escapeXml(s: string) {
   return (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

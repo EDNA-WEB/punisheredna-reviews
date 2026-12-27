@@ -1,6 +1,6 @@
 import { MetadataRoute } from 'next';
 
-const siteUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000';
+import { siteUrl } from '@/lib/publicSite';
 
 // Zámerne BEZ zoznamu "zakázaných" ciest (napr. /admin, /api) — robots.txt je
 // verejný a útočníci ho čítajú ako mapu citlivých miest. Neverejné časti sú
@@ -9,6 +9,6 @@ const siteUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000';
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: { userAgent: '*', allow: '/' },
-    sitemap: `${siteUrl}/sitemap.xml`
+    sitemap: [`${siteUrl}/sitemap.xml`, `${siteUrl}/news-sitemap.xml`]
   };
 }

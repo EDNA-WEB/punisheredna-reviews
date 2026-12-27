@@ -41,7 +41,7 @@ export function parseStory(raw:string,resolve:(name:string)=>string=name=>{throw
    if(b.images!==undefined&&(!Array.isArray(b.images)||b.images.length>40))throw Error('Neplatná galerie.');
    const images=(b.images||[]).map((p:any)=>{
      const url=media(typeof p==='string'?p:p.url);
-     return {...picture(url),alt:str(p.alt),caption:str(p.caption),source:str(p.source),rights:str(p.rights),
+     return {...picture(url),alt:str(p.alt),caption:str(p.caption),source:url.startsWith('https://image.tmdb.org/')?'TMDB':str(p.source),rights:url.startsWith('https://image.tmdb.org/')&&url!==p.url?'':str(p.rights),
        ratio:ratios.includes(p.ratio)?p.ratio:['film','podium'].includes(b.kind)?'2/3':b.kind==='photo'?'auto':'16/9',
        x:Number.isFinite(p.x)?Math.min(100,Math.max(0,p.x)):50,y:Number.isFinite(p.y)?Math.min(100,Math.max(0,p.y)):50};
    });

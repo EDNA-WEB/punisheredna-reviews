@@ -86,7 +86,8 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
   return {
     title: movie.title,
     description,
-    openGraph: {
+    alternates:{canonical:'/movie/'+encodeURIComponent(params.slug)},
+    openGraph: {url:'/movie/'+encodeURIComponent(params.slug),
       title: movie.title,
       description,
       images: movie.poster ? [{ url: movie.poster }] : undefined,

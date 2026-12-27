@@ -5,6 +5,7 @@ import EdHome from '@/components/ed/EdHome';
 import { loadEdHome } from '@/lib/edHome';
 
 // Titulná strana redakčného webu KrálFilmu.cz (dizajn: components/ed).
+export const metadata={alternates:{canonical:'/',types:{'application/rss+xml':'/feed.xml'}}};
 export const dynamic = 'force-dynamic';
 
 export const maxDuration = 60;

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import TmdbPicker from './TmdbPicker';
 import ImportPanel from './ImportPanel';
 import {excerpt} from '@/lib/markdown';
 import EditorialStudio from './EditorialStudio';
@@ -199,6 +200,7 @@ export default function NewsForm({ initial, authorName,editorId,draftOnly=false 
           {tab === 'foto' && (
             <div className="kf-ed-fld">
               <label>Titulní fotka</label>
+              <TmdbPicker initial={movieLabel.replace(/ \(\d{4}\)$/,'')} pick={url=>setCover(url)}/>
               <label htmlFor="news-cover-upload" className={`kf-ed-cover ${cover ? 'has' : ''}`} style={cover ? { backgroundImage: `url('${cover}')` } : undefined}>
                 {cover ? <span>Změnit fotku</span> : (<><IconImage className="w-8 h-8" /><b>Nahrát titulní fotku</b><small>Ideálně na šířku, alespoň 1200 px</small></>)}
               </label>

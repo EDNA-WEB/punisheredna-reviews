@@ -36,7 +36,8 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
   return {
     title: person.name,
     description,
-    openGraph: { title: person.name, description, images: person.photo ? [{ url: person.photo }] : undefined, type: 'profile' }
+    alternates:{canonical:'/osobnost/'+encodeURIComponent(params.slug)},
+    openGraph: {url:'/osobnost/'+encodeURIComponent(params.slug), title: person.name, description, images: person.photo ? [{ url: person.photo }] : undefined, type: 'profile' }
   };
 }
 

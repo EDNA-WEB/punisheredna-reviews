@@ -2,7 +2,7 @@
 // Vďaka nim vie Google zobraziť vo výsledkoch vyhľadávania bohatší náhľad
 // (hviezdičky hodnotenia, dátum článku, meno autora a pod.), nielen holý odkaz.
 
-const siteUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000';
+import { siteUrl } from '@/lib/publicSite';
 
 export function movieJsonLd(movie: {
   title: string;
@@ -57,6 +57,8 @@ export function articleJsonLd(article: {
     '@context': 'https://schema.org',
     '@type': 'NewsArticle',
     headline: article.title,
+    mainEntityOfPage: article.url,
+    inLanguage: 'cs-CZ',
     description: article.description,
     image: article.image || undefined,
     url: article.url,

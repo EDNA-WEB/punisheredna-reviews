@@ -1,3 +1,4 @@
+import {siteUrl} from '@/lib/publicSite';
 import { publishedNewsFilterForMember } from '@/lib/publishedFilter';
 import { prisma } from '@/lib/prisma';
 import { articleJsonLd } from '@/lib/jsonLd';
@@ -22,12 +23,14 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
     where: { slug: params.slug, ...publishedNewsFilterForMember(true) },
     select: { title: true, summary: true, coverImage: true }
   });
-  if (!news) return {};
+  if (!news) return {robots:{index:false}};
   const image=news.coverImage?.replace(/^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)/,'$1c_fill,g_auto,w_1200,h_630,f_jpg,q_auto/');
   return {
     title: news.title,
     description: news.summary,
-    openGraph: { title: news.title, description: news.summary, images: image ? [{ url: image }] : undefined, type: 'article' }
+    twitter:{card:'summary_large_image',title:news.title,description:news.summary,images:image?[image]:[]},
+    alternates:{canonical:'/news/'+encodeURIComponent(params.slug)},
+    openGraph: {url:'/news/'+encodeURIComponent(params.slug), title: news.title, description: news.summary, images: image ? [{ url: image }] : undefined, type: 'article' }
   };
 }
 
@@ -128,7 +131,7 @@ export default async function NewsDetailPage(props: { params: Promise<{ slug: st
             title: news.title,
             description: news.summary,
             image: news.coverImage,
-            url: `${process.env.NEXTAUTH_URL || 'http://localhost:3000'}/news/${news.slug}`,
+            url: `${siteUrl}/news/${news.slug}`,
             authorName: news.author.name,
             publishedAt: news.publishAt || news.createdAt,
             tags: news.tags

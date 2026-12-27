@@ -55,11 +55,11 @@ export default function EdMasthead({ date, account, search, adminHref, trending 
       {(topics.length > 0 || bo) && (
         <div className="mh4-trend">
           <div className="mh4-trend-in">
-            <b>V kurzu</b>
+            <b>V kurzu · USA</b>
             {topics.map(t => <Link key={t.href + t.label} href={t.href} onClick={close}>{t.label}</Link>)}
             {bo && (
               <Link href={bo.href} className="mh4-bo" onClick={close}>
-                Box Office víkendu: <strong>{bo.title}</strong>{bo.gross ? ` ${bo.gross}` : ''}
+                Víkendové tržby {bo.gross && <strong>· #1 {bo.gross}</strong>}
               </Link>
             )}
           </div>

@@ -1,6 +1,5 @@
 User-agent: *
 Allow: /
-Disallow: /admin/
-Disallow: /api/
 
-Sitemap: https://punisheredna-reviews-6zdg.vercel.app/sitemap.xml
+Sitemap: https://www.kralfilmu.cz/sitemap.xml
+Sitemap: https://www.kralfilmu.cz/news-sitemap.xml

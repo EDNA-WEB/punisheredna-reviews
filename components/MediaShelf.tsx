@@ -1,4 +1,5 @@
 'use client';
+import TmdbPicker from './TmdbPicker';
 import { useState } from 'react';
 import { uploadEditorialImage } from '@/lib/editorUpload';
 import { picture, ratios, type Picture } from '@/lib/editorBlocks';
@@ -22,10 +23,11 @@ export default function MediaShelf({images,multiple,onChange,busy,onBusy}:{image
       if(!data.urls.length)setMessage('Knihovna je zatím prázdná.');
     }catch(e){setMessage(e instanceof Error?e.message:'Chyba knihovny');}
   }
-  function select(url:string){
+  function select(url:string,title=''){
     if(images.some(p=>p.url===url))return;
     if(multiple && images.length>=40){setMessage('Galerie může obsahovat 40 obrázků.');return;}
-    onChange(multiple?[...images,picture(url)]:[picture(url)]);
+    const image={...picture(url),alt:title,source:title?'TMDB':''};
+    onChange(multiple?[...images,image]:[image]);
     if(!multiple)setOpen(false);
   }
   async function upload(files:File[]){
@@ -45,6 +47,7 @@ export default function MediaShelf({images,multiple,onChange,busy,onBusy}:{image
     }finally{setProgress('');setFailed(bad);setMessage(errors.join('\n'));onBusy(false);}
   }
   return <div className={s.media}>
+    <TmdbPicker pick={select}/>
     <div className={s.row}>
       <label className={s.upload}>{multiple?'Nahrát fotografie':'Nahrát fotografii'}
         <input hidden type="file" accept="image/*" multiple={multiple} disabled={busy} onChange={e=>{const files=Array.from(e.target.files||[]);e.target.value='';void upload(files);}}/>

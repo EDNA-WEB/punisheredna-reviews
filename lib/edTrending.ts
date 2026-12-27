@@ -1,48 +1,29 @@
-import { newsIdsByDate, byIds } from '@/lib/newsOrder';
-import { prisma } from '@/lib/prisma';
-import { newsVisible, loadCriticReviews } from '@/lib/newsPortal';
-import { getWeekendBoxOffice } from '@/lib/weekendBoxOffice';
+import { getWeekendBoxOffice,type WeekendBoxOffice } from '@/lib/weekendBoxOffice';
 
 export type EdTrending = {
   topics: { label: string; href: string }[];
   boxOffice: { title: string; href: string; gross: string | null } | null;
 };
 
-// Lišta „V kurzu“ v hlavičke: témy z najnovších recenzií a zpráv + víťaz víkendového Box Office.
-export async function loadEdTrending(): Promise<EdTrending> {
-  const [reviews, news, weekend] = await Promise.all([
-    loadCriticReviews(4).catch(() => []),
-    newsIdsByDate(newsVisible(), 0, 8)
-      .then(async (ids) => byIds(await prisma.newsPost.findMany({ where: { id: { in: ids } }, select: { id: true, slug: true, tags: true, movie: { select: { slug: true, title: true } } } }), ids))
-      .catch(() => []),
-    getWeekendBoxOffice().catch(() => null)
-  ]);
-
-  const topics: EdTrending['topics'] = [];
-  const seen = new Set<string>();
-  const add = (label: string | null | undefined, href: string) => {
-    const l = (label || '').trim();
-    const key = l.toLocaleLowerCase('cs');
-    if (!l || l.length > 32 || seen.has(key) || topics.length >= 6) return;
-    seen.add(key);
-    topics.push({ label: l, href });
-  };
-
-  // Striedame recenzie a zprávy, aby boli zastúpené oboje.
-  for (let i = 0; i < 8; i++) {
-    const r = reviews[i];
-    if (r) add(r.movie.title, `/movie/${r.movie.slug}`);
-    const n = news[i];
-    if (n) {
-      if (n.movie) add(n.movie.title, `/movie/${n.movie.slug}`);
-      else add(n.tags?.[0], `/news/${n.slug}`);
-    }
-  }
-
-  const top = weekend?.entries?.[0];
-  const boxOffice = top
-    ? { title: top.title, href: top.movie ? `/movie/${top.movie.slug}` : '/box-office', gross: top.grossLabel }
-    : null;
-
-  return { topics, boxOffice };
+export function rankedTopics(weekend:WeekendBoxOffice,now=Date.now()):EdTrending{
+ const empty={topics:[],boxOffice:null};
+ if(!weekend)return empty;
+ const age=now-Date.parse(weekend.weekendEnd);
+ const updated=Date.parse(weekend.updatedAt||weekend.weekendEnd);
+ if(!Number.isFinite(age)||!Number.isFinite(updated)||age>10*86400000||age< -3*86400000||now-updated>10*86400000)return empty;
+ const seen=new Set<string>();
+ const topics:EdTrending['topics']=[];
+ const ranking=weekend.entries.filter(e=>e.rank>=1&&e.rank<=10&&(e.grossValue||0)>0).sort((a,b)=>a.rank-b.rank);
+ for(const entry of ranking){
+   const key=entry.movie?.slug||entry.title.trim().toLowerCase();
+   if(!key||seen.has(key))continue;
+   seen.add(key);
+   topics.push({label:entry.title,href:entry.movie?'/movie/'+entry.movie.slug:'/box-office/usa'});
+   if(topics.length===6)break;
+ }
+ const first=ranking[0];
+ return {topics,boxOffice:first?{title:first.title,gross:first.grossLabel,href:'/box-office/usa'}:null};
+}
+export async function loadEdTrending():Promise<EdTrending>{
+ return rankedTopics(await getWeekendBoxOffice());
 }

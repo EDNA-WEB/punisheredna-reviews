@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
+import TmdbPicker from './TmdbPicker';
 import {parseStory,type Story} from '@/lib/storyImport';
 import {uploadEditorialImage} from '@/lib/editorUpload';
 import {excerpt} from '@/lib/markdown';
@@ -14,6 +15,8 @@ export default function ImportPanel({current,apply,busy,onBusy,storageKey,slug,a
  const [history,setHistory]=useState<{at:string;data:Snapshot}[]>([]);
  const cache=useRef(new Map<File,string>());
  const [files,choose]=useState<File[]>([]);
+ const [pending,review]=useState<string[]>([]);
+ const [chosen,select]=useState<Record<string,string>>({});
  const raw=JSON.stringify(current);
  const last=useRef(raw);
  useEffect(()=>{
@@ -40,14 +43,21 @@ export default function ImportPanel({current,apply,busy,onBusy,storageKey,slug,a
      const wanted=new Map<string,File>();
      parseStory(input,name=>{
        const file=files.find(f=>f.name===name);
+       if(chosen[name])return chosen[name];
        if(!file)throw Error('Chybí soubor '+name);
        wanted.set(name,file);return name;
      });
+     if(wanted.size&&!pending.length){
+       review([...wanted.keys()]);
+       setMessage('Vyberte záběry TMDB. Pouze zbývající soubory se nahrají na Cloudinary.');
+       return;
+     }
      for(const [name,file] of wanted){
        setMessage('Nahrávám '+name);
        if(!cache.current.has(file))cache.current.set(file,await uploadEditorialImage(file));
      }
-     apply({...parseStory(input,name=>cache.current.get(wanted.get(name)!)!),publishAt:''});
+     apply({...parseStory(input,name=>chosen[name]||cache.current.get(wanted.get(name)!)!),publishAt:''});
+     review([]);select({});choose([]);cache.current.clear();
      setMessage('Načteno do formuláře. Zkontrolujte článek a uložte koncept.');
    }catch(e){setMessage(e instanceof Error?e.message:'Import selhal.')}
    finally{onBusy(false)}
@@ -55,8 +65,12 @@ export default function ImportPanel({current,apply,busy,onBusy,storageKey,slug,a
  return <div className={s.root}>
  {allowImport&&<details><summary>Import článku · JSON / Markdown</summary>
  <p>Vyberte článek společně s fotografiemi. Odkazujte na ně jménem souboru, například poster.jpg.</p>
- <input type="file" multiple accept=".md,.markdown,.json,image/*" disabled={busy} onChange={e=>{cache.current.clear();choose(Array.from(e.target.files||[]));setMessage('')}} style={{maxWidth:'100%'}}/>
- <button type="button" disabled={busy||!files.length} onClick={run}>Načíst do editoru</button>
+ <input type="file" multiple accept=".md,.markdown,.json,image/*" disabled={busy} onChange={e=>{review([]);select({});cache.current.clear();choose(Array.from(e.target.files||[]));setMessage('')}} style={{maxWidth:'100%'}}/>
+ {pending.map(name=><fieldset key={name} disabled={busy} className={s.asset}>
+ <strong>{name}</strong>
+ {chosen[name]?<><img style={{width:140}} alt="TMDB" src={chosen[name]}/><button type="button" onClick={()=>select({...chosen,[name]:''})}>Změnit</button></>:<TmdbPicker auto initial={name.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' ')} pick={url=>select({...chosen,[name]:url})}/>}
+ </fieldset>)}
+ <button type="button" disabled={busy||!files.length} onClick={run}>{pending.length?'Importovat · Cloudinary '+pending.filter(n=>!chosen[n]&&!cache.current.has(files.find(f=>f.name===n)!)).length+' souborů':'Načíst do editoru'}</button>
  <div role="status">{message}</div></details>}
  <div className={s.row}>
  <small>{status||'Automatická záloha v této kartě'}</small>

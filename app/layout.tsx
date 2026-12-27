@@ -56,7 +56,7 @@ const body = Inter({
 // Vynúti dynamické (server-side, nie statické) vykresľovanie pri každej HTTP požiadavke.
 export const dynamic = 'force-dynamic';
 
-const siteUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000';
+import { siteUrl } from '@/lib/publicSite';
 
 export async function generateViewport(): Promise<Viewport> {
   const isTv = await detectTvMode();
@@ -73,6 +73,7 @@ export async function generateViewport(): Promise<Viewport> {
 }
 
 export const metadata: Metadata = {
+  robots: { 'max-image-preview': 'large' },
   metadataBase: new URL(siteUrl),
   title: { default: 'KrálFilmu.cz — novinky ze světa filmu a seriálů', template: '%s | KrálFilmu.cz' },
   description: 'KrálFilmu.cz — novinky ze světa filmu a seriálů, box office, žebříčky a premiéry v kinech i na VOD, herci, tvůrci a diskuze.',
