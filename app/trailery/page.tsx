@@ -44,7 +44,7 @@ export default async function Archive({ searchParams }: {
         <Link href="/"><Chevron back /> Na úvod</Link>
       </div>
       <form className={styles.filters} action="/trailery" method="get">
-        <input name="q" type="search" maxLength={100} defaultValue={q} placeholder="Hledat film nebo seriál…" aria-label="Název filmu nebo seriálu" />
+        <input name="q" type="search" maxLength={100} defaultValue={q} placeholder="Hledat…" aria-label="Název filmu nebo seriálu" />
         <button type="submit" aria-label="Hledat">
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 5 5"/></svg>
         </button>
