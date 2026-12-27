@@ -1,3 +1,4 @@
+import { ownerId, rememberOwnerNetwork } from '@/lib/trackView';
 import type { Metadata, Viewport } from 'next';
 import { Oswald, Poppins, Inter, Newsreader, Libre_Franklin } from 'next/font/google';
 import { cookies, headers } from 'next/headers';
@@ -110,6 +111,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // režimu pre Golden Ticket členov. Neplatiaci v tmavom režime vidia
   // pôvodnú, jednoduchú čiernu tému.
   const session = await getServerSession(authOptions);
+  if ((session?.user as any)?.id === ownerId) await rememberOwnerNetwork().catch(()=>{});
   // Web je verejný: neprihlásený vidí celý web s navigáciou. Len prihlásenie,
   // registrácia, obnova hesla a zdieľaný článok majú samostatnú obálku (GuestShell).
   const currentPath = (await headers()).get('x-pathname') || '';

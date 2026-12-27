@@ -1,3 +1,4 @@
+import { ownerId } from '@/lib/trackView';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
@@ -9,7 +10,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function AnalyticsPage() {
   const session = await getServerSession(authOptions);
-  if (!session || (session.user as any).role !== 'ADMIN') redirect('/login');
+  if (!session || (session.user as any).role !== 'ADMIN' || (session.user as any).id !== ownerId) redirect('/login');
 
   const since24h = new Date();
   since24h.setHours(since24h.getHours() - 24);

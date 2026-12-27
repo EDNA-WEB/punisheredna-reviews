@@ -84,3 +84,7 @@
   .related>div{gap:18px 12px}
   .recommendation b{font-size:14px}
 }
+
+.page .plain{position:relative}
+.ownerReads{position:absolute;top:10px;right:10px;display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:20px;background:#111119d9;color:white;font:500 12px/1.2 var(--font-body),sans-serif;font-variant-numeric:tabular-nums;z-index:1}
+.plain:has(.ownerReads){padding-top:42px}

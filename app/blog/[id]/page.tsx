@@ -3,7 +3,6 @@ import type { Metadata } from 'next';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { trackArticleView } from '@/lib/trackView';
 import { notFound } from 'next/navigation';
 import { mdToHtml, excerpt, readingTime } from '@/lib/markdown';
 import { articleJsonLd } from '@/lib/jsonLd';
@@ -56,7 +55,6 @@ export default async function BlogPostPage(props: { params: Promise<{ id: string
     return notFound();
   }
 
-  await trackArticleView('blog', post.id);
 
   const dict = await getDictionary(await getUserLanguage());
   const t = (k: string, f: string) => dict[k] || f;
@@ -115,6 +113,7 @@ export default async function BlogPostPage(props: { params: Promise<{ id: string
         />
       )}
       <ArticleView
+        readTarget={{type:'blog',id:post.id}}
         readOnly={false}
         kicker={kicker}
         breadcrumb={[

@@ -1,3 +1,4 @@
+import ReadBeacon from './ReadBeacon';
 import ReadingTools from './ReadingTools';
 import styles from './Reading.module.css';
 import Link from 'next/link';
@@ -79,6 +80,7 @@ export type ArticleViewProps = {
   sharePath: string | null;
   notice?: ReactNode;
   adminBar?: ReactNode;
+  readTarget?: {type:'blog'|'news';id:string};
   footer?: ReactNode;
 };
 
@@ -252,6 +254,7 @@ export default async function ArticleView(p: ArticleViewProps) {
           {p.notice}
           {p.adminBar}
           <div className={p.cover ? styles.cover : styles.plain}>
+            {p.readTarget && <ReadBeacon key={p.readTarget.id} {...p.readTarget} />}
             {p.cover && <img fetchPriority="high" src={p.cover} alt="" />}
             <h1 className="kf-art4-h"><span className="sr-only">{p.kicker} · </span>{p.title}</h1>
           </div>

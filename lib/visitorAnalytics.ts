@@ -48,7 +48,7 @@ function ipv4ToInt(ip: string) {
 }
 
 // ANALYTICS_EXCLUDE_IPS="185.12.34.56, 185.12.34.0/24, 2a02:1234:abcd::/48"
-function isExcludedIp(ip: string) {
+export function isExcludedIp(ip: string) {
   const list = (process.env.ANALYTICS_EXCLUDE_IPS || '').split(',').map((x) => x.trim()).filter(Boolean);
   for (const rule of list) {
     const [base, bitsRaw] = rule.split('/');

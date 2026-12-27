@@ -1,6 +1,5 @@
 import { publishedNewsFilterForMember } from '@/lib/publishedFilter';
 import { prisma } from '@/lib/prisma';
-import { trackArticleView } from '@/lib/trackView';
 import { articleJsonLd } from '@/lib/jsonLd';
 import type { Metadata } from 'next';
 import { mdToHtml, readingTime } from '@/lib/markdown';
@@ -74,7 +73,6 @@ export default async function NewsDetailPage(props: { params: Promise<{ slug: st
   const canSeeDraft = isAdmin || !!(session?.user as any)?.isEditor || (!!viewerId && news.author?.id === viewerId);
   if (news.isDraft && !canSeeDraft) return notFound();
 
-  await trackArticleView('news', news.id);
 
   const dict = await getDictionary(await getUserLanguage());
   const t = (k: string, f: string) => dict[k] || f;
@@ -137,6 +135,7 @@ export default async function NewsDetailPage(props: { params: Promise<{ slug: st
         }}
       />
       <ArticleView
+        readTarget={{type:'news',id:news.id}}
         readOnly={false}
         kicker={kicker}
         breadcrumb={[

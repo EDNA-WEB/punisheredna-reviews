@@ -4,7 +4,6 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { excerpt, mdToHtml, readingTime } from '@/lib/markdown';
-import { trackArticleView } from '@/lib/trackView';
 import { getShareConfig, neutralizeLinks, proxiedImage, rewriteImages, stillVideos, strictProxiedImage, verifyShareKey } from '@/lib/articleShare';
 import { normalizeTag, trackShareVisit } from '@/lib/visitorAnalytics';
 import { getDictionary, getUserLanguage } from '@/lib/i18n';
@@ -62,11 +61,6 @@ export default async function SharedBlogPage(props: Props) {
   if (!post || post.isDraft || !post.published) redirect('/login');
 
   await trackShareVisit('blog', post.id, tag); // anonymná analytika (lib/visitorAnalytics.ts)
-  try {
-    await trackArticleView('blog', post.id);
-  } catch {
-    /* počítadlo nie je dôležité */
-  }
 
   const dict = await getDictionary(await getUserLanguage());
   const t = (k: string, f: string) => dict[k] || f;
@@ -82,6 +76,7 @@ export default async function SharedBlogPage(props: Props) {
 
   return (
     <ArticleView
+        readTarget={{type:'blog',id:post.id}}
       readOnly
       kicker={kicker}
       breadcrumb={[{ label: t('clanok.domu', 'Domů'), href: null }, { label: t('clanok.blog', 'Blog'), href: null }]}

@@ -4,7 +4,6 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { mdToHtml, readingTime } from '@/lib/markdown';
-import { trackArticleView } from '@/lib/trackView';
 import { getShareConfig, neutralizeLinks, proxiedImage, rewriteImages, stillVideos, strictProxiedImage, verifyShareKey } from '@/lib/articleShare';
 import { normalizeTag, trackShareVisit } from '@/lib/visitorAnalytics';
 import { getDictionary, getUserLanguage } from '@/lib/i18n';
@@ -72,11 +71,6 @@ export default async function SharedNewsPage(props: Props) {
   // Zdieľaná novinka je viditeľná OKAMŽITE po zverejnení (bez 10 h lehoty pre nečlenov).
 
   await trackShareVisit('news', news.id, tag); // anonymná analytika (lib/visitorAnalytics.ts)
-  try {
-    await trackArticleView('news', news.id);
-  } catch {
-    /* počítadlo nie je dôležité */
-  }
 
   const dict = await getDictionary(await getUserLanguage());
   const t = (k: string, f: string) => dict[k] || f;
@@ -106,6 +100,7 @@ export default async function SharedNewsPage(props: Props) {
 
   return (
     <ArticleView
+        readTarget={{type:'news',id:news.id}}
       readOnly
       kicker={kicker}
       breadcrumb={[{ label: t('clanok.domu', 'Domů'), href: null }, { label: t('nav.novinky', 'Novinky'), href: null }, ...(news.tags[0] ? [{ label: news.tags[0], href: null }] : [])]}
