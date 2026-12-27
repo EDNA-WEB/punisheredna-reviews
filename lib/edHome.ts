@@ -2,7 +2,8 @@ import { newsIdsByDate, byIds } from '@/lib/newsOrder';
 import { prisma } from '@/lib/prisma';
 import { newsVisible, loadMostReadNews } from '@/lib/newsPortal';
 import { sharpImage } from '@/lib/imageQuality';
-import { getHeroTrailers, getUpcomingPremieres } from '@/lib/homeData';
+import { homeTrailers } from './homeTrailers';
+import { getUpcomingPremieres } from '@/lib/homeData';
 import { getTop10 } from '@/lib/top10';
 import { getWeekendBoxOffice } from '@/lib/weekendBoxOffice';
 import { displayUserName } from '@/lib/deletedUser';
@@ -49,7 +50,7 @@ export async function loadEdHome(): Promise<EdHomeData> {
         }
       }).then((rows) => byIds(rows, ids)))
       .catch(() => []),
-    getHeroTrailers(true, null).catch(() => []),
+    homeTrailers().catch(error => { console.error('[home trailers]', error); return []; }),
     getUpcomingPremieres(8, true).catch(() => []),
     getTop10(null).catch(() => ({ items: [], updatedAt: null })),
     getWeekendBoxOffice().catch(() => null),
@@ -94,7 +95,7 @@ export async function loadEdHome(): Promise<EdHomeData> {
     lead: stories[0] || null,
     stories: stories.slice(5, 9),
     feed,
-    videos: trailers.slice(0, 3).map((v) => ({ youtubeId: v.youtubeId, href: v.movie?.slug ? `/movie/${v.movie.slug}` : `https://www.youtube.com/watch?v=${v.youtubeId}`, title: v.title, image: v.image })),
+    videos: trailers,
     boxOffice: box.length ? { label: fmtWeekend(), items: box.map((e) => {
       const m = e.movie ? moneyOf.get(e.movie.id) : null;
       const ret = returnStatus(m?.boxOffice ? Number(m.boxOffice) : null, m?.budget ? Number(m.budget) : null, e.weeks === 1);
