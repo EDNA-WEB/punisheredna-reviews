@@ -81,19 +81,26 @@ export const getCachedMovieSeasons = unstable_cache(
 );
 
 export const getCachedMovieVideos = unstable_cache(
-  async (movieId: string) =>
-    prisma.movieVideo.findMany({
+  async (movieId: string) => {
+    const videos = await prisma.movieVideo.findMany({
       where: { movieId, episodeId: null, seasonId: null },
-      orderBy: { order: 'asc' },
+      orderBy: [{ order: 'asc' }, { id: 'asc' }],
       select: {
         id: true,
         url: true,
         category: true,
+        featuredOnHome: true,
+        createdAt: true,
         title: true,
         subtitles: { orderBy: { startTime: 'asc' }, select: { startTime: true, endTime: true, text: true } }
       }
-    }),
-  ['movie-videos'],
+    });
+    // Promote the latest homepage trailer while preserving editorial ordering for other videos.
+    const latest = videos.filter(v => v.category === 'trailer' && v.featuredOnHome)
+      .sort((a,b) => +b.createdAt - +a.createdAt || a.id.localeCompare(b.id))[0];
+    return latest ? [latest, ...videos.filter(v => v.id !== latest.id)] : videos;
+  },
+  ['movie-videos-latest'],
   { revalidate: 60 }
 );
 
