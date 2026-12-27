@@ -7,7 +7,9 @@ export async function inspectArticle(title:string,summary:string,body:string,htm
  if(!cover)notes.push('Chybí titulní fotografie.');
  if(!body.trim())notes.push('Chybí obsah článku.');
  for(const b of splitBlocks(body)){
-   if(['photo','gallery'].includes(b.kind)){
+   if(['photo','gallery','wide','compare','film','podium'].includes(b.kind)){
+     if(b.kind==='compare'&&b.images.length!==2)notes.push('Porovnání vyžaduje dvě fotografie.');
+     if(b.kind==='podium'&&(b.images.length!==3||grid(b.text).length!==3))notes.push('TOP 3 vyžaduje tři řádky a tři fotografie.');
      if(!b.images.length||b.images.some(p=>!p.url))notes.push('Prázdná fotografie nebo galerie.');
      if(b.images.some(p=>!p.source&&!p.rights))notes.push('U fotografie chybí zdroj i autor.');
    }else if(!b.text.trim())notes.push('Prázdný blok.');
@@ -16,6 +18,9 @@ export async function inspectArticle(title:string,summary:string,body:string,htm
    if(b.kind==='chart'&&rows.some(([k,v,...rest])=>rest.length||!k||!v?.trim()||!Number.isFinite(Number(v.replace(/\s/g,'').replace(',','.')))))notes.push('Graf potřebuje na každém řádku název a číslo.');
  }
  const doc=new DOMParser().parseFromString(html,'text/html');
+ const words=doc.body.textContent||'';
+ if(/\b([\p{L}]{3,})\s+\1\b/iu.test(words))notes.push('Možný překlep · opakované slovo.');
+ if(/\s+[,!?]|[!?]{3,}/.test(words))notes.push('Zkontrolujte mezery a interpunkci.');
  const pics=[...doc.images];
  if(pics.some(i=>!i.alt.trim()))notes.push('Doplňte alternativní text fotografie.');
  const urls=pics.map(i=>i.src);

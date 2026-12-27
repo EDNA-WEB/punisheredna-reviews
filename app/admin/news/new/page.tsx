@@ -18,7 +18,7 @@ export default async function NewNewsPage(props: { searchParams: Promise<{ title
           Jako redaktor můžeš v administraci přidávat jen novinky — nic jiného tu není dostupné.
         </p>
       )}
-      <NewsForm initial={title ? { title } : undefined} authorName={session.user?.name || null} />
+      <NewsForm editorId={(session.user as any).id} initial={title ? { title } : undefined} authorName={session.user?.name || null} />
     </div>
   );
 }

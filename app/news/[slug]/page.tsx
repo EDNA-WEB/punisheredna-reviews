@@ -23,10 +23,11 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
     select: { title: true, summary: true, coverImage: true }
   });
   if (!news) return {};
+  const image=news.coverImage?.replace(/^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)/,'$1c_fill,g_auto,w_1200,h_630,f_jpg,q_auto/');
   return {
     title: news.title,
     description: news.summary,
-    openGraph: { title: news.title, description: news.summary, images: news.coverImage ? [{ url: news.coverImage }] : undefined, type: 'article' }
+    openGraph: { title: news.title, description: news.summary, images: image ? [{ url: image }] : undefined, type: 'article' }
   };
 }
 

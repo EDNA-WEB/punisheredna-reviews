@@ -41,6 +41,8 @@ export default function EditorialStudio({value,onChange,busy,onBusy}:{value:stri
  {blocks.map((b,i)=>{
   const change=(patch:Partial<Block>)=>commit(blocks.map(o=>o===b?{...b,...patch}:o));
   const move=(to:number)=>{const a=blocks.slice();a.splice(i,1);a.splice(to,0,b);commit(a)};
+  const mediaOnly=['photo','gallery','wide','compare'].includes(b.kind);
+  const help:Record<string,string>={film:'Název;režie;hvězdy 0–5;/film/slug;pořadí',podium:'Tři řádky od vítěze. Název;režie;hvězdy 0–5;/film/slug',timeline:'Datum;událost na každém řádku',pros:'Plusy a mínusy oddělte řádkem ---',columns:'Sloupce oddělte řádkem ---'};
   const data=grid(b.text);
   const write=(rows:string[][])=>change({text:rows.map(r=>r.join('\t')).join('\n')});
   return <section className={s.card} key={b.keyId}>
@@ -51,8 +53,9 @@ export default function EditorialStudio({value,onChange,busy,onBusy}:{value:stri
     <button type="button" onClick={()=>{remember({block:b,index:i});commit(blocks.filter(o=>o!==b))}}>Odebrat</button>
    </div>
    {!['text','heading','question','photo'].includes(b.kind)&&<input aria-label="Popisek bloku" value={b.heading} placeholder={b.kind==='quote'?'Autor citace':'Nadpis bloku'} onChange={e=>change({heading:e.target.value})}/>}
-   {b.kind==='photo'||b.kind==='gallery'?<MediaShelf images={b.images} multiple={b.kind==='gallery'} onChange={images=>change({images})} busy={busy} onBusy={onBusy}/>:<>
-    <textarea aria-label={labels[b.kind]} rows={b.kind==='text'?7:b.kind==='heading'?1:3} value={b.text} onChange={e=>change({text:e.target.value})}
+   {(mediaOnly||['film','podium'].includes(b.kind))&&<MediaShelf images={b.images} multiple={['gallery','compare','podium'].includes(b.kind)} onChange={images=>change({images})} busy={busy} onBusy={onBusy}/>}
+   {!mediaOnly&&<>{help[b.kind]&&<small>{help[b.kind]}</small>}
+    <textarea lang="cs" spellCheck aria-label={labels[b.kind]} rows={b.kind==='text'?7:b.kind==='heading'?1:3} value={b.text} onChange={e=>change({text:e.target.value})}
       placeholder={b.kind==='chart'?'Každý údaj na nový řádek, např. Česko;125,5':b.kind==='table'?'Vložte data z Excelu, první řádek tvoří záhlaví':b.kind==='text'?'Text článku · podporuje Markdown':labels[b.kind]}/>
     {b.kind==='table'&&<><div className={s.grid}>{data.map((r,y)=><div key={y}>{r.map((v,x)=><input key={x} aria-label={`Řádek ${y+1}, sloupec ${x+1}`} value={v} onChange={e=>{r[x]=e.target.value.replace(/;/g,',');write(data)}}/>)}</div>)}</div>
     <div className={s.row}><button type="button" onClick={()=>write([...data,data[0].map(()=>'')])}>＋ Řádek</button><button type="button" onClick={()=>write(data.map(r=>[...r,'']))}>＋ Sloupec</button></div></>}

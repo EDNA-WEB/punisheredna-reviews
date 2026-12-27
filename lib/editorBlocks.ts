@@ -1,7 +1,7 @@
 export type Picture = {url:string;alt:string;caption:string;source:string;rights:string;ratio:string;x:number;y:number};
-export type Kind = 'text'|'heading'|'quote'|'info'|'photo'|'gallery'|'table'|'chart'|'question'|'rank'|'verdict';
+export type Kind = 'text'|'heading'|'quote'|'info'|'photo'|'gallery'|'table'|'chart'|'question'|'rank'|'verdict'|'film'|'podium'|'wide'|'compare'|'columns'|'metric'|'timeline'|'pros';
 export type Block = {kind:Kind; heading:string; text:string; images:Picture[]};
-export const labels:Record<Kind,string>={text:'Text',heading:'Mezititulek',photo:'Fotografie',gallery:'Galerie',quote:'Citace',info:'Infobox',table:'Tabulka',chart:'Graf',question:'Otázka',rank:'Pořadí',verdict:'Verdikt'};
+export const labels:Record<Kind,string>={text:'Text',heading:'Mezititulek',photo:'Fotografie',gallery:'Galerie',quote:'Citace',info:'Infobox',table:'Tabulka',chart:'Graf',question:'Otázka',rank:'Pořadí',verdict:'Verdikt',film:'Filmová karta',podium:'TOP 3',wide:'Široká fotografie',compare:'Porovnání',columns:'Dva sloupce',metric:'Velké číslo',timeline:'Časová osa',pros:'Plusy a mínusy'};
 export const blank=(kind:Kind,text='',heading=''):Block=>({kind,text,heading,images:[]});
 export const picture=(url:string):Picture=>({url,alt:'',caption:'',source:'',rights:'',ratio:'auto',x:50,y:50});
 export const ratios=['auto','16/9','4/3','1/1','2/3'];
@@ -56,12 +56,27 @@ export function renderBlock(b:Block,escape:(s:string)=>string){
   const h=b.heading?'<strong class="story-label">'+escape(b.heading)+'</strong>':'';
   const text=escape(b.text).replace(/\n/g,'<br>');
   const wrap=(v:string)=>'<div class="story-block story-'+b.kind+'">'+v+'</div>';
-  if(b.kind==='photo'||b.kind==='gallery')return wrap(h+'<div class="story-images">'+b.images.map(p=>{
+  const photo=(p:Picture|undefined)=>{
+    if(!p)return '';
     if(!p.url)return '';
     const crop=p.ratio==='auto'?'':' style="aspect-ratio:'+p.ratio+';object-fit:cover;object-position:'+p.x+'% '+p.y+'%"';
     const caption=[p.caption,p.source&&'Zdroj: '+p.source,p.rights&&'© '+p.rights].filter(Boolean).join(' · ');
     return '<figure><img src="'+escape(p.url)+'" alt="'+escape(p.alt)+'" loading="lazy"'+crop+'>'+(caption?'<figcaption>'+escape(caption)+'</figcaption>':'')+'</figure>';
-  }).join('')+'</div>');
+  };
+  if(['wide','photo','gallery','compare'].includes(b.kind))return wrap(h+'<div class="story-images">'+b.images.map(photo).join('')+'</div>');
+  if(b.kind==='film'||b.kind==='podium'){
+    const cards=grid(b.text).slice(0,b.kind==='film'?1:3).map(([title='',director='',rating='',href='',rank=''],i)=>{
+      const stars=Math.max(0,Math.min(5,Math.round(Number(rating)||0)));
+      const link=/^\/(?!\/)[a-z0-9_/-]+$/i.test(href)?'<a href="'+escape(href)+'">'+escape(title)+'</a>':escape(title);
+      return '<div class="story-filmcard">'+photo(b.images[i])+'<div><small>#'+escape(rank||String(i+1))+'</small><h3>'+link+'</h3><span aria-label="'+stars+' z 5">'+ '★'.repeat(stars)+'☆'.repeat(5-stars)+'</span><p>'+escape(director)+'</p></div></div>';
+    });
+    return wrap(h+'<div class="story-cards">'+cards.join('')+'</div>');
+  }
+  if(b.kind==='columns'||b.kind==='pros'){
+    return wrap(h+'<div class="story-pair">'+b.text.split(/\n---\n/).map((part,i)=>'<div>'+(b.kind==='pros'?'<b>'+(i?'− Mínusy':'+ Plusy')+'</b>':'')+'<p>'+escape(part).replace(/\n/g,'<br>')+'</p></div>').join('')+'</div>');
+  }
+  if(b.kind==='timeline')return wrap(h+grid(b.text).map(([date,...parts])=>'<p><b>'+escape(date)+'</b> '+escape(parts.join(' · '))+'</p>').join(''));
+  if(b.kind==='metric')return wrap('<strong>'+text+'</strong>'+h);
   if(b.kind==='table'){
     const [head,...rows]=grid(b.text);
     return wrap(h+'<div class="story-scroll" tabindex="0"><table><thead><tr>'+head.map(c=>'<th scope="col">'+escape(c)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+escape(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>');
@@ -69,7 +84,7 @@ export function renderBlock(b:Block,escape:(s:string)=>string){
   if(b.kind==='chart'){
     const values=grid(b.text).map(([k,v])=>({k,v,n:Number(v?.replace(/\s/g,'').replace(',','.'))})).filter(r=>r.k && r.v && Number.isFinite(r.n));
     const max=values.reduce((m,r)=>Math.max(m,Math.abs(r.n)),0)||1;
-    return wrap(h+values.map(r=>'<div class="story-bar"><span>'+escape(r.k)+'</span><b>'+escape(r.v)+'</b><i style="width:'+Math.abs(r.n)/max*100+'%;background:'+(r.n<0?'#b93254':'#7753da')+'"></i></div>').join(''));
+    return wrap(h+'<label class="story-switch"><input type="checkbox"> Zobrazit jen hodnoty</label>'+values.map(r=>'<div class="story-bar"><span>'+escape(r.k)+'</span><b>'+escape(r.v)+'</b><i style="width:'+Math.abs(r.n)/max*100+'%;background:'+(r.n<0?'#b93254':'#7753da')+'"></i></div>').join(''));
   }
   if(b.kind==='quote')return wrap('<blockquote>'+text+(b.heading?'<cite>'+escape(b.heading)+'</cite>':'')+'</blockquote>');
   if(b.kind==='question')return wrap('<h3>'+text+'</h3>');

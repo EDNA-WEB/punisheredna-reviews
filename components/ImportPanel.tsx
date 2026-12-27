@@ -1,0 +1,72 @@
+'use client';
+import {useEffect,useRef,useState} from 'react';
+import {parseStory,type Story} from '@/lib/storyImport';
+import {uploadEditorialImage} from '@/lib/editorUpload';
+import {excerpt} from '@/lib/markdown';
+import s from './Studio.module.css';
+
+type Snapshot=Story & {publishAt:string};
+export default function ImportPanel({current,apply,busy,onBusy,storageKey,slug,allowImport}:{
+ current:Snapshot;apply:(data:Snapshot)=>void;busy:boolean;onBusy:(v:boolean)=>void;storageKey:string;slug?:string;allowImport:boolean
+}){
+ const [message,setMessage]=useState('');
+ const [status,setStatus]=useState('');
+ const [history,setHistory]=useState<{at:string;data:Snapshot}[]>([]);
+ const cache=useRef(new Map<File,string>());
+ const [files,choose]=useState<File[]>([]);
+ const raw=JSON.stringify(current);
+ const last=useRef(raw);
+ useEffect(()=>{
+   try{setHistory(JSON.parse(sessionStorage.getItem(storageKey)||'[]'))}catch{setStatus('Místní historie nedostupná.')}
+ },[storageKey]);
+ useEffect(()=>{
+   if(raw===last.current||busy)return;
+   const timer=setTimeout(()=>{
+     try{
+       const list=[{at:new Date().toLocaleString('cs'),data:JSON.parse(raw)},...JSON.parse(sessionStorage.getItem(storageKey)||'[]')].slice(0,8);
+       sessionStorage.setItem(storageKey,JSON.stringify(list));
+       last.current=raw;setHistory(list);setStatus('Uloženo v této kartě · '+list[0].at);
+     }catch{setStatus('Záloha se nezdařila. Uložte koncept ručně.')}
+   },1800);
+   return ()=>clearTimeout(timer);
+ },[raw,busy,storageKey]);
+ async function run(){
+   const docs=files.filter(f=>/\.(md|markdown|json)$/i.test(f.name));
+   if(docs.length!==1||new Set(files.map(f=>f.name)).size!==files.length){setMessage('Vyberte jeden článek a soubory s unikátními názvy.');return}
+   if((current.title||current.body||current.coverImage||current.summary||current.tags.length)&&!confirm('Nahradit obsah formuláře? Změny na serveru se neprovedou.'))return;
+   onBusy(true);
+   try{
+     const input=await docs[0].text();
+     const wanted=new Map<string,File>();
+     parseStory(input,name=>{
+       const file=files.find(f=>f.name===name);
+       if(!file)throw Error('Chybí soubor '+name);
+       wanted.set(name,file);return name;
+     });
+     for(const [name,file] of wanted){
+       setMessage('Nahrávám '+name);
+       if(!cache.current.has(file))cache.current.set(file,await uploadEditorialImage(file));
+     }
+     apply({...parseStory(input,name=>cache.current.get(wanted.get(name)!)!),publishAt:''});
+     setMessage('Načteno do formuláře. Zkontrolujte článek a uložte koncept.');
+   }catch(e){setMessage(e instanceof Error?e.message:'Import selhal.')}
+   finally{onBusy(false)}
+ }
+ return <div className={s.root}>
+ {allowImport&&<details><summary>Import článku · JSON / Markdown</summary>
+ <p>Vyberte článek společně s fotografiemi. Odkazujte na ně jménem souboru, například poster.jpg.</p>
+ <input type="file" multiple accept=".md,.markdown,.json,image/*" disabled={busy} onChange={e=>{cache.current.clear();choose(Array.from(e.target.files||[]));setMessage('')}} style={{maxWidth:'100%'}}/>
+ <button type="button" disabled={busy||!files.length} onClick={run}>Načíst do editoru</button>
+ <div role="status">{message}</div></details>}
+ <div className={s.row}>
+ <small>{status||'Automatická záloha v této kartě'}</small>
+ {!!history.length&&<select disabled={busy} value="" onChange={e=>{if(confirm('Obnovit tuto verzi ve formuláři?'))apply(history[Number(e.target.value)].data)}}>
+ <option value="" disabled>Obnovit verzi</option>
+ {history.map((v,i)=><option key={i} value={i}>{v.at} · {v.data.title.slice(0,28)}</option>)}</select>}
+ {slug&&[390,1320].map(width=><button type="button" key={width} onClick={()=>window.open('/news/'+encodeURIComponent(slug),'_blank','noopener,popup,width='+width+',height=860')}>Uložená verze · {width===390?'mobil':'PC'}</button>)}
+ </div>
+ <details><summary>Sdílení a SEO</summary>
+ {current.coverImage&&<img alt="" style={{width:'100%',aspectRatio:'1200/630',objectFit:'cover'}} src={current.coverImage}/>}
+ <small>KRÁLFILMU.CZ</small><h3>{current.title}</h3><p>{current.summary||excerpt(current.body,155)}</p></details>
+ </div>;
+}

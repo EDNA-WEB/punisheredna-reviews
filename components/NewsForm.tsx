@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import ImportPanel from './ImportPanel';
+import {excerpt} from '@/lib/markdown';
 import EditorialStudio from './EditorialStudio';
 import {inspectArticle} from './Preflight';
 import {uploadEditorialImage} from '@/lib/editorUpload';
@@ -9,12 +11,14 @@ import TagInput from './TagInput';
 import { mdToHtml, readingTime } from '@/lib/markdown';
 import { IconImage } from './Icons';
 
-type Initial = { id?: string; title?: string; summary?: string; coverImage?: string | null; body?: string; movieId?: string | null; movieTitle?: string | null; publishAt?: string | null; isDraft?: boolean; tags?: string[] };
+type Initial = { slug?:string; id?: string; title?: string; summary?: string; coverImage?: string | null; body?: string; movieId?: string | null; movieTitle?: string | null; publishAt?: string | null; isDraft?: boolean; tags?: string[] };
 type MovieOption = { id: string; title: string; year: string | null };
 
 type Tab = 'text' | 'foto' | 'zarazeni' | 'publikovani';
 
-export default function NewsForm({ initial, authorName }: { initial?: Initial; authorName?: string | null }) {
+export default function NewsForm({ initial, authorName,editorId,draftOnly=false }: { editorId:string;draftOnly?:boolean;initial?: Initial; authorName?: string | null }) {
+  const [generation,resetEditor]=useState(0);
+  const [imported,setImported]=useState(false);
   const router = useRouter();
   const isEdit = !!initial?.id;
   const wasDraft = !!initial?.isDraft;
@@ -92,7 +96,8 @@ export default function NewsForm({ initial, authorName }: { initial?: Initial; a
       setTab('text');
       return;
     }
-    if (tags.length < 5) {
+    if((imported||draftOnly)&&!asDraft){setError('Import nejprve uložte jako koncept.');return;}
+    if ((!asDraft||(isEdit&&!wasDraft)) && tags.length < 5) {
       setError('Přidejte alespoň 5 tagů.');
       setTab('zarazeni');
       return;
@@ -106,14 +111,16 @@ export default function NewsForm({ initial, authorName }: { initial?: Initial; a
         setChecking(false);
         if(!window.confirm(['Kontrola před uložením',...notes.length?notes:['Bez zjištěných problémů.'],scheduled?'Naplánovat článek?':isEdit&&!wasDraft?'Uložit změny?':'Publikovat článek?'].join('\n')))return;
       }
-      const payload = { title, summary, coverImage: cover, body, movieId: movieId || null, publishAt: publishAt || null, isDraft: asDraft, tags };
-      const res = await fetch(isEdit ? `/api/news/${initial!.id}` : '/api/news', {
+      const payload = { title, summary:summary.trim()||excerpt(body,155), coverImage: cover, body, movieId: movieId || null, publishAt: publishAt || null, isDraft: asDraft, tags };
+      const res = await fetch(asDraft&&(imported||draftOnly||((!isEdit||wasDraft)&&tags.length<5))?'/api/admin/news/drafts'+(isEdit?'?id='+encodeURIComponent(initial!.id!):''):isEdit ? `/api/news/${initial!.id}` : '/api/news', {
         method: isEdit ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Uložení se nezdařilo.');
+      setImported(false);
+      if(asDraft&&isEdit&&wasDraft&&(imported||draftOnly||tags.length<5))setPublishAt('');
       router.push(asDraft ? `/admin/news/${data.id}/edit` : '/admin/news');
       router.refresh();
     } catch (err: any) {
@@ -148,7 +155,7 @@ export default function NewsForm({ initial, authorName }: { initial?: Initial; a
           <button type="button" onClick={(e) => submit(e, true)} disabled={busy||loading !== null} className="kf-ed-btn line">
             {loading === 'draft' ? 'Ukládám…' : 'Uložit koncept'}
           </button>
-          <button type="submit" disabled={busy||loading !== null} className="kf-ed-btn acid">
+          <button type="submit" hidden={draftOnly} disabled={draftOnly||imported||busy||loading !== null} className="kf-ed-btn acid">
             {busy?'Nahrávám…':checking?'Kontroluji…':loading === 'publish' ? 'Ukládám…' : scheduled ? 'Naplánovat' : wasDraft || !isEdit ? 'Publikovat' : 'Uložit změny'}
           </button>
         </div>
@@ -167,6 +174,14 @@ export default function NewsForm({ initial, authorName }: { initial?: Initial; a
           </div>
 
           <div hidden={tab !== 'text'}>
+            <ImportPanel current={{title,summary,body,coverImage:cover,movieId,tags,publishAt}}
+              busy={busy} onBusy={setBusy} allowImport={!isEdit||wasDraft} slug={initial?.slug}
+              storageKey={'kf:edit:'+editorId+':'+(initial?.id||'new')}
+              apply={v=>{
+                setTitle(v.title);setSummary(v.summary);setBody(v.body);setCover(v.coverImage);
+                setMovieId(v.movieId);setMovieLabel(v.movieId);setTags(v.tags);setPublishAt(v.publishAt);
+                resetEditor(i=>i+1);setImported(!isEdit||wasDraft);setError('');
+              }}/>
               <div className="kf-ed-fld">
                 <label htmlFor="ed-title">Titulek <small>{title.length} znaků</small></label>
                 <textarea id="ed-title" rows={2} className="kf-ed-inp big" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Název novinky…" />
@@ -177,7 +192,7 @@ export default function NewsForm({ initial, authorName }: { initial?: Initial; a
               </div>
               <div className="kf-ed-fld">
                 <label>Text článku <small>{readingTime(body)} min čtení</small></label>
-                <div className="kf-ed-body"><EditorialStudio busy={busy} onBusy={setBusy} value={body} onChange={setBody} /></div>
+                <div className="kf-ed-body"><EditorialStudio key={generation} busy={busy} onBusy={setBusy} value={body} onChange={setBody} /></div>
               </div>
             </div>
 
