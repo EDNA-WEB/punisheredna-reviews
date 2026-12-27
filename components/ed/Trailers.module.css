@@ -51,3 +51,16 @@
  .pages{gap:12px}
  .pages a{padding:10px 13px}
 }
+
+.cardPlay{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;cursor:pointer;border-radius:inherit}
+.cardPlay img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cardPlay img[src*="img.youtube.com"]{height:136%;top:-18%}
+.cardPlay::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#060509fa,rgba(6,5,9,.78) 20%,transparent 68%)}
+.cardPlay .playIcon{position:absolute;z-index:1;right:11px;top:11px;display:grid;place-items:center;width:34px;height:34px;background:#fffffff2;color:#15151b;border-radius:50%;box-shadow:0 2px 12px #0005}
+.cardPlay:focus-visible{outline:3px solid #a68aff;outline-offset:3px}
+@media(max-width:850px){.cardPlay .playIcon{width:30px;height:30px;top:8px;right:8px}}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ .cardPlay img{transition:transform .25s}
+ .cardPlay:hover img{transform:scale(1.04)}
+ .cardPlay:hover .playIcon{background:#ac92ff}
+}

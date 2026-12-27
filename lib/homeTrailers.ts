@@ -27,7 +27,7 @@ export async function homeTrailers(): Promise<EdVideo[]> {
       title: row.title?.includes(row.movie.title) ? row.title : row.movie.title,
       image: row.previewImage ? sharpImage(row.previewImage, 400) : 'https://img.youtube.com/vi/' + youtubeId + '/hqdefault.jpg'
     });
-    if (result.length === 3) break;
+    if (result.length === 4) break;
   }
   return result;
 }

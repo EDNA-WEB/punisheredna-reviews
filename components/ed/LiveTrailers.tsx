@@ -4,7 +4,6 @@ import { Chevron, PlayIcon } from './TrailerIcons';
 import Link from 'next/link';
 import styles from './Trailers.module.css';
 import { useEffect, useState } from 'react';
-import { EdImg } from './ui';
 import TrailerButton from '../article/TrailerButton';
 import type { EdVideo } from './EdHome';
 import s from './Magazine.module.css';
@@ -48,15 +47,21 @@ export default function LiveTrailers({ initial }: { initial: EdVideo[] }) {
             <Link href="/trailery" className={styles.all}>Všechny trailery<Chevron /></Link>
           </div>
           <div className={s.clips}>
-            {videos.map(v => (
-              <div key={v.youtubeId + v.title}>
-                <TrailerButton youtubeId={v.youtubeId} title={v.title} className={styles.play}>
-                  <EdImg src={v.image} className={s.preview} />
-                  <PlayIcon />
-                </TrailerButton>
-                <a href={v.href}>{v.title}</a>
-              </div>
-            ))}
+            {videos.map(v => {
+              const [title, ...details] = v.title.split(' · ');
+              return (
+                <div key={v.youtubeId} className={s.clip}>
+                  <TrailerButton youtubeId={v.youtubeId} title={v.title} className={styles.cardPlay}>
+                    {v.image && <img src={v.image} alt="" loading="lazy" />}
+                    <PlayIcon />
+                  </TrailerButton>
+                  <a href={v.href} title={v.title}>
+                    {details.length > 0 && <small>{details.join(' · ')}</small>}
+                    <b>{title}</b>
+                  </a>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
