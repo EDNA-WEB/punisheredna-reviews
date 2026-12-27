@@ -50,6 +50,7 @@ export function articleJsonLd(article: {
   image: string | null;
   url: string;
   authorName: string;
+  authorUrl?: string;
   publishedAt: Date;
   tags?: string[];
 }) {
@@ -63,10 +64,11 @@ export function articleJsonLd(article: {
     image: article.image || undefined,
     url: article.url,
     datePublished: article.publishedAt.toISOString(),
-    author: { '@type': 'Person', name: article.authorName },
+    author: { '@type': 'Person', name: article.authorName, url:article.authorUrl },
     publisher: {
       '@type': 'Organization',
       name: 'KrálFilmu.cz',
+      url: siteUrl,
       logo: { '@type': 'ImageObject', url: `${siteUrl}/logo.svg` }
     },
     keywords: article.tags && article.tags.length > 0 ? article.tags.join(', ') : undefined

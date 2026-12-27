@@ -140,11 +140,11 @@ export async function loadMostRead(type: 'news' | 'blog', excludeId: string, img
 }
 
 // „Mohlo by vás zajímat“ — najprv podľa štítkov, doplnené najnovšími.
-export async function loadRelated(type: 'news' | 'blog', excludeId: string, tags: string[], img: ImgFn, label: string, isMember = false): Promise<ArticleCard[]> {
+export async function loadRelated(type: 'news' | 'blog', excludeId: string, tags: string[], img: ImgFn, label: string, isMember = false, movieId?:string|null): Promise<ArticleCard[]> {
   if (type === 'news') {
     const sel = { id: true, title: true, slug: true, coverImage: true, body: true } as const;
-    const byTags = tags.length
-      ? await prisma.newsPost.findMany({ where: { id: { not: excludeId }, tags: { hasSome: tags }, ...publishedNewsFilterForMember(isMember) }, orderBy: { createdAt: 'desc' }, take: 4, select: sel })
+    const byTags = tags.length||movieId
+      ? await prisma.newsPost.findMany({ where: { id: { not: excludeId }, AND:[publishedNewsFilterForMember(isMember),{OR:[{tags:{hasSome:tags}},...(movieId?[{movieId}]:[])]}] }, orderBy: { createdAt: 'desc' }, take: 4, select: sel })
       : [];
     const fill =
       byTags.length < 4

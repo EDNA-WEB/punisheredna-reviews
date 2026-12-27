@@ -10,7 +10,7 @@ export default async function sitemap():Promise<MetadataRoute.Sitemap>{
    prisma.person.findMany({where:{approved:true},select:{slug:true},orderBy:{slug:'asc'}}),
    prisma.newsPost.findMany({where:publishedNewsFilterForMember(false),select:{slug:true},orderBy:{createdAt:'desc'}})
  ]);
- const routes=['/','/novinky','/kino','/rebricky','/filmy','/serialy','/trailery','/box-office','/box-office/usa'];
+ const routes=['/','/novinky','/redakce','/provozovatel','/kino','/rebricky','/filmy','/serialy','/trailery','/box-office','/box-office/usa'];
  const links=(prefix:string,rows:{slug:string}[])=>rows.filter(r=>r.slug).map(r=>prefix+encodeURIComponent(r.slug));
  return [...routes,...links('/news/',news),...links('/movie/',movies),...links('/osobnost/',people)].map(path=>({url:siteUrl+path}));
 }

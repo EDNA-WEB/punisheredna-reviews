@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict');
+const ts=require('typescript');
+require.extensions['.ts']=(module,file)=>module._compile(ts.transpileModule(require('node:fs').readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,file);
+const {qualityWarnings,discoverImage,coverSet}=require('../lib/discovery.ts');
+assert.equal(qualityWarnings(1280,720).length,0);
+assert.ok(qualityWarnings(900,600).length);
+assert.ok(qualityWarnings(1200,1800).length);
+assert.equal(discoverImage('data:image/jpeg;base64,abc'),undefined);
+const cloud='https://res.cloudinary.com/demo/image/upload/v123/example.jpg';
+assert.match(discoverImage(cloud),/w_1280,h_720/);
+assert.match(coverSet(cloud),/480w, .*1920w/);
+const tmdb='https://image.tmdb.org/t/p/w780/a.jpg';
+assert.match(discoverImage(tmdb),/w1280/);
+assert.match(coverSet(tmdb),/780w, .*1280w/);
+assert.equal(coverSet('https://example.org/a.jpg'),undefined);
+console.log('Discovery checks OK');

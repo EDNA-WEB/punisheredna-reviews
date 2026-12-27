@@ -97,3 +97,7 @@
  .kf-art-body .story-podium .story-cards .story-filmcard{grid-column:auto;grid-row:auto;display:grid;grid-template-columns:30% 1fr;align-items:center;gap:12px}
  .kf-art-body .story-podium .story-cards .story-filmcard:first-child{grid-template-columns:40% 1fr}
 }
+
+.story-credit{border-top:1px solid #8884;margin:28px 0 18px;padding-top:16px;font:14px/1.6 system-ui;overflow-wrap:anywhere}
+.story-credit small{display:block;margin-bottom:8px}
+.story-credit a{display:inline-block;margin-right:18px;text-decoration:underline;text-underline-offset:3px}

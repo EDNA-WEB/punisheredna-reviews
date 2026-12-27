@@ -1,3 +1,4 @@
+import {qualityWarnings} from '@/lib/discovery';
 import {splitBlocks,grid} from '@/lib/editorBlocks';
 
 export async function inspectArticle(title:string,summary:string,body:string,html:string,cover:string,id=''){
@@ -27,6 +28,8 @@ export async function inspectArticle(title:string,summary:string,body:string,htm
  if(new Set(urls).size<urls.length)notes.push('Opakovaná fotografie v článku.');
  const paragraphs=Array.from(doc.querySelectorAll('p'),p=>p.textContent.trim()).filter(v=>v.length>65);
  if(new Set(paragraphs).size<paragraphs.length)notes.push('Opakovaný odstavec.');
+ if(!Array.from(doc.links).some(a=>a.protocol==='https:'&&a.origin!==location.origin))notes.push('Chybí odkaz na externí zdroj. U převzatých informací doplňte původní zdroj.');
+ if(pics.some(i=>!i.closest('figure')&&!i.src.includes('image.tmdb.org')))notes.push('Zkontrolujte zdroj a práva u fotografií v Markdownu.');
  const jobs:Array<()=>Promise<void>>=[async()=>{
    try{
     const r=await fetch('/api/admin/news/upload-image?'+new URLSearchParams({title,id}),{signal:AbortSignal.timeout(5000)});
@@ -37,7 +40,7 @@ export async function inspectArticle(title:string,summary:string,body:string,htm
  for(const url of new Set([...urls,cover].filter(Boolean)))jobs.push(()=>new Promise<void>(done=>{
    const image=new Image();
    const timer=setTimeout(()=>{image.onload=image.onerror=null;notes.push('Obrázek neověřen · '+url.slice(-70));done()},6000);
-   image.onload=()=>{clearTimeout(timer);done()};
+   image.onload=()=>{clearTimeout(timer);if(url===cover)notes.push(...qualityWarnings(image.naturalWidth,image.naturalHeight));done()};
    image.onerror=()=>{clearTimeout(timer);notes.push('Obrázek nelze načíst · '+url.slice(-70));done()};
    image.src=url;
  }));

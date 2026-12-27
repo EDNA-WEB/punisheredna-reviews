@@ -64,6 +64,8 @@ export type ArticleViewProps = {
     follow: { targetId: string; initialFollowing: boolean } | null;
   };
   cover: string | null;
+  coverSrcSet?:string;
+  coverSource?:string;
   trailerYoutubeId: string | null;
   html: string;
   movie: ArticleMovieData | null;
@@ -255,7 +257,7 @@ export default async function ArticleView(p: ArticleViewProps) {
           {p.adminBar}
           <div className={p.cover ? styles.cover : styles.plain}>
             {p.readTarget && <ReadBeacon key={p.readTarget.id} {...p.readTarget} />}
-            {p.cover && <img fetchPriority="high" src={p.cover} alt="" />}
+            {p.cover && <img fetchPriority="high" src={p.cover} srcSet={p.coverSrcSet} sizes={p.coverSrcSet?'(max-width: 1200px) 100vw, 1180px':undefined} alt="" />}
             <h1 className="kf-art4-h"><span className="sr-only">{p.kicker} · </span>{p.title}</h1>
           </div>
             <div className="kf-art4-meta">
@@ -275,6 +277,13 @@ export default async function ArticleView(p: ArticleViewProps) {
             {p.perex && <p className="kf-art4-perex">{p.perex}</p>}
             <div id="ap-text" className={`kf-art-body kf-art4-body ${styles.copy}`} dangerouslySetInnerHTML={{ __html: html }} />
 
+            {p.readTarget?.type==='news'&&!ro&&<footer className="story-credit">
+              {p.movie?.cast.some(c=>c.href)&&<p><b>Obsazení · </b>{p.movie.cast.filter(c=>c.href).slice(0,5).map(c=><Link key={c.href} href={c.href!}>{c.name}</Link>)}</p>}
+              {p.coverSource&&<small>Titulní fotografie · {p.coverSource}</small>}
+              {p.author.bio&&<p><b>{p.author.name}</b> {p.author.bio.slice(0,320)}</p>}
+              <Link href="/redakce">Redakce a zdroje</Link>
+              <Link href="/provozovatel#kontakt">Nahlásit chybu</Link>
+            </footer>}
             {p.tags.length > 0 && (
               <div className="kf-art-tags">
                 {p.tags.map((tag, ti) =>

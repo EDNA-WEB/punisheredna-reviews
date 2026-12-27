@@ -5,6 +5,7 @@ import { fixLegalText } from '@/lib/legalText';
 // Informačné stránky — schválený návrh č. 4: vľavo karty 4 stránok, v strede text,
 // vpravo „Na této stránce“.
 const DOCS = [
+  { key:'redakce',href:'/redakce',title:'Redakce',sub:'Autoři a zdroje' },
   { key: 'provozovatel', href: '/provozovatel', title: 'Provozovatel', sub: 'Kontakt na redakci' },
   { key: 'pravidla', href: '/pravidla', title: 'Pravidla', sub: 'Jak web funguje' },
   { key: 'zasady', href: '/zasady-ochrany-udajov', title: 'Ochrana údajů', sub: 'Jak chráníme data' },

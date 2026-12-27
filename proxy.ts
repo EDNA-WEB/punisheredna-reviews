@@ -104,6 +104,11 @@ export async function proxy(req: NextRequest) {
   requestHeaders.set('Content-Security-Policy', csp); // Next.js si odtiaľ vezme nonce pre svoje skripty
   const pass = () => securityHeaders(NextResponse.next({ request: { headers: requestHeaders } }), csp);
 
+  if (['/login','/register','/zabudnute-heslo','/obnoveni-hesla','/nove-heslo'].includes(pathname)) {
+    const response=pass();
+    response.headers.set('X-Robots-Tag','noindex, follow');
+    return response;
+  }
   if (PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(p + '/'))) return pass();
 
   const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });

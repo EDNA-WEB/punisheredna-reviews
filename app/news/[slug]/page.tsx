@@ -1,3 +1,5 @@
+import {coverSet,discoverImage} from '@/lib/discovery';
+import {excerpt} from '@/lib/markdown';
 import {siteUrl} from '@/lib/publicSite';
 import { publishedNewsFilterForMember } from '@/lib/publishedFilter';
 import { prisma } from '@/lib/prisma';
@@ -21,16 +23,19 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
   // Nadpis a popis konceptu či naplánovanej novinky sa nesmú dostať do metadát (náhľady na sociálnych sieťach).
   const news = await prisma.newsPost.findFirst({
     where: { slug: params.slug, ...publishedNewsFilterForMember(true) },
-    select: { title: true, summary: true, coverImage: true }
+    select: { title: true, summary: true, coverImage: true, body:true, author:{select:{name:true,id:true}},createdAt:true,publishAt:true,tags:true }
   });
   if (!news) return {robots:{index:false}};
-  const image=news.coverImage?.replace(/^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)/,'$1c_fill,g_auto,w_1200,h_630,f_jpg,q_auto/');
+  const image=discoverImage(news.coverImage);
+  const description=news.summary.trim()||excerpt(news.body,155);
+  const authorUrl=siteUrl+'/profile/'+news.author.id;
   return {
     title: news.title,
-    description: news.summary,
-    twitter:{card:'summary_large_image',title:news.title,description:news.summary,images:image?[image]:[]},
+    description,
+    authors:[{name:news.author.name,url:authorUrl}],
+    twitter:{card:'summary_large_image',title:news.title,description,images:image?[image]:[]},
     alternates:{canonical:'/news/'+encodeURIComponent(params.slug)},
-    openGraph: {url:'/news/'+encodeURIComponent(params.slug), title: news.title, description: news.summary, images: image ? [{ url: image }] : undefined, type: 'article' }
+    openGraph: {url:'/news/'+encodeURIComponent(params.slug), title: news.title, description, publishedTime:(news.publishAt||news.createdAt).toISOString(),authors:[authorUrl],tags:news.tags,locale:'cs_CZ',siteName:'KrálFilmu.cz', images: image ? [{ url: image }] : undefined, type: 'article' }
   };
 }
 
@@ -82,8 +87,13 @@ export default async function NewsDetailPage(props: { params: Promise<{ slug: st
   const t = (k: string, f: string) => dict[k] || f;
   const kicker = t('clanok.novinka', 'Novinka');
 
+  let linkedMovieId=news.movieId;
+  if(!linkedMovieId&&news.tags.length){
+    const hits=await prisma.movie.findMany({where:{approved:true,title:{in:news.tags.slice(0,12),mode:'insensitive'}},select:{id:true,title:true},take:3});
+    if(hits.length===1&&hits[0].title.length>=4&&news.title.toLowerCase().includes(hits[0].title.toLowerCase()))linkedMovieId=hits[0].id;
+  }
   const [{ movie, trailerYoutubeId, movieTitle }, mostRead, related, authorStats, followRow] = await Promise.all([
-    loadArticleMovie(news.movieId, {
+    loadArticleMovie(linkedMovieId, {
       viewerId,
       readOnly: false,
       img: plainImg,
@@ -96,7 +106,7 @@ export default async function NewsDetailPage(props: { params: Promise<{ slug: st
       }
     }),
     loadMostRead('news', news.id, plainImg, kicker, true),
-    loadRelated('news', news.id, news.tags, plainImg, kicker, true),
+    loadRelated('news', news.id, news.tags, plainImg, kicker, true,linkedMovieId),
     loadAuthorStats(news.author.id, { reviews: t('clanok.recenze', 'Recenze'), articles: t('clanok.clanky', 'Články') }),
     viewerId && viewerId !== news.author.id
       ? prisma.follow.findUnique({ where: { followerId_followingId: { followerId: viewerId, followingId: news.author.id } }, select: { id: true } })
@@ -119,7 +129,7 @@ export default async function NewsDetailPage(props: { params: Promise<{ slug: st
     }))
   }));
 
-  const cover = plainImg(news.coverImage, 1600);
+  const cover = plainImg(news.coverImage, 720);
 
   return (
     <>
@@ -129,8 +139,9 @@ export default async function NewsDetailPage(props: { params: Promise<{ slug: st
         dangerouslySetInnerHTML={{
           __html: articleJsonLd({
             title: news.title,
-            description: news.summary,
-            image: news.coverImage,
+            description: news.summary.trim()||excerpt(news.body,155),
+            image: discoverImage(news.coverImage)||null,
+            authorUrl:siteUrl+'/profile/'+news.author.id,
             url: `${siteUrl}/news/${news.slug}`,
             authorName: news.author.name,
             publishedAt: news.publishAt || news.createdAt,
@@ -162,6 +173,8 @@ export default async function NewsDetailPage(props: { params: Promise<{ slug: st
           follow: viewerId && viewerId !== news.author.id ? { targetId: news.author.id, initialFollowing: !!followRow } : null
         }}
         cover={cover}
+        coverSrcSet={coverSet(news.coverImage)}
+        coverSource={news.coverImage?.startsWith('https://image.tmdb.org/')?'TMDB':undefined}
         trailerYoutubeId={trailerYoutubeId}
         html={mdToHtml(news.body)}
         movie={movie}
