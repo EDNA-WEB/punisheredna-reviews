@@ -1,0 +1,28 @@
+import { prisma } from './prisma';
+import { youtubeVideoId } from './markdown';
+import { sharpImage } from './imageQuality';
+import type { EdVideo } from '@/components/ed/EdHome';
+
+export async function homeTrailers(): Promise<EdVideo[]> {
+  const rows = await prisma.movieVideo.findMany({
+    where: { category: 'trailer', featuredOnHome: true, episodeId: null, seasonId: null,
+      movie: { approved: true, contentType: 'Film' } },
+    orderBy: [{ createdAt: 'desc' }, { id: 'asc' }], take: 60,
+    select: { movieId: true, url: true, title: true, previewImage: true,
+      movie: { select: { slug: true, title: true } } }
+  });
+  const result: EdVideo[] = [];
+  const movies = new Set<string>();
+  for (const row of rows) {
+    const youtubeId = youtubeVideoId(row.url);
+    if (!youtubeId || movies.has(row.movieId) || result.some(t => t.youtubeId === youtubeId)) continue;
+    movies.add(row.movieId);
+    result.push({
+      youtubeId, href: '/movie/' + row.movie.slug,
+      title: row.title?.includes(row.movie.title) ? row.title : row.movie.title,
+      image: row.previewImage ? sharpImage(row.previewImage, 400) : 'https://img.youtube.com/vi/' + youtubeId + '/hqdefault.jpg'
+    });
+    if (result.length === 3) break;
+  }
+  return result;
+}
