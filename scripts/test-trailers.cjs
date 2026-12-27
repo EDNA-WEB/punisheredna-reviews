@@ -2,11 +2,15 @@ const assert = require('node:assert/strict');
 const ts = require('typescript');
 const fs = require('node:fs');
 const films = [1,2,3,4].map(i => ({approved:true,id: String(i), tmdbId: i, title: 'Film '+i, slug: 'film-'+i}));
+const show={id:'tv1',tmdbId:1,approved:true,title:'Show',slug:'show'};
+let seriesEnabled=false;
 const rows = [];
 const claims = new Set();
 const prisma = {
+  $transaction: fn=>fn(prisma),
+  season: {upsert: async ({create})=>{assert.equal(create.movieId,'tv1');assert.equal(create.number,3);return {id:'season3'}}},
   movie: {
-    findFirst: async ({where}) => films.find(f=>f.tmdbId===where.tmdbId && f.tmdbId!==4),
+    findFirst: async ({where}) => where.contentType==="Seriál" ? show : films.find(f=>f.tmdbId===where.tmdbId && f.tmdbId!==4),
     findMany: async ({where}) => where.tmdbId===null ? [] : films, count: async () => films.length,
     create: async ({data}) => {
       assert.equal(data.tmdbId,4);
@@ -26,7 +30,7 @@ const prisma = {
   movieVideo: {
     create: async ({data}) => rows.push(data),
     findMany: async ({orderBy}) => orderBy
-      ? rows.slice().sort((a,b)=>b.createdAt-a.createdAt).map(v => ({...v,movie:films.find(f=>f.id===v.movieId)}))
+      ? rows.slice().sort((a,b)=>b.createdAt-a.createdAt).map(v => ({...v,movie:films.find(f=>f.id===v.movieId)||show,season:v.seasonId?{number:3}:null}))
       : rows
   }
 };
@@ -42,6 +46,12 @@ let down = false;
 const video = (key, age) => ({key, type:'Trailer', official:true, site:'YouTube',published_at:new Date(Date.now()-age*86400000).toISOString()});
 async function fetchMock(url) {
   if (down) throw new Error('offline');
+  if(seriesEnabled && url.includes('/tv/1?')) return {ok:true,json:async()=>({
+    vote_count:900, seasons:[{season_number:3}],videos:{results:[]}
+  })};
+  if(seriesEnabled && url.includes('/tv/1/season/3/videos')) return {ok:true,json:async()=>({
+    results:[{...video('tv123456789',0.1),name:'Season 3 Official Trailer'}]
+  })};
   const id = Number(url.match(/movie\/(\d+)\/videos/)?.[1]);
   return {ok:true, json:async()=>({results:id ? [
     video('1234567890'+id, id), video('old4567890'+id, 60),
@@ -61,7 +71,7 @@ function load(file) {
 const studio = load('lib/studioTrailers.ts');
 Object.assign(mock['./studioTrailers'],studio,{studioTrailers:async()=>[]});
 const {parseFeed,preferCzech,variant}=studio;
-const {syncTrailers,latestTrailer,matchFilm}=load('lib/trailerSync.ts');
+const {syncTrailers,latestTrailer,matchFilm,knownSeries,trailerSeason}=load('lib/trailerSync.ts');
 const {homeTrailers}=load('lib/homeTrailers.ts');
 (async()=>{
   assert.equal(latestTrailer([video('12345678901',91),video('bad',1)],Date.now()),undefined);
@@ -84,6 +94,13 @@ const {homeTrailers}=load('lib/homeTrailers.ts');
   assert.equal(preferCzech([make('old','Trailer (dabing)',99),en])[0].key,'en');
   assert.equal(preferCzech([make('old','Teaser Trailer (dabing)',1),en])[0].key,'en');
   assert.deepEqual(preferCzech([dubbed,en,make('other','Trailer',1,2)]).map(t=>t.key),['dub','other']);
+  assert(knownSeries(500,0));
+  assert(knownSeries(0,10));
+  assert(!knownSeries(499,11));
+  assert(!knownSeries(30,0));
+  assert.equal(trailerSeason('New Show Season 3 | Official Trailer'),3);
+  assert.equal(trailerSeason('2. série'),2);
+  assert.equal(trailerSeason('Official Trailer 2'),0);
   const batch=await Promise.all([syncTrailers(),syncTrailers()]);
   assert.equal(batch.filter(r=>r.skipped).length,1);
   assert.equal(rows.length,4);
@@ -98,5 +115,12 @@ const {homeTrailers}=load('lib/homeTrailers.ts');
   await assert.rejects(syncTrailers());
   assert.deepEqual(await homeTrailers(),top);
   assert.equal(claims.size,0);
+  down=false;
+  seriesEnabled=true;
+  const report=await syncTrailers();
+  assert.equal(report.seriesAdded,1);
+  assert.equal(rows.at(-1).movieId,'tv1');
+  assert.equal(rows.at(-1).seasonId,'season3');
+  assert.equal((await homeTrailers())[1].href,'/movie/show/sezona/3');
   console.log('Trailer import, concurrency, ranking, deduplication and recovery passed');
 })();

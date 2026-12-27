@@ -7,7 +7,7 @@
 .archive a:hover{color:#6039ce}
 .archive h1{font-size:clamp(28px,4vw,42px);border-left:5px solid #9471ff;padding-left:13px;line-height:1.15}
 .archive .bar a,.summary a,.pages a{color:#6045cc;font-weight:600}
-.filters{display:grid;grid-template-columns:1fr auto auto auto;gap:10px;margin:26px 0 16px}
+.filters{display:grid;grid-template-columns:minmax(160px,1fr) repeat(4,auto);gap:10px;margin:26px 0 16px}
 .filters>*{min-width:0;background:#f4f4f5;border:1px solid #e3e3e6;border-radius:7px;padding:11px 14px;font:inherit;color:#171719}
 .filters button,.pages a{background:#101012;color:white;border-radius:24px;padding-inline:24px;font-weight:600;cursor:pointer}
 .filters button:hover,.pages a:hover{background:#6045cc;color:white}
@@ -23,10 +23,10 @@
 .play:is(:hover,:focus-visible) span{background:#6045cc}
 .pages{margin-top:42px;justify-content:center;gap:24px}
 .pages a{padding:10px 18px}
-@media(max-width:850px){.grid,.filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:960px){.grid,.filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:580px){
  .grid{grid-template-columns:1fr;gap:24px}
- .filters input,.filters button{grid-column:1/-1}
+ .filters input,.filters button,.filters select[name="sort"]{grid-column:1/-1}
  .filters select{padding-inline:6px;font-size:13px}
  .bar .all{font-size:12px;padding:6px 11px}
  .archive .bar{flex-wrap:wrap}

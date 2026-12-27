@@ -6,10 +6,13 @@ import type { EdVideo } from '@/components/ed/EdHome';
 
 export async function homeTrailers(): Promise<EdVideo[]> {
   const rows = await prisma.movieVideo.findMany({
-    where: { category: 'trailer', featuredOnHome: true, episodeId: null, seasonId: null,
-      movie: { approved: true, contentType: 'Film' } },
+    where: { category: 'trailer', featuredOnHome: true, episodeId: null,
+      movie: { approved: true }, OR: [
+        {movie:{contentType:'Film'}, seasonId:null},
+        {movie:{contentType:'Seriál'}, id:{startsWith:'tmdb-tv-'}}
+      ] },
     orderBy: [{ createdAt: 'desc' }, { id: 'asc' }], take: 60,
-    select: { createdAt: true, movieId: true, url: true, title: true, previewImage: true,
+    select: { season:{select:{number:true}}, createdAt: true, movieId: true, url: true, title: true, previewImage: true,
       movie: { select: { slug: true, title: true } } }
   });
   const result: EdVideo[] = [];
@@ -20,7 +23,7 @@ export async function homeTrailers(): Promise<EdVideo[]> {
     if (!youtubeId || movies.has(row.movieId) || result.some(t => t.youtubeId === youtubeId)) continue;
     movies.add(row.movieId);
     result.push({
-      youtubeId, href: '/movie/' + row.movie.slug,
+      youtubeId, href: '/movie/' + row.movie.slug + (row.season ? '/sezona/'+row.season.number : ''),
       title: row.title?.includes(row.movie.title) ? row.title : row.movie.title,
       image: row.previewImage ? sharpImage(row.previewImage, 400) : 'https://img.youtube.com/vi/' + youtubeId + '/hqdefault.jpg'
     });
