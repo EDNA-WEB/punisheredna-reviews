@@ -61,7 +61,7 @@
   .clip b{font-size:17px}
 }
 @media(max-width:500px){
-  .clip{aspect-ratio:1.22;min-height:126px}
+  .clip{width:100%;aspect-ratio:1.22;min-height:126px}
   .clip b{font-size:16px}
 }
 .posters b{font-size:15px;font-weight:550;line-height:1.35}
