@@ -2,6 +2,7 @@ import Link from 'next/link';
 import Briefing from './Briefing';
 import Marquee from './Marquee';
 import { EdImg } from './ui';
+import PremiereRail from './PremiereRail';
 import LiveTrailers from './LiveTrailers';
 import ReturnMeter from '@/components/kf/ReturnMeter';
 import { RETURN_NOTE, type ReturnStatus } from '@/lib/kfReturn';
@@ -32,20 +33,7 @@ export default function EdHome({ d }: { d: EdHomeData }) {
       </div>
       <LiveTrailers initial={d.videos} />
       <div className={s.wrap}>
-        {!!d.premieres.length && <section>
-          <div className="cinema-links">
-            <h2 className={s.heading}><Link href="/kino">Brzy v kinech</Link></h2>
-            <Link href="/kino/rocny-prehlad?year=2027">Premiéry 2027 ›</Link>
-          </div>
-          <div className={s.posters}>
-            {d.premieres.map(p => (
-              <Link key={p.href} href={p.href}>
-                {p.image ? <EdImg src={p.image} className={s.poster} /> : <span className="cinema-missing">{p.title}</span>}
-                <b>{p.title}</b><small>{[p.badge, p.meta].filter(Boolean).join(' · ')}</small>
-              </Link>
-            ))}
-          </div>
-        </section>}
+        {!!d.premieres.length && <PremiereRail items={d.premieres} />}
           {(d.popular.length > 0 || d.boxOffice) && <div className={s.columns}>
             {d.popular.length > 0 && <section>
               <h2 className={s.heading}>Nejčtenější</h2>
