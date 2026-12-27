@@ -72,16 +72,16 @@ export async function tmdbSearchMovie(query: string) {
     }));
 }
 
-export async function tmdbGetDetails(id: number, mediaType: 'movie' | 'tv') {
+export async function tmdbGetDetails(id: number, mediaType: 'movie' | 'tv', signal?: AbortSignal) {
   const url = `${TMDB_BASE}/${mediaType}/${id}?language=cs-CZ&append_to_response=credits,keywords,images&include_image_language=null`;
-  const res = await fetch(url, { headers: tmdbHeaders() });
+  const res = await fetch(url, { headers: tmdbHeaders(), signal });
   if (!res.ok) throw new Error('Načítanie detailu z TMDb zlyhalo.');
   const d = await res.json();
 
   // Videá naťahujeme SAMOSTATNE, bez jazykového obmedzenia — pri filtrovaní podľa
   // cs-CZ by bol zoznam takmer vždy prázdny, keďže väčšina trailerov na TMDb je
   // vedená bez konkrétneho jazyka alebo v angličtine, nie po česky.
-  const videosRes = await fetch(`${TMDB_BASE}/${mediaType}/${id}/videos`, { headers: tmdbHeaders() });
+  const videosRes = await fetch(`${TMDB_BASE}/${mediaType}/${id}/videos`, { headers: tmdbHeaders(), signal });
   const videosData = videosRes.ok ? await videosRes.json() : { results: [] };
 
   const crew = d.credits?.crew || [];
@@ -128,6 +128,7 @@ export async function tmdbGetDetails(id: number, mediaType: 'movie' | 'tv') {
     trailerTitle: originalTitleValue && yearValue ? `${originalTitleValue} (${yearValue})` : undefined,
     photoUrls,
     tmdbId: d.id,
+    adult: d.adult === true,
     tmdbMediaType: mediaType
   };
 }
