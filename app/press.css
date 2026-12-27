@@ -52,3 +52,20 @@
 .cinema-soon a:hover{text-decoration:underline}
 .cinema-soon summary{cursor:pointer}
 .cinema-soon p{margin-top:24px;color:#c4c0d0;font-size:13px}
+
+.kf-art-body .story-block{margin:1.6em 0;min-width:0;overflow-wrap:anywhere}
+.kf-art-body :is(.story-info,.story-verdict,.story-rank){padding:1em 1.15em;border-left:4px solid #7953db;background:rgba(127,90,220,.08)}
+.kf-art-body .story-block p:last-child{margin-bottom:0}
+.kf-art-body .story-label{display:block;font:750 1.08em/1.35 system-ui;margin-bottom:.6em}
+.kf-art-body .story-block cite{display:block;font:600 14px system-ui;margin-top:12px}
+.kf-art-body .story-images{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr))}
+.kf-art-body .story-images figure{margin:0}
+.kf-art-body .story-images img{display:block;width:100%;height:auto;margin:0;max-height:none}
+.kf-art-body .story-images figcaption{font:13px/1.5 system-ui;opacity:.78;padding-top:7px}
+.kf-art-body .story-scroll{overflow:auto}
+.kf-art-body .story-scroll table{border-collapse:collapse;width:100%;font:15px/1.5 system-ui;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kf-art-body .story-scroll :is(td,th){padding:10px 14px;border-bottom:1px solid #8884;text-align:right}
+.kf-art-body .story-scroll :is(td,th):first-child{text-align:left}
+.kf-art-body .story-scroll thead{background:#34245c;color:white}
+.kf-art-body .story-bar{display:grid;grid-template-columns:1fr auto;gap:6px;font:15px/1.45 system-ui;margin:14px 0}
+.kf-art-body .story-bar i{grid-column:1/-1;height:9px;border-radius:3px}

@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict');
+const ts=require('typescript');
+require.extensions['.ts']=(module,file)=>module._compile(ts.transpileModule(require('node:fs').readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,file);
+const {blank,picture,serialize,splitBlocks,templates,plainBlocks}=require('../lib/editorBlocks.ts');
+const {mdToHtml}=require('../lib/markdown.ts');
+const gallery=blank('gallery');
+gallery.images=[{...picture('https://example.test/a.jpg'),ratio:'16/9',alt:'"><script>',rights:'Studio'},picture('javascript:alert(1)')];
+const blocks=[blank('text','**A**'),blank('text','B'),blank('table','A;B\nC;D'),blank('chart','A;1,5\nB;-3'),gallery,blank('quote','<svg>')];
+const raw=serialize(blocks);
+const html=mdToHtml(raw);
+for(const value of ['<strong>A</strong>','<td>D</td>','width:50%','16/9','© Studio','&lt;svg&gt;'])assert.ok(html.includes(value),value);
+assert.doesNotMatch(html,/javascript:|<script>|\[\[kf:/);
+assert.doesNotMatch(plainBlocks(raw),/\[\[kf:|https:/);
+assert.deepEqual(splitBlocks(raw).map(b=>b.kind),blocks.map(b=>b.kind));
+for(const fn of Object.values(templates))assert.doesNotMatch(mdToHtml(serialize(fn())),/\[\[kf:/);
+const legacy='## Titulek\n\n**Text**\n\n- A\n- B';
+assert.equal(mdToHtml(serialize(splitBlocks(legacy))),mdToHtml(legacy));
+console.log('Editorial blocks OK');

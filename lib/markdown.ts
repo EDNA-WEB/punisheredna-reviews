@@ -1,3 +1,4 @@
+import { decode, renderBlock, plainBlocks } from './editorBlocks';
 // Escapuje VŠETKY znaky nebezpečné v HTML — aj úvodzovky. Bez nich by sa dalo
 // z atribútu (napr. alt="…" pri obrázku v článku/recenzii) "vyskočiť" a vložiť
 // vlastný kód, napr. ![x" onerror="…](https://…).
@@ -59,6 +60,9 @@ export function mdToHtml(input: string): string {
   }
 
   for (const line of lines) {
+    if(line==='[[kf:break]]'){flushParagraph();flushList();continue;}
+    const block=decode(line);
+    if(block){flushParagraph();flushList();out.push(renderBlock(block,escapeHtml));continue;}
     const youtubeMatch = line.trim().match(/^\[\[youtube:(.+)\]\]$/);
     if (youtubeMatch) {
       flushParagraph();
@@ -98,7 +102,7 @@ export function mdToHtml(input: string): string {
 }
 
 export function excerpt(input: string, n = 160): string {
-  const plain = (input || '')
+  const plain = plainBlocks(input || '')
     .replace(/\[\[youtube:[^\]]+\]\]/g, '')
     .replace(/!\[[^\]]*\]\([^)]+\)/g, '')
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
@@ -113,7 +117,7 @@ export function excerpt(input: string, n = 160): string {
 }
 
 export function readingTime(input: string): number {
-  const words = (input || '').trim().split(/\s+/).filter(Boolean).length;
+  const words = plainBlocks(input || '').trim().split(/\s+/).filter(Boolean).length;
   return Math.max(1, Math.round(words / 200));
 }
 

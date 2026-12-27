@@ -1,5 +1,6 @@
 'use client';
 
+import { uploadEditorialImage } from '@/lib/editorUpload';
 import { useRef, useState } from 'react';
 import { IconImage } from './Icons';
 import { mdToHtml } from '@/lib/markdown';
@@ -8,17 +9,8 @@ import { cloudinaryWithSourceWatermark } from '@/lib/cloudinaryUrl';
 type MovieOption = { id: string; title: string; slug: string; year: string | null; poster: string | null };
 type PersonOption = { id: string; name: string; slug: string; photo: string | null };
 
-function resizeToDataUrl(img: HTMLImageElement, maxWidth: number, quality: number): string {
-  const scale = Math.min(1, maxWidth / img.width);
-  const canvas = document.createElement('canvas');
-  canvas.width = img.width * scale;
-  canvas.height = img.height * scale;
-  const ctx = canvas.getContext('2d')!;
-  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL('image/webp', 0.82);
-}
 
-export default function ArticleEditor({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+export default function ArticleEditor({ value, onChange,onBusy }: { onBusy?:(v:boolean)=>void;value: string; onChange: (v: string) => void }) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [uploading, setUploading] = useState(false);
   const [linkPicker, setLinkPicker] = useState<'movie' | 'person' | 'url' | 'youtube' | null>(null);
@@ -146,67 +138,22 @@ export default function ArticleEditor({ value, onChange }: { value: string; onCh
     setUrlInput('');
   }
 
-  function handleLinkImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const img = new Image();
-      img.onload = () => {
-        setUrlInput(resizeToDataUrl(img, 1400, 0.85));
-      };
-      img.src = ev.target?.result as string;
-    };
-    reader.readAsDataURL(file);
-    e.target.value = '';
+  async function upload(e:React.ChangeEvent<HTMLInputElement>,link=false) {
+    const file=e.target.files?.[0];
+    e.target.value='';
+    if(!file || uploading)return;
+    setUploading(true);onBusy?.(true);
+    try{
+      const url=await uploadEditorialImage(file);
+      if(link){setUrlInput(url);return;}
+      const source=window.prompt('Zdroj fotografie pro vodoznak (nepovinné)','');
+      const finalUrl=source?.trim()?cloudinaryWithSourceWatermark(url,source):url;
+      insertText('\n\n!['+file.name.replace(/[\[\]]/g,'')+']('+finalUrl+')\n\n');
+    }catch(error){alert(error instanceof Error?error.message:'Nahrání obrázku selhalo.');}
+    finally{setUploading(false);onBusy?.(false);}
   }
-
-  async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size > 8 * 1024 * 1024) {
-      alert('Soubor je příliš velký (max. 8 MB).');
-      return;
-    }
-    setUploading(true);
-    try {
-      const dataUrl: string = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          const img = new Image();
-          img.onload = () => resolve(resizeToDataUrl(img, 1000, 0.82));
-          img.onerror = reject;
-          img.src = ev.target?.result as string;
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-
-      // Obrázok nahráme na Cloudinary a do textu vložíme len jeho krátku URL
-      // — priame vloženie celej dátovej URL (base64) by malo tisíce znakov
-      // a rýchlo by naplnilo limit dĺžky obsahu článku.
-      const res = await fetch('/api/admin/news/upload-image', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ dataUrl })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
-
-      // Voliteľný zdroj fotky (napr. "Prima", "Instagram") — ak sa zadá,
-      // pridá sa do obrázka trvalý textový vodoznak "Zdroj: ..." v rohu.
-      // Nič sa pritom znova nenahráva — Cloudinary text dokreslí sama.
-      const source = window.prompt('Zdroj fotky (nepovinné, např. "Prima") — necháš prázdné, pokud žádný není potřeba:', '');
-      const finalUrl = source && source.trim() ? cloudinaryWithSourceWatermark(data.url, source) : data.url;
-
-      insertText(`\n\n![${file.name}](${finalUrl})\n\n`);
-    } catch {
-      alert('Nahrání obrázku se nezdařilo. Zkus to prosím znovu.');
-    } finally {
-      setUploading(false);
-      e.target.value = '';
-    }
-  }
+  const handleImageUpload=(e:React.ChangeEvent<HTMLInputElement>)=>upload(e);
+  const handleLinkImageUpload=(e:React.ChangeEvent<HTMLInputElement>)=>upload(e,true);
 
   async function runSearch(q: string, type: 'movie' | 'person') {
     setQuery(q);
@@ -414,6 +361,7 @@ export default function ArticleEditor({ value, onChange }: { value: string; onCh
       )}
 
       <textarea
+        readOnly={uploading}
         ref={textareaRef}
         className="field-input min-h-[300px] rounded-t-none"
         value={value}

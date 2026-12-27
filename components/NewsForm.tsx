@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import ArticleEditor from './ArticleEditor';
+import EditorialStudio from './EditorialStudio';
+import {inspectArticle} from './Preflight';
+import {uploadEditorialImage} from '@/lib/editorUpload';
 import TagInput from './TagInput';
 import { mdToHtml, readingTime } from '@/lib/markdown';
 import { IconImage } from './Icons';
@@ -69,29 +71,22 @@ export default function NewsForm({ initial, authorName }: { initial?: Initial; a
     setMovieLabel('');
   }
 
-  function handleCoverUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const img = new Image();
-      img.onload = () => {
-        const maxW = 1200;
-        const scale = Math.min(1, maxW / img.width);
-        const canvas = document.createElement('canvas');
-        canvas.width = img.width * scale;
-        canvas.height = img.height * scale;
-        const ctx = canvas.getContext('2d');
-        ctx?.drawImage(img, 0, 0, canvas.width, canvas.height);
-        setCover(canvas.toDataURL('image/webp', 0.85));
-      };
-      img.src = ev.target?.result as string;
-    };
-    reader.readAsDataURL(file);
+  const [busy,setBusy]=useState(false);
+  const [checking,setChecking]=useState(false);
+  async function handleCoverUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file=e.target.files?.[0];
+    e.target.value='';
+    if(!file||busy)return;
+    setBusy(true);
+    setError('');
+    try{setCover(await uploadEditorialImage(file))}
+    catch(err){setError(err instanceof Error?err.message:'Chyba nahrání')}
+    finally{setBusy(false)}
   }
 
   async function submit(e: React.FormEvent, asDraft: boolean) {
     e.preventDefault();
+    if(busy||loading||checking)return;
     if (!title.trim()) {
       setError('Zadejte prosím titulek.');
       setTab('text');
@@ -105,6 +100,12 @@ export default function NewsForm({ initial, authorName }: { initial?: Initial; a
     setLoading(asDraft ? 'draft' : 'publish');
     setError('');
     try {
+      if(!asDraft){
+        setChecking(true);
+        const notes=await inspectArticle(title,summary,body,html,cover,initial?.id);
+        setChecking(false);
+        if(!window.confirm(['Kontrola před uložením',...notes.length?notes:['Bez zjištěných problémů.'],scheduled?'Naplánovat článek?':isEdit&&!wasDraft?'Uložit změny?':'Publikovat článek?'].join('\n')))return;
+      }
       const payload = { title, summary, coverImage: cover, body, movieId: movieId || null, publishAt: publishAt || null, isDraft: asDraft, tags };
       const res = await fetch(isEdit ? `/api/news/${initial!.id}` : '/api/news', {
         method: isEdit ? 'PUT' : 'POST',
@@ -118,7 +119,7 @@ export default function NewsForm({ initial, authorName }: { initial?: Initial; a
     } catch (err: any) {
       setError(err.message);
     } finally {
-      setLoading(null);
+      setChecking(false);setLoading(null);
     }
   }
 
@@ -144,29 +145,28 @@ export default function NewsForm({ initial, authorName }: { initial?: Initial; a
         {error && <span className="kf-ed-err">{error}</span>}
         <div className="kf-ed-top-r">
           <button type="button" onClick={() => router.back()} className="kf-ed-btn ghost">Zrušit</button>
-          <button type="button" onClick={(e) => submit(e, true)} disabled={loading !== null} className="kf-ed-btn line">
+          <button type="button" onClick={(e) => submit(e, true)} disabled={busy||loading !== null} className="kf-ed-btn line">
             {loading === 'draft' ? 'Ukládám…' : 'Uložit koncept'}
           </button>
-          <button type="submit" disabled={loading !== null} className="kf-ed-btn acid">
-            {loading === 'publish' ? 'Ukládám…' : scheduled ? 'Naplánovat' : wasDraft || !isEdit ? 'Publikovat' : 'Uložit změny'}
+          <button type="submit" disabled={busy||loading !== null} className="kf-ed-btn acid">
+            {busy?'Nahrávám…':checking?'Kontroluji…':loading === 'publish' ? 'Ukládám…' : scheduled ? 'Naplánovat' : wasDraft || !isEdit ? 'Publikovat' : 'Uložit změny'}
           </button>
         </div>
       </div>
 
       <div className="kf-ed-split">
         {/* Ľavá strana — editor */}
-        <section className="kf-ed-left">
+        <section className="kf-ed-left" inert={!!loading}>
           <div className="kf-ed-tabs" role="tablist">
             {tabs.map((t) => (
-              <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)}>
+              <button key={t.key} type="button" role="tab" disabled={busy} aria-selected={tab === t.key} onClick={() => setTab(t.key)}>
                 {t.label}
                 {t.badge && <em>{t.badge}</em>}
               </button>
             ))}
           </div>
 
-          {tab === 'text' && (
-            <>
+          <div hidden={tab !== 'text'}>
               <div className="kf-ed-fld">
                 <label htmlFor="ed-title">Titulek <small>{title.length} znaků</small></label>
                 <textarea id="ed-title" rows={2} className="kf-ed-inp big" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Název novinky…" />
@@ -177,10 +177,9 @@ export default function NewsForm({ initial, authorName }: { initial?: Initial; a
               </div>
               <div className="kf-ed-fld">
                 <label>Text článku <small>{readingTime(body)} min čtení</small></label>
-                <div className="kf-ed-body"><ArticleEditor value={body} onChange={setBody} /></div>
+                <div className="kf-ed-body"><EditorialStudio busy={busy} onBusy={setBusy} value={body} onChange={setBody} /></div>
               </div>
-            </>
-          )}
+            </div>
 
           {tab === 'foto' && (
             <div className="kf-ed-fld">
@@ -188,7 +187,7 @@ export default function NewsForm({ initial, authorName }: { initial?: Initial; a
               <label htmlFor="news-cover-upload" className={`kf-ed-cover ${cover ? 'has' : ''}`} style={cover ? { backgroundImage: `url('${cover}')` } : undefined}>
                 {cover ? <span>Změnit fotku</span> : (<><IconImage className="w-8 h-8" /><b>Nahrát titulní fotku</b><small>Ideálně na šířku, alespoň 1200 px</small></>)}
               </label>
-              <input id="news-cover-upload" type="file" accept="image/*" className="hidden" onChange={handleCoverUpload} />
+              <input disabled={busy} id="news-cover-upload" type="file" accept="image/*" className="hidden" onChange={handleCoverUpload} />
               {cover && <button type="button" onClick={() => setCover('')} className="kf-ed-link danger">Odebrat fotku</button>}
               <p className="kf-ed-hint">Obrázky a videa z YouTube do textu vkládáte tlačítky v nástrojové liště na kartě Text.</p>
             </div>

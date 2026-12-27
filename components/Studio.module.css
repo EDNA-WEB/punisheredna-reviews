@@ -1,0 +1,20 @@
+.root,.card,.media,.asset{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0;margin:0;padding:0;border:0}
+.root{color:#211d32;background:#f6f5fa;padding:10px;border-radius:12px;font:14px/1.5 system-ui}
+.card,.asset{background:white;border:1px solid #dedde7;border-radius:10px;padding:14px}
+.asset{background:#faf9fd}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.row strong{margin-right:auto;font-size:13px}
+.root button,.root select,.upload{font:600 13px system-ui;color:#42385c;background:#fff;border:1px solid #dedbe9;border-radius:7px;min-height:36px;padding:7px 10px;cursor:pointer;max-width:100%}
+.root button:is(:hover,[aria-pressed=true]),.upload{background:#5931bc;color:white}
+.root button:disabled{opacity:.45}
+.card>select{justify-self:start;color:#5931bc}
+.card input,.root .card textarea{box-sizing:border-box;width:100%;min-width:0;padding:10px;border:1px solid #dddbe7;border-radius:6px;font:15px/1.6 system-ui;color:#221c31;background:white}
+.root .card textarea{min-height:48px!important;height:auto!important;resize:vertical}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:5px;max-height:300px;overflow:auto}
+.shelf button{padding:2px}
+.shelf img{width:100%;height:78px;object-fit:cover}
+.grid{overflow:auto;max-height:320px}
+.grid>div{display:flex}
+.grid input{flex:1 0 125px}
+.grid>div:first-child input{font-weight:bold;background:#f3efff}
+@media(max-width:540px){.root{padding:4px}.card{padding:9px}.card input,.root .card textarea{font-size:16px}.row strong{width:100%}}
