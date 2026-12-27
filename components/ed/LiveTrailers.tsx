@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+import styles from './Trailers.module.css';
 import { useEffect, useState } from 'react';
 import { EdImg } from './ui';
 import TrailerButton from '../article/TrailerButton';
@@ -40,7 +42,10 @@ export default function LiveTrailers({ initial }: { initial: EdVideo[] }) {
   return (
       <section className={s.trailers}>
         <div className={s.wrap}>
-          <h2 className={s.heading}>Trailery</h2>
+          <div className={styles.bar}>
+            <h2 className={s.heading}>Trailery</h2>
+            <Link href="/trailery" className={styles.all}>Všechny trailery <span aria-hidden="true">→</span></Link>
+          </div>
           <div className={s.clips}>
             {videos.map(v => (
               <div key={v.youtubeId + v.title}>

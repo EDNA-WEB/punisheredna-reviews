@@ -58,7 +58,9 @@ function load(file) {
   new Function('exports','require','fetch','process',js)(api,k=>mock[k],fetchMock,{env:{TMDB_READ_ACCESS_TOKEN:'test'}});
   return api;
 }
-const {parseFeed} = load('lib/studioTrailers.ts');
+const studio = load('lib/studioTrailers.ts');
+Object.assign(mock['./studioTrailers'],studio,{studioTrailers:async()=>[]});
+const {parseFeed,preferCzech,variant}=studio;
 const {syncTrailers,latestTrailer,matchFilm}=load('lib/trailerSync.ts');
 const {homeTrailers}=load('lib/homeTrailers.ts');
 (async()=>{
@@ -71,6 +73,17 @@ const {homeTrailers}=load('lib/homeTrailers.ts');
   assert.equal(matchFilm(release,[film,film]),undefined);
   assert.equal(matchFilm(release,[{...film,adult:true}]),undefined);
   assert.equal(parseFeed(entry.replace('Official','Reaction'),Date.now()).length,0);
+  const make=(key, name, hours,tmdbId=1)=>({key,tmdbId,date:new Date(1000000000-hours*3600000),...variant(name,true)});
+  const dubbed=make('dub','Oficiální trailer (dabing)',6);
+  const subs=make('sub','Trailer (titulky)',3);
+  const en=make('en','Official Trailer',0);
+  const second=make('second','Official Trailer 2',0);
+  assert.equal(preferCzech([dubbed,subs,en])[0].key,'dub');
+  assert.equal(preferCzech([subs,en])[0].key,'sub');
+  assert.equal(preferCzech([subs,second])[0].key,'second');
+  assert.equal(preferCzech([make('old','Trailer (dabing)',99),en])[0].key,'en');
+  assert.equal(preferCzech([make('old','Teaser Trailer (dabing)',1),en])[0].key,'en');
+  assert.deepEqual(preferCzech([dubbed,en,make('other','Trailer',1,2)]).map(t=>t.key),['dub','other']);
   const batch=await Promise.all([syncTrailers(),syncTrailers()]);
   assert.equal(batch.filter(r=>r.skipped).length,1);
   assert.equal(rows.length,4);

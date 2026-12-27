@@ -1,3 +1,4 @@
+import { languageRank } from './studioTrailers';
 import { unstable_cache } from 'next/cache';
 import { prisma } from './prisma';
 import { publishedNewsFilterForMember, movieVisibleFilter } from './publishedFilter';
@@ -97,7 +98,7 @@ export const getCachedMovieVideos = unstable_cache(
     });
     // Promote the latest homepage trailer while preserving editorial ordering for other videos.
     const latest = videos.filter(v => v.category === 'trailer' && v.featuredOnHome)
-      .sort((a,b) => +b.createdAt - +a.createdAt || a.id.localeCompare(b.id))[0];
+      .sort((a,b) => +b.createdAt - +a.createdAt || languageRank(b.title) - languageRank(a.title) || a.id.localeCompare(b.id))[0];
     return latest ? [latest, ...videos.filter(v => v.id !== latest.id)] : videos;
   },
   ['movie-videos-latest'],

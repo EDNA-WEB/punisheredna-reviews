@@ -1,3 +1,4 @@
+import { languageRank } from './studioTrailers';
 import { prisma } from './prisma';
 import { youtubeVideoId } from './markdown';
 import { sharpImage } from './imageQuality';
@@ -8,11 +9,12 @@ export async function homeTrailers(): Promise<EdVideo[]> {
     where: { category: 'trailer', featuredOnHome: true, episodeId: null, seasonId: null,
       movie: { approved: true, contentType: 'Film' } },
     orderBy: [{ createdAt: 'desc' }, { id: 'asc' }], take: 60,
-    select: { movieId: true, url: true, title: true, previewImage: true,
+    select: { createdAt: true, movieId: true, url: true, title: true, previewImage: true,
       movie: { select: { slug: true, title: true } } }
   });
   const result: EdVideo[] = [];
   const movies = new Set<string>();
+  rows.sort((a,b) => +b.createdAt - +a.createdAt || languageRank(b.title) - languageRank(a.title));
   for (const row of rows) {
     const youtubeId = youtubeVideoId(row.url);
     if (!youtubeId || movies.has(row.movieId) || result.some(t => t.youtubeId === youtubeId)) continue;
