@@ -356,6 +356,12 @@ export const getCachedKinoPremieres = unstable_cache(
     const movieRows = await prisma.moviePremiereDate.findMany({
       where: {
         country: 'CZ', type: 'KINO',
+        OR: [
+          {id:{startsWith:'ufd27-'}},
+          {releaseDate:{lt:new Date('2027-01-01')}},
+          {releaseDate:{gte:new Date('2028-01-01')}},
+          {movie:{premiereDates:{none:{id:{startsWith:'ufd27-'},country:'CZ',type:'KINO'}}}}
+        ],
         releaseDate: { gte: new Date(rangeStartISO), lt: new Date(rangeEndISO) },
         movie: { approved: true, contentType: 'Film' }
       },
@@ -363,12 +369,10 @@ export const getCachedKinoPremieres = unstable_cache(
       select: { id:true, movieId:true, releaseDate:true, movie:{select:{id:true,slug:true,title:true,originalTitle:true,year:true,genres:true,poster:true,countries:true,nowShowing:true,director:true,cast:true,contentType:true}} }
     });
 
-    // Prefer a confirmed Czech schedule over an older imported date for the same title.
-    const planned = new Set(movieRows.filter(r=>r.id.startsWith('ufd27-')).map(r=>r.movieId));
     const seenMovieIds = new Set<string>();
     const movies: (typeof movieRows)[number]['movie'][] & { releaseDate: Date }[] = [] as any;
     for (const row of movieRows) {
-      if (seenMovieIds.has(row.movieId) || (planned.has(row.movieId) && !row.id.startsWith("ufd27-"))) continue;
+      if (seenMovieIds.has(row.movieId)) continue;
       seenMovieIds.add(row.movieId);
       (movies as any).push({ ...row.movie, releaseDate: row.releaseDate });
     }
@@ -385,8 +389,8 @@ export const getCachedKinoPremieres = unstable_cache(
 
     return { movies, people };
   },
-  ['kino-premieres-cz-2027'],
-  { revalidate: 30 }
+  ['kino-premieres-cz-2027-v2'],
+  { revalidate: 600 }
 );
 
 export const getCachedVodPremieres = unstable_cache(

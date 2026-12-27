@@ -41,7 +41,7 @@ async function match(e:Entry) {
 }
 
 const select = {id:true,slug:true,title:true,originalTitle:true,tmdbId:true,approved:true,poster:true,genres:true,cast:true,year:true,synopsis:true,director:true,runtimeMinutes:true,countries:true,distributor:true};
-async function syncOne(e:Entry) {
+export async function syncOne(e:Entry) {
   const tmdbId = await match(e);
   const hits = await prisma.movie.findMany({where:{contentType:'Film',OR:[
     {id:uid(e)}, ...(tmdbId ? [{tmdbId}] : []),
@@ -83,33 +83,41 @@ async function syncOne(e:Entry) {
   });
 }
 
-// Resumable, bounded production backfill. No network or import work in the rendering path.
+// The initial 2027 import is complete. Public visits may refresh missing
+// metadata on imported records only, never recreate removed films or dates.
 export function queueCinemaBackfill() {
-  if (process.env.VERCEL_ENV!=='production' || !process.env.TMDB_READ_ACCESS_TOKEN) return;
+  if (process.env.VERCEL_ENV!=='production' || !process.env.TMDB_READ_ACCESS_TOKEN || Date.now()>=Date.UTC(2028,0,1)) return;
   after(async()=>{
-    const deadline=Date.now()+43000;
-    const keys=named.map(e=>'cinema48:'+uid(e));
-    const done = new Set((await prisma.rateLimitBucket.findMany({where:{key:{in:keys}},select:{key:true}})).map(r=>r.key));
-    if (done.size===keys.length) return;
-    const lock='cinema48:running';
-    await prisma.rateLimitBucket.deleteMany({where:{key:lock,resetAt:{lt:new Date()}}});
-    const claim=await prisma.rateLimitBucket.createMany({data:[{key:lock,resetAt:new Date(Date.now()+65000)}],skipDuplicates:true});
+    const now=Date.now();
+    const key='cinema27:metadata:'+Math.floor(now/604800000);
+    const claim=await prisma.rateLimitBucket.createMany({
+      data:[{key,resetAt:new Date(now+8*86400000)}],skipDuplicates:true
+    });
     if (!claim.count) return;
-    try {
-      const remaining=named.filter(e=>!done.has('cinema48:'+uid(e)));
-      let next=0;
-      async function worker(){
-        while (next<remaining.length && Date.now()<deadline) {
-          const e=remaining[next++];
-          try {
-            await syncOne(e);
-            await prisma.rateLimitBucket.createMany({data:[{key:'cinema48:'+uid(e),resetAt:new Date('2028-02-01')}],skipDuplicates:true});
-          } catch(error) {console.error('[cinema 2027]',e.key,error);}
-        }
+    const ids=named.map(uid);
+    const items=await prisma.movie.findMany({where:{id:{in:ids},approved:true,
+      OR:[{poster:null},{synopsis:null},{tmdbId:null}]},select});
+    let next=0;
+    async function worker() {
+      while(next<items.length && Date.now()<now+43000) {
+        const old=items[next++];
+        const e=named.find(r=>uid(r)===old.id)!;
+        try {
+          const id=old.tmdbId || await match(e);
+          if (!id) continue;
+          if (!old.tmdbId && await prisma.movie.findFirst({where:{tmdbId:id,contentType:'Film'},select:{id:true}})) continue;
+          const d=await tmdbGetDetails(id,'movie',AbortSignal.timeout(6000));
+          if (d.adult || d.tmdbId!==id) continue;
+          const fields={tmdbId:id,poster:d.poster,genres:d.genres,cast:d.cast,synopsis:d.synopsis,
+            runtimeMinutes:d.runtimeMinutes,countries:d.countries,director:d.director};
+          const data=Object.fromEntries(Object.entries(fields).filter(([k,v])=>v && !old[k as keyof typeof old]));
+          if(Object.keys(data).length) await prisma.movie.updateMany({
+            where:{id:old.id,approved:true,tmdbId:old.tmdbId,poster:old.poster,synopsis:old.synopsis},data
+          });
+        } catch(error) {console.error('[cinema metadata]',old.id,error);}
       }
-      await Promise.all([worker(),worker(),worker(),worker()]);
-      revalidatePath('/kino/rocny-prehlad');
-      revalidatePath('/kino');
-    } finally {await prisma.rateLimitBucket.deleteMany({where:{key:lock}});}
+    }
+    await Promise.all([worker(),worker(),worker()]);
+    revalidatePath('/kino/rocny-prehlad');
   });
 }

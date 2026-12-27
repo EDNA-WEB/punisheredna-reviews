@@ -189,7 +189,14 @@ export type HomePremiere = { id: string; slug: string; title: string; poster: st
 
 export async function getUpcomingPremieres(limit = 8, isMember = false): Promise<HomePremiere[]> {
   const rows = await prisma.moviePremiereDate.findMany({
-    where: { releaseDate: { gte: new Date(new Date().setHours(0, 0, 0, 0)) }, type: 'KINO', country: 'CZ', movie: { approved: true, contentType: 'Film', ...movieVisibleFilter(isMember) } },
+    where: { releaseDate: { gte: new Date(new Date().setHours(0, 0, 0, 0)) }, type: 'KINO', country: 'CZ',
+      OR: [
+          {id:{startsWith:'ufd27-'}},
+          {releaseDate:{lt:new Date('2027-01-01')}},
+          {releaseDate:{gte:new Date('2028-01-01')}},
+          {movie:{premiereDates:{none:{id:{startsWith:'ufd27-'},country:'CZ',type:'KINO'}}}}
+        ],
+      movie: { approved: true, contentType: 'Film', ...movieVisibleFilter(isMember) } },
     orderBy: { releaseDate: 'asc' },
     take: 60,
     select: { releaseDate: true, movie: { select: { id: true, title: true, slug: true, poster: true, genres: true } } }
