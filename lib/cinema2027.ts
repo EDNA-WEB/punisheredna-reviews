@@ -14,7 +14,8 @@ const uid = (e:Entry) => 'ufd27-' + e.key;
 const names = (e:Entry) => [e.title,e.original];
 const norm = (v:string) => slugify(v || '').replace(/-/g,'');
 const specialYears: Record<number,string> = {29:'1970',67:'1977',106:'1977',154:'1982',158:'2014',159:'2020'};
-const years = (e:Entry) => specialYears[e.key] ? [specialYears[e.key]] : ['2025','2026','2027','2028'];
+const years = (e:Entry) => specialYears[e.key] ? [specialYears[e.key]] :
+  [-2,-1,0,1].map(n=>String(Number(e.date.slice(0,4)||2027)+n));
 
 async function match(e:Entry) {
   async function lookup(path:string):Promise<Hit[]> {
@@ -67,7 +68,7 @@ export async function syncOne(e:Entry) {
       select:{id:true}
     }) : await tx.movie.create({data:{
       ...fields,id:uid(e),slug:(slugify(title)||'film')+'-'+uid(e),title,contentType:'Film',approved:true,
-      year:d?.year || specialYears[e.key] || '2027', releaseDate:premiere,
+      year:d?.year || specialYears[e.key] || e.date.slice(0,4) || '2027', releaseDate:premiere,
       screenplay:d?.screenplay || null, music:d?.music || null, cinematography:d?.cinematography || null,
       tags:d?.tags || null,budget:d?.budget,boxOffice:d?.boxOffice,
       photos:{create:(d?.photoUrls||[]).map((url:string,order:number)=>({thumbnail:url,full:url,order}))},
@@ -76,7 +77,12 @@ export async function syncOne(e:Entry) {
     if (!premiere) return;
     const where = {movieId:movie.id,country:'CZ',type:'KINO'};
     const same = await tx.moviePremiereDate.findFirst({where:{...where,releaseDate:premiere}});
-    if (!same) await tx.moviePremiereDate.upsert({
+    const previous=await tx.moviePremiereDate.findUnique({where:{id:uid(e)}});
+    if(previous && previous.movieId!==movie.id) throw Error('Conflicting UFD profile');
+    if(previous && +previous.releaseDate!==+premiere) {
+      await tx.movie.updateMany({where:{id:movie.id,releaseDate:previous.releaseDate},data:{releaseDate:premiere}});
+    }
+    if (!same || previous) await tx.moviePremiereDate.upsert({
       where:{id:uid(e)},create:{id:uid(e),...where,releaseDate:premiere,distributor:e.distributor},
       update:{releaseDate:premiere,distributor:e.distributor}
     });

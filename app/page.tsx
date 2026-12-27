@@ -1,3 +1,4 @@
+import { daily } from '@/lib/dailyCatalog';
 import { after } from 'next/server';
 import { syncTrailers } from '@/lib/trailerSync';
 import EdHome from '@/components/ed/EdHome';
@@ -13,8 +14,12 @@ export default async function HomePage() {
   if (process.env.VERCEL_ENV === 'production' && Date.now() >= nextCheck) {
     nextCheck = Date.now() + 120000;
     after(async () => {
-      try { await syncTrailers(); }
-      catch (error) { console.error('[trailer fallback]', error); }
+      const tasks:Promise<unknown>[]=[syncTrailers()];
+      const hour=new Date().getUTCHours();
+      if(hour>=6) tasks.push(daily('catalog','fallback'));
+      if(hour>=7) tasks.push(daily('cinema','fallback'));
+      const results=await Promise.allSettled(tasks);
+      for(const row of results) if(row.status==='rejected') console.error('[fallback]',row.reason);
     });
   }
   const data = await loadEdHome();

@@ -28,7 +28,7 @@ export default async function Premieres({ kind, mode, sp }: { kind: 'kino' | 'vo
   const start = mode === 'month' ? new Date(year, month - 1, 1) : new Date(year, 0, 1);
   const end = mode === 'month' ? new Date(year, month, 1) : new Date(year + 1, 0, 1);
   const annual = kind==='kino' && mode==='year' && year===2027;
-  const waiting = annual ? plan.filter(e=>!e.date && !e.slot) : [];
+  let waiting = annual ? plan.filter(e=>!e.date && !e.slot) : [];
   const announced = annual ? await prisma.movie.findMany({
     where:{approved:true,contentType:'Film',OR:[
       {id:{in:waiting.map(e=>'ufd27-'+e.key)}},
@@ -42,6 +42,8 @@ export default async function Premieres({ kind, mode, sp }: { kind: 'kino' | 'vo
   const { movies } = await load(start.toISOString(), end.toISOString());
   const list = (movies as any[]).filter((m) => m.releaseDate).map((m) => ({ ...m, releaseDate: new Date(m.releaseDate) }));
 
+  if(annual) waiting=waiting.filter(e=>!list.some(m=>m.id==='ufd27-'+e.key ||
+    [m.title,m.originalTitle].some(t=>t && [e.title,e.original].includes(t))));
   const base = kind === 'kino' ? '/kino' : '/vod';
   const title = kind === 'kino' ? 'V kinech' : 'Streaming';
   const sub =
@@ -115,7 +117,7 @@ export default async function Premieres({ kind, mode, sp }: { kind: 'kino' | 'vo
           <details><summary>Rezervované termíny bez konečného názvu</summary>
             <ul>{plan.filter(e=>e.slot).map(e=><li key={e.key}>{new Date(e.date).toLocaleDateString('cs-CZ')} · {e.distributor} · {e.original}</li>)}</ul>
           </details>
-          <p>Zdroj plánu · <a href="https://ufd.cz/plan-premier-ufd-c-482026">Unie filmových distributorů, 48/2026</a>. Termíny se mohou změnit.</p>
+          <p>Výchozí plán · <a href="https://ufd.cz/plan-premier-ufd-c-482026">Unie filmových distributorů, 48/2026</a>. Termíny se mohou změnit.</p>
         </section>}
       </div>
     </div>
