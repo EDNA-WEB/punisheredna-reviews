@@ -1,5 +1,6 @@
 'use client';
 
+import { Chevron, PlayIcon } from './TrailerIcons';
 import Link from 'next/link';
 import styles from './Trailers.module.css';
 import { useEffect, useState } from 'react';
@@ -44,14 +45,14 @@ export default function LiveTrailers({ initial }: { initial: EdVideo[] }) {
         <div className={s.wrap}>
           <div className={styles.bar}>
             <h2 className={s.heading}>Trailery</h2>
-            <Link href="/trailery" className={styles.all}>Všechny trailery <span aria-hidden="true">→</span></Link>
+            <Link href="/trailery" className={styles.all}>Všechny trailery<Chevron /></Link>
           </div>
           <div className={s.clips}>
             {videos.map(v => (
               <div key={v.youtubeId + v.title}>
-                <TrailerButton youtubeId={v.youtubeId} title={v.title} className={s.play}>
+                <TrailerButton youtubeId={v.youtubeId} title={v.title} className={styles.play}>
                   <EdImg src={v.image} className={s.preview} />
-                  <span aria-hidden="true">▶</span>
+                  <PlayIcon />
                 </TrailerButton>
                 <a href={v.href}>{v.title}</a>
               </div>

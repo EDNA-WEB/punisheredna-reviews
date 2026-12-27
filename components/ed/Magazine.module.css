@@ -49,9 +49,8 @@
 .amount>b,.chart b{font-size:14px;font-weight:600}
 .trailers{background:#101012;color:white;padding:28px 0 32px;margin-top:0}
 .clips,.posters{display:grid;gap:20px;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:20px}
-.play{display:block;position:relative;width:100%;margin-bottom:10px}
-.play span{display:grid;place-items:center;position:absolute;bottom:12px;left:12px;background:#11101ebd;color:white;border:1px solid #fffa;border-radius:50%;width:36px;height:36px;font-size:14px;padding-left:2px}
-.play:hover span{background:var(--violet)}
+.clips a{display:block;margin-top:10px}
+.clips>div{min-width:0}
 .clips a,.posters b{font-size:15px;font-weight:550;line-height:1.35}
 .wrap:last-child>section{margin-top:40px}
 .posters{grid-template-columns:repeat(6,minmax(0,1fr))}
@@ -78,7 +77,12 @@
   .filters h2{width:100%;margin-bottom:4px}
   .filters :is(input,select){width:calc(50% - 4px);min-height:40px;padding-inline:6px}
   .story h3{font-size:16px}
-  .clips,.posters{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:76%;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 12px}
+  .trailers{padding:16px 0 22px}
+  .clips{display:flex;flex-direction:column;gap:14px;margin-top:14px}
+  .clips>div+div{display:grid;grid-template-columns:37% minmax(0,1fr);align-items:center;gap:14px;border-top:1px solid #ffffff24;padding-top:14px}
+  .home .clips>div+div a{margin:0;font-size:17px}
+  .home .clips>div:first-child a{font-size:21px}
+  .posters{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:76%;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 12px}
   .posters{grid-auto-columns:41%}
-  .clips>*,.posters>*{scroll-snap-align:start}
+  .posters>*{scroll-snap-align:start}
 }

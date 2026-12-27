@@ -1,3 +1,4 @@
+import { Chevron, PlayIcon } from '@/components/ed/TrailerIcons';
 import type { Prisma } from '@prisma/client';
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
@@ -40,10 +41,21 @@ export default async function Archive({ searchParams }: {
     <div className={styles.archive}>
       <div className={styles.bar}>
         <h1>Trailery</h1>
-        <Link href="/">← Na úvod</Link>
+        <Link href="/"><Chevron back /> Na úvod</Link>
       </div>
       <form className={styles.filters} action="/trailery" method="get">
         <input name="q" type="search" maxLength={100} defaultValue={q} placeholder="Hledat film nebo seriál…" aria-label="Název filmu nebo seriálu" />
+        <button type="submit" aria-label="Hledat">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 5 5"/></svg>
+        </button>
+        <details className={styles.options}>
+          <summary>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+              <path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/>
+            </svg>
+            Filtry {[lang!=='all',type!=='all',sort!=='desc'].filter(Boolean).length || ''}
+          </summary>
+          <div>
         <select name="type" aria-label="Typ titulu" defaultValue={type}>
           <option value="all">Vše</option><option value="film">Filmy</option><option value="tv">Seriály</option>
         </select>
@@ -54,7 +66,9 @@ export default async function Archive({ searchParams }: {
           <option value="desc">Od nejnovějších</option>
           <option value="asc">Od nejstarších</option>
         </select>
-        <button type="submit">Hledat</button>
+        <button type="submit">Použít filtry</button>
+          </div>
+        </details>
       </form>
       <div className={styles.summary}>
         <span>Počet trailerů · {count.toLocaleString('cs-CZ')}</span>
@@ -71,7 +85,7 @@ export default async function Archive({ searchParams }: {
           return <article key={v.id}>
             <TrailerButton youtubeId={id} title={title} className={styles.play}>
               <img loading="lazy" src={v.previewImage ? sharpImage(v.previewImage,400) : 'https://img.youtube.com/vi/'+id+'/hqdefault.jpg'} alt="" />
-              <span aria-hidden="true">▶</span>
+              <PlayIcon />
               {language && <strong>{language}</strong>}
             </TrailerButton>
             <h2><Link href={'/movie/'+v.movie.slug+(v.season?'/sezona/'+v.season.number:'')}>{name}</Link></h2>
@@ -80,9 +94,9 @@ export default async function Archive({ searchParams }: {
         })}
       </div>
       {pages > 1 && <nav aria-label="Stránky trailerů" className={styles.pages}>
-        {page>1 && <Link href={href(page-1)}>← Zpět</Link>}
+        {page>1 && <Link href={href(page-1)}><Chevron back /> Zpět</Link>}
         <span>{page} / {pages}</span>
-        {page<pages && <Link href={href(page+1)}>Další →</Link>}
+        {page<pages && <Link href={href(page+1)}>Další <Chevron /></Link>}
       </nav>}
     </div>
   );
