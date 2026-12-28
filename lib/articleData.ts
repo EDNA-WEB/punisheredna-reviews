@@ -114,11 +114,11 @@ export async function loadArticleMovie(
 
 // Najčítanejšie články daného typu za posledných 30 dní (bez aktuálneho).
 // isMember: nečlenovia (a zdieľaná verzia) nesmú vidieť novinky, ktoré sú ešte len v 10-hodinovom predstihu pre Golden Ticket.
-export async function loadMostRead(type: 'news' | 'blog', excludeId: string, img: ImgFn, label: string, isMember = false): Promise<ArticleCard[]> {
+export async function loadMostRead(type: 'news' | 'blog', excludeId: string, img: ImgFn, label: string, isMember = false,englishIds?:string[]): Promise<ArticleCard[]> {
   const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
   const counts = await prisma.articleView.groupBy({
     by: ['targetId'],
-    where: { targetType: type, createdAt: { gte: since } },
+    where: { targetType: type, ...(englishIds?{targetId:{in:englishIds}}:{}), createdAt: { gte: since } },
     _count: { targetId: true },
     orderBy: { _count: { targetId: 'desc' } },
     take: 8
@@ -141,16 +141,16 @@ export async function loadMostRead(type: 'news' | 'blog', excludeId: string, img
 }
 
 // „Mohlo by vás zajímat“ — najprv podľa štítkov, doplnené najnovšími.
-export async function loadRelated(type: 'news' | 'blog', excludeId: string, tags: string[], img: ImgFn, label: string, isMember = false, movieId?:string|null): Promise<ArticleCard[]> {
+export async function loadRelated(type: 'news' | 'blog', excludeId: string, tags: string[], img: ImgFn, label: string, isMember = false, movieId?:string|null,englishIds?:string[]): Promise<ArticleCard[]> {
   if (type === 'news') {
     const sel = { id: true, title: true, slug: true, coverImage: true, body: true } as const;
     const byTags = tags.length||movieId
-      ? await prisma.newsPost.findMany({ where: { id: { not: excludeId }, AND:[publishedNewsFilterForMember(isMember),{OR:[{tags:{hasSome:tags}},...(movieId?[{movieId}]:[])]}] }, orderBy: { createdAt: 'desc' }, take: 4, select: sel })
+      ? await prisma.newsPost.findMany({ where: { id: { not: excludeId,in:englishIds }, AND:[publishedNewsFilterForMember(isMember),{OR:[{tags:{hasSome:tags}},...(movieId?[{movieId}]:[])]}] }, orderBy: { createdAt: 'desc' }, take: 4, select: sel })
       : [];
     const fill =
       byTags.length < 4
         ? await prisma.newsPost.findMany({
-            where: { id: { notIn: [excludeId, ...byTags.map((b) => b.id)] }, ...publishedNewsFilterForMember(isMember) },
+            where: { id: { in:englishIds,notIn: [excludeId, ...byTags.map((b) => b.id)] }, ...publishedNewsFilterForMember(isMember) },
             orderBy: { createdAt: 'desc' },
             take: 4 - byTags.length,
             select: sel

@@ -1,6 +1,6 @@
 import {getServerSession} from 'next-auth';
 import {authOptions} from '@/lib/auth';
-import {publishedEditions} from '@/lib/publishedEditions';
+import {publishedEditions,publicEnglishIds} from '@/lib/publishedEditions';
 import {computeBlendedPercent} from '@/lib/rating';
 import {returnStatus} from '@/lib/kfReturn';
 import {moneyEN,englishGenre} from '@/lib/englishLabels';
@@ -53,7 +53,7 @@ export default async function Profile({params}:Props){
  viewerId?prisma.watchlistItem.findUnique({where:{userId_movieId:{movieId,userId:viewerId}},select:{id:true}}):null,
  viewerId?prisma.movieDiscussionFollow.findUnique({where:{userId_movieId:{movieId,userId:viewerId}},select:{movieId:true}}):null,
  prisma.comment.findMany({where:{movieId,parentId:null},orderBy:{createdAt:'desc'},include:{user:{select:{name:true,role:true,avatar:true}},likes:true,replies:{orderBy:{createdAt:'asc'},include:{user:{select:{name:true,role:true,avatar:true}},likes:true}}}}),
- prisma.newsPost.findMany({where:{movieId,isDraft:false,OR:[{publishAt:null},{publishAt:{lte:new Date()}}]},select:{slug:true,title:true,coverImage:true,createdAt:true,publishAt:true},take:4,orderBy:{createdAt:'desc'}})
+ prisma.newsPost.findMany({where:{movieId,id:{in:await publicEnglishIds()},isDraft:false,OR:[{publishAt:null},{publishAt:{lte:new Date()}}]},select:{slug:true,title:true,coverImage:true,createdAt:true,publishAt:true},take:4,orderBy:{createdAt:'desc'}})
  ]);
  const editions=new Map((await publishedEditions(related.map(n=>n.slug))).map(e=>[e.cs,e]));
  const discussion=comments.map(c=>({...c,createdAt:c.createdAt.toISOString(),replies:c.replies.map(r=>({...r,createdAt:r.createdAt.toISOString()}))}));
@@ -66,7 +66,7 @@ export default async function Profile({params}:Props){
  const credits=[['Director',m.director],['Screenplay',m.screenplay],['Countries',d?.production_countries?.map((country:any)=>country.name).join(', ')],['Distributor',m.distributor],['Budget',theatrical&&m.budget?moneyEN(Number(m.budget)):null],['Worldwide gross',theatrical&&m.boxOffice?moneyEN(Number(m.boxOffice)):null],['Age rating',m.ageRating],['Production',d?.production_companies?.slice(0,3).map((c:any)=>c.name).join(', ')],['Release date',d?.release_date||d?.first_air_date]].filter(pair=>pair[1]).map(([label,value])=>({label,value}));
  return <KfFilm en f={{title:p.title,originalTitle:m.originalTitle,kind:p.label,year:m.year,runtime:m.runtimeMinutes?m.runtimeMinutes+' min':null,genres:d?.genres?.map((g:any)=>g.name)||(m.genres||'').split(',').map(g=>englishGenre(g.trim())).filter(Boolean),poster:p.image,backdrop:m.photos[0]?.thumbnail|| (d?.backdrop_path?'https://image.tmdb.org/t/p/w1280'+d.backdrop_path:null),synopsis:p.summary,facts:[...credits.filter(c=>['Director','Countries'].includes(c.label)),...(date?[{label:'Premiere',value:date.toLocaleDateString('en-GB')}]:[]),...(m.runtimeMinutes?[{label:'Runtime',value:m.runtimeMinutes+' min'}]:[])],credits,percent:computeBlendedPercent(m.ratings,m.tmdbVoteAverage,m.tmdbVoteCount),ratingCount:m.ratings.length,ret,retLine:ret?'Budget '+moneyEN(Number(m.budget))+' · Gross '+moneyEN(Number(m.boxOffice)):null,
  cast:cast.map((c:any)=>{const person=people.find(x=>x.tmdbId===c.id);return {name:c.name,photo:c.profile_path?'https://image.tmdb.org/t/p/w185'+c.profile_path:null,meta:c.character,href:person?'/en/person/'+person.slug:null}}),
- gallery:m.photos.length?m.photos.map(i=>i.thumbnail):(d?.images?.backdrops||[]).slice(0,9).map((b:any)=>'https://image.tmdb.org/t/p/w500'+b.file_path),news:related.map(n=>{const e=editions.get(n.slug);return {title:e?.title||n.title+' (CS)',href:e?'/en/news/'+e.slug:'/news/'+n.slug,image:n.coverImage,date:(n.publishAt||n.createdAt).toLocaleDateString('en-GB')}}),
+ gallery:m.photos.length?m.photos.map(i=>i.thumbnail):(d?.images?.backdrops||[]).slice(0,9).map((b:any)=>'https://image.tmdb.org/t/p/w500'+b.file_path),news:related.filter(n=>editions.has(n.slug)).map(n=>{const e=editions.get(n.slug);return {title:e?.title||n.title+' (CS)',href:e?'/en/news/'+e.slug:'/news/'+n.slug,image:n.coverImage,date:(n.publishAt||n.createdAt).toLocaleDateString('en-GB')}}),
  seasons:m.seasons.map(season=>({href:'/en/movie/'+key+'/season/'+season.number,label:'Season '+season.number,meta:[season.year,season.episodeCount+' episodes'].filter(Boolean).join(' · ')}))}}
  actions={<>{p.video&&<TrailerButton youtubeId={p.video} title={p.title}/>}{viewerId?<WatchlistButton movieId={movieId} initialInWatchlist={!!watch}/>:<a className="kf-btn gd" href={'/en/login?callbackUrl='+encodeURIComponent('/en/movie/'+key)}>Watchlist</a>}</>}
  discussion={<MovieDiscussionSection movieId={movieId} comments={discussion} viewerId={viewerId} isAdmin={user?.role==='ADMIN'} isFollowing={!!follow}/>}

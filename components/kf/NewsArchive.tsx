@@ -1,4 +1,4 @@
-import {publishedEditions} from '@/lib/publishedEditions';
+import {publishedEditions,publicEnglishIds} from '@/lib/publishedEditions';
 import { newsIdsByDate, byIds } from '@/lib/newsOrder';
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
@@ -19,7 +19,7 @@ export default async function NewsArchive(props: { searchParams: Promise<{ page?
   const en=!!props.en;
   const sp = await props.searchParams;
   const tag = sp?.tag?.trim() || null;
-  const filter = { ...publishedNewsFilterForMember(true), ...(tag ? { tags: { has: tag } } : {}) };
+  const filter = { ...(en?{id:{in:await publicEnglishIds()}}:{}), ...publishedNewsFilterForMember(true), ...(tag ? { tags: { has: tag } } : {}) };
 
   const total = await prisma.newsPost.count({ where: filter });
   const totalPages = Math.max(1, 1 + Math.ceil(Math.max(0, total - FIRST_PAGE) / PAGE_SIZE));
@@ -34,7 +34,7 @@ export default async function NewsArchive(props: { searchParams: Promise<{ page?
   });
   const rows = byIds(rows0, ids);
   const translations=new Map((en?await publishedEditions(rows.map(n=>n.slug),true):[]).map(t=>[t.cs,t]));
-  const news = rows.map((n) => {
+  const news = rows.filter(n=>!en||translations.has(n.slug)).map((n) => {
     const translated=translations.get(n.slug);
     const at = n.publishAt && n.publishAt < new Date() ? n.publishAt : n.createdAt;
     return {

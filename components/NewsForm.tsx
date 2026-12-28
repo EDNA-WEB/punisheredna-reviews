@@ -20,6 +20,7 @@ type Tab = 'text' | 'foto' | 'zarazeni' | 'publikovani';
 
 export default function NewsForm({ initial, authorName,editorId,draftOnly=false }: { editorId:string;draftOnly?:boolean;initial?: Initial; authorName?: string | null }) {
   const [en,change]=useState<English>(initial?.en||emptyEnglish);
+  const [enPublic,setEnPublic]=useState(initial?.en?.publicSlug||'');
   const [enStatus,statusEN]=useState('');
   const [englishTab,switchEN]=useState(false);
   const [version,bump]=useState(0);
@@ -183,7 +184,7 @@ export default function NewsForm({ initial, authorName,editorId,draftOnly=false 
         <section className="kf-ed-left" inert={!!loading}>
           <div className="kf-ed-tabs" aria-label="Jazyk článku">
             <button type="button" disabled={busy} aria-selected={!englishTab} onClick={()=>{switchEN(false);setTab('text')}}>Čeština</button>
-            <button type="button" disabled={busy} aria-selected={englishTab} onClick={()=>{switchEN(true);setTab('text')}}>English · {initial?.en?.publicSlug?'Live':en.title?'Draft':'Add'}</button>
+            <button type="button" disabled={busy} aria-selected={englishTab} onClick={()=>{switchEN(true);setTab('text')}}>English · {enPublic?'Live':en.title?'Draft':'Add'}</button>
           </div>
           <div className="kf-ed-tabs" role="tablist">
             {tabs.map((t) => (
@@ -195,6 +196,17 @@ export default function NewsForm({ initial, authorName,editorId,draftOnly=false 
           </div>
 
           <div hidden={tab!=='text'||!englishTab} lang="en">
+            {!draftOnly&&initial?.id&&!wasDraft&&!scheduled&&<button type="button" className="kf-ed-btn acid" disabled={busy||loading!==null} onClick={async()=>{
+              if(!window.confirm('Publish this English version now? The Czech article will stay unchanged.'))return;
+              setLoading('publish');
+              try{
+                const r=await fetch('/api/admin/news/english?id='+encodeURIComponent(initial.id!),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...en,live:true})});
+                if(!r.ok)throw Error();
+                setEnPublic((await r.json()).slug);change({...en,live:false});statusEN('English version published.');
+              }catch{statusEN('Publication failed. Check the title, summary, text and unique slug.')}
+              finally{setLoading(null)}
+            }}>{enPublic?'Update live English version':'Publish English version'}</button>}
+            {enPublic&&<a href={'/en/news/'+enPublic} target="_blank" rel="noopener">View published English article</a>}
             {enStatus&&<p role="status">{enStatus}</p>}
             {initial?.en?.stale&&<p role="alert">The Czech article has changed. Check this edition before publishing.</p>}
             {(['title','summary','slug','seoTitle','description'] as const).map((field,i)=><div className="kf-ed-fld" key={field}>

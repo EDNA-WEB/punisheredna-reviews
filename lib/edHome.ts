@@ -30,9 +30,9 @@ function kickerFor(n: { tags: string[]; movie: { contentType: string } | null })
 
 const t = (name: string | null | undefined) => displayUserName(name || '', () => 'Smazaný uživatel');
 
-export async function loadEdHome(): Promise<EdHomeData> {
+export async function loadEdHome(englishIds?:string[]): Promise<EdHomeData> {
   const [newsRaw, trailers, premieres, top10, weekend, mostRead] = await Promise.all([
-    newsIdsByDate(newsVisible(), 0, 27)
+    newsIdsByDate({...newsVisible(),...(englishIds?{id:{in:englishIds}}:{})}, 0, 27)
       .then((ids) => prisma.newsPost.findMany({
         where: { id: { in: ids } },
         select: {
@@ -54,7 +54,7 @@ export async function loadEdHome(): Promise<EdHomeData> {
     getUpcomingPremieres(24, true).catch(() => []),
     getTop10(null).catch(() => ({ items: [], updatedAt: null })),
     getWeekendBoxOffice().catch(() => null),
-    loadMostReadNews(24 * 7, 5).catch(() => [])
+    loadMostReadNews(24 * 7, 5,englishIds).catch(() => [])
   ]);
 
   const stories: (EdStory & { at: number })[] = newsRaw.map((n, index) => {

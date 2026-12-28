@@ -73,11 +73,11 @@ export async function countNews(): Promise<number> {
 }
 
 // Najčítanejšie za posledných `hours` hodín (podľa záznamov ArticleView).
-export async function loadMostReadNews(hours: number, take = 6): Promise<PortalItem[]> {
+export async function loadMostReadNews(hours: number, take = 6,englishIds?:string[]): Promise<PortalItem[]> {
   const since = new Date(Date.now() - hours * 60 * 60 * 1000);
   const counts = await prisma.articleView.groupBy({
     by: ['targetId'],
-    where: { targetType: 'news', createdAt: { gte: since } },
+    where: { targetType: 'news', ...(englishIds?{targetId:{in:englishIds}}:{}), createdAt: { gte: since } },
     _count: { targetId: true },
     orderBy: { _count: { targetId: 'desc' } },
     take: take * 2

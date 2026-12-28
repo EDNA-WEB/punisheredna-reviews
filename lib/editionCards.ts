@@ -11,5 +11,7 @@ export function localizeStories(base:EdHomeData,cards:EnglishCard[]){
    return {...card(item),kicker:entries.has(item.href)?'News':'Czech edition',dek:entries.get(item.href)?.summary||null,
      date:at?at.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Prague'}):item.date};
  };
- return {...base,lead:base.lead?story(base.lead):null,feed:base.feed.map(story),stories:base.stories.map(story),popular:base.popular.map(card)};
+ const available=(item:{href:string})=>entries.has(item.href);
+ const items=[...(base.lead?[base.lead]:[]),...base.feed].filter(available);
+ return {...base,lead:items.length?story(items[0]):null,feed:items.slice(1).map(story),stories:base.stories.filter(available).map(story),popular:base.popular.filter(available).map(card)};
 }

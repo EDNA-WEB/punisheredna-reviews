@@ -1,5 +1,5 @@
 import type {English} from '@/lib/edition';
-import {publishedEditions} from '@/lib/publishedEditions';
+import {publishedEditions,publicEnglishIds} from '@/lib/publishedEditions';
 import {englishInterface} from '@/lib/englishInterface';
 import type {ArticleCard} from './ArticleView';
 import {coverSet,discoverImage} from '@/lib/discovery';
@@ -69,6 +69,7 @@ export default async function NewsDetail({slug,en,expectedId}:{slug:string;en?:E
     const hits=await prisma.movie.findMany({where:{approved:true,title:{in:news.tags.slice(0,12),mode:'insensitive'}},select:{id:true,title:true},take:3});
     if(hits.length===1&&hits[0].title.length>=4&&original.title.toLowerCase().includes(hits[0].title.toLowerCase()))linkedMovieId=hits[0].id;
   }
+  const englishIds=en?await publicEnglishIds():undefined;
   const [{ movie, trailerYoutubeId, movieTitle }, mostRead, related, authorStats, followRow] = await Promise.all([
     loadArticleMovie(linkedMovieId, {
       en:!!en,viewerId,
@@ -82,8 +83,8 @@ export default async function NewsDetail({slug,en,expectedId}:{slug:string;en?:E
         type: t('clanok.typ', 'Typ')
       }
     }),
-    loadMostRead('news', news.id, plainImg, kicker, true),
-    loadRelated('news', news.id, news.tags, plainImg, kicker, true,linkedMovieId),
+    loadMostRead('news', news.id, plainImg, kicker, true,englishIds),
+    loadRelated('news', news.id, news.tags, plainImg, kicker, true,linkedMovieId,englishIds),
     loadAuthorStats(news.author.id, { reviews: t('clanok.recenze', 'Recenze'), articles: t('clanok.clanky', 'Články') }),
     viewerId && viewerId !== news.author.id
       ? prisma.follow.findUnique({ where: { followerId_followingId: { followerId: viewerId, followingId: news.author.id } }, select: { id: true } })
@@ -184,9 +185,9 @@ export default async function NewsDetail({slug,en,expectedId}:{slug:string;en?:E
             articleAuthorId={news.author.id}
           />
         }
-        mostRead={mostRead.map(card)}
+        mostRead={mostRead.filter(c=>!en||translations.has(c.href||"")).map(card)}
         mostReadTitle={t('clanok.nejctenejsi', 'Nejčtenější')}
-        related={related.map(card)}
+        related={related.filter(c=>!en||translations.has(c.href||"")).map(card)}
         sharePath={path}
         notice={
           news.isDraft ? (

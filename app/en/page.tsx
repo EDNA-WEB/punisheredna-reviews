@@ -1,12 +1,12 @@
 import EdHome from '@/components/ed/EdHome';
 import {loadEdHome} from '@/lib/edHome';
-import {publishedEditions} from '@/lib/publishedEditions';
+import {publishedEditions,publicEnglishIds} from '@/lib/publishedEditions';
 import {localizeStories} from '@/lib/editionCards';
 import {prisma} from '@/lib/prisma';
 import {englishGenre} from '@/lib/englishLabels';
 export const metadata={title:'Movies, TV and entertainment news',description:'Browse movies, TV shows, trailers and English features from KrálFilmu.',alternates:{canonical:'/en'}};
 export default async function Home(){
- const base=await loadEdHome();
+ const base=await loadEdHome(await publicEnglishIds());
  const stories=[...(base.lead?[base.lead]:[]),...base.feed,...base.stories,...base.popular];
  const links=[...base.premieres,...base.top10,...base.videos,...(base.boxOffice?.items||[])];
  const [cards,rows]=await Promise.all([
