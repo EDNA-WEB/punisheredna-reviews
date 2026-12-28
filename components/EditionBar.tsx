@@ -22,10 +22,8 @@ export default function EditionBar({foreign}:{foreign:boolean}){
  if(en||path.startsWith('/admin'))return null;
  const dest=path.startsWith('/movie/')?'/en'+path:article?'/en/news/'+article:({'/filmy':'/en/movies','/serialy':'/en/tv','/kino':'/en/cinema','/trailery':'/en/trailers','/box-office':'/en/box-office','/novinky':'/en/news'} as Record<string,string>)[path]||'/en';
  return <aside className={s.languages} aria-label="Jazyk">
- {offer&&<span lang="en">Read KrálFilmu in English?</span>}
- <div><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M3 12h18"/></svg>
- {offer?<button type="button" onClick={()=>remember('cs')}>Stay in Czech</button>:<span aria-current="true">Čeština</span>}<i aria-hidden="true"/>
- <a lang="en" href={dest} onClick={()=>remember('en')}>English</a></div>
+ <a lang="en" href={dest} onClick={()=>remember('en')} title="English edition" aria-label="Switch to English">{offer?'English?':'EN'}</a>
+ {offer&&<button type="button" aria-label="Stay in Czech" onClick={()=>remember('cs')}>×</button>}
  </aside>;
 }
 export function Czech({href='/'}:{href?:string}){

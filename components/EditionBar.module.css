@@ -1,7 +1,5 @@
-.languages{display:flex;flex-flow:column;align-items:center;gap:8px;margin:0 auto 22px;color:#b1bac8;font:500 13px/1.35 system-ui,sans-serif;letter-spacing:normal;text-transform:none}
-.languages>div{display:inline-flex;align-items:center;gap:10px;padding:0 15px;border:1px solid #ffffff24;background:#ffffff06;border-radius:30px}
-.languages i{height:13px;width:1px;background:#ffffff38}
-.languages svg{color:#a7b3c5}
-.languages div span{color:white;font-weight:650}
-.languages div a,.languages div button{display:inline-flex;align-items:center;min-height:40px;padding:0 3px;color:#c5ccda;font:inherit;text-decoration:none;transition:color .15s;cursor:pointer}
-.languages div a:hover,.languages div button:hover,.languages div a:focus-visible,.languages div button:focus-visible{color:white;text-decoration:underline;text-underline-offset:4px}
+.languages{position:absolute;right:max(6px,env(safe-area-inset-right));bottom:0;display:flex;align-items:center;color:#aab4c1;font:600 11px/1 system-ui,sans-serif;letter-spacing:.045em}
+.languages a,.languages button{display:inline-flex;align-items:center;justify-content:center;min-width:36px;height:32px;padding:0 6px;background:none;border:0;color:inherit;font:inherit;letter-spacing:inherit;text-decoration:none;cursor:pointer}
+.languages button{font-size:15px;min-width:28px}
+.languages a:hover,.languages button:hover,.languages :focus-visible{color:white;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:760px){.languages{right:max(4px,env(safe-area-inset-right))}.languages a,.languages button{height:28px}}
