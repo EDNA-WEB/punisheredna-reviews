@@ -1,4 +1,4 @@
-.profile{padding-bottom:48px;color:#171620}
+.profile{overflow-x:clip;min-width:0;max-width:100%;padding-bottom:48px;color:#171620}
 .profile :is(section,header,div[id]){scroll-margin-top:94px}
 .hero{position:relative;background:#0e0e16;color:white;overflow:hidden}
 .hero>img{width:78%;height:100%;position:absolute;right:0;object-fit:cover;object-position:50% 32%}
@@ -70,7 +70,7 @@
 .bottom{align-items:start;margin:28px 0}
 @media(max-width:850px){
 .profile .intro{display:block;padding-block:175px 22px;min-height:0}
-.intro>div{max-width:none}
+.intro>div{max-width:100%}.rating{flex-wrap:wrap}.actions{flex-wrap:wrap}
 .hero>img{width:100%;height:275px}
 .hero:after{background:linear-gradient(transparent 50px,#0e0e1640 115px,#0e0e16 272px)}
 .intro h1{font-size:42px;margin:9px 0 14px}
