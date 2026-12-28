@@ -1,0 +1,7 @@
+CREATE TABLE IF NOT EXISTS "EnglishNews" (
+ id TEXT PRIMARY KEY REFERENCES "NewsPost"(id) ON DELETE CASCADE,
+ slug TEXT UNIQUE,
+ draft JSONB NOT NULL,
+ published JSONB,
+ source TEXT NOT NULL
+);

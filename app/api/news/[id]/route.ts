@@ -1,3 +1,5 @@
+import {english} from '@/lib/edition';
+import {ready,saveEN} from '@/lib/englishNews';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
@@ -17,6 +19,9 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }
   if (!session) return NextResponse.json({ error: 'Nemáš oprávnění k této akci.' }, { status: 403 });
 
   const data = await req.json();
+  let en;
+  try{en=english(data.en,!!data.isDraft)}catch(e){return NextResponse.json({error:(e as Error).message},{status:400})}
+  if(en)await ready();
   if (!data.title || !String(data.title).trim()) {
     return NextResponse.json({ error: 'Název je povinný.' }, { status: 400 });
   }
@@ -44,7 +49,8 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }
     coverUrl = await uploadImage(coverUrl, 'articles/news');
   }
 
-  const updated = await prisma.newsPost.update({
+  const updated = await prisma.$transaction(async tx=>{
+  const saved=await tx.newsPost.update({
     where: { id: params.id },
     data: {
       title: String(data.title).trim(),
@@ -58,6 +64,10 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }
     }
   });
 
+  await saveEN(tx,saved,en);
+  return saved;
+  }).catch(e=>{if(e?.meta?.code==='23505')return null;throw e});
+  if(!updated)return NextResponse.json({error:'English URL already exists.'},{status:409});
   await logAudit({
     userId: (session.user as any).id,
     userName: (session.user as any).name || 'neznámy',

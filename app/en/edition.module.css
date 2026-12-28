@@ -1,0 +1,33 @@
+.wrap{background:#fbfbfa;color:#131c28;min-height:100vh;font:16px/1.55 system-ui,sans-serif;overflow-wrap:anywhere}
+.wrap header,.wrap footer{background:#111b26;color:#fff;padding:18px max(5vw,calc(50vw - 580px))}
+.wrap header>div,.wrap nav,.pager{display:flex;align-items:center;justify-content:space-between;gap:22px}
+.wrap nav{justify-content:flex-start;overflow:auto;white-space:nowrap;font-size:14px;font-weight:650;padding-top:14px}
+.wrap a{color:inherit;text-decoration:none}
+.wrap a:hover,.wrap article a{color:#197245;text-decoration:underline}
+.wrap header a:hover,.logo span{color:#adf078}
+.logo{font-size:30px;font-weight:950;letter-spacing:-1.6px}
+.wrap small,.wrap footer{font-size:13px;font-weight:550;letter-spacing:.03em}
+.wrap main{width:min(90%,1160px);margin:auto;padding:36px 0 80px}
+.wrap h1,.wrap h2,.wrap h3{line-height:1.09;font-weight:850;letter-spacing:-.035em;margin:.45em 0}
+.wrap h1{font-size:clamp(34px,5vw,62px)}
+.wrap h2{font-size:clamp(26px,3vw,38px);margin-top:36px}
+.wrap h3{font-size:clamp(17px,2vw,24px)}
+.wrap img{display:block;width:100%;object-fit:cover;border-radius:8px}
+.wrap form{display:flex;gap:8px;max-width:560px;margin:22px 0}
+.wrap input{flex:1;min-width:0;background:#fff;border:1px solid #bec9ce;border-radius:6px;padding:12px}
+.wrap form button,.action{background:#162630;color:white!important;border-radius:6px;padding:12px 18px;font-weight:700;display:inline-block}
+.grid,.stories{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(158px,42vw),1fr));gap:26px 15px;margin:24px 0}
+.grid img,.poster{aspect-ratio:2/3;background:#e6eaed}
+.stories{grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
+.stories img,.hero img{aspect-ratio:16/9}
+.hero,.detail{display:grid;grid-template-columns:1.4fr 1fr;align-items:center;gap:32px;margin:14px 0 34px}
+.detail{grid-template-columns:minmax(160px,30%) 1fr}
+.wrap article{max-width:880px;margin:auto}
+.wrap article>p,.detail p,.hero p{font-size:20px;line-height:1.55;margin:22px 0}
+.wrap article>img{margin:26px auto;max-height:520px}
+.text{max-width:720px;margin:28px auto;font:20px/1.75 Georgia,serif;color:#172131}
+.text p{margin:1em 0}
+.text table{display:block;overflow:auto}
+.text iframe{max-width:100%}
+.pager{margin:32px 0;font-weight:700}
+@media(max-width:680px){.hero,.detail{grid-template-columns:1fr;gap:12px}.detail img{max-width:200px}.wrap main{padding-top:18px}.text{font-size:18px}.wrap nav{gap:16px}.logo{font-size:25px}}

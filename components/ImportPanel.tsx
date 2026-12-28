@@ -1,12 +1,13 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import TmdbPicker from './TmdbPicker';
-import {parseStory,type Story} from '@/lib/storyImport';
+import {splitStory,type English} from '@/lib/edition';
+import {type Story} from '@/lib/storyImport';
 import {uploadEditorialImage} from '@/lib/editorUpload';
 import {excerpt} from '@/lib/markdown';
 import s from './Studio.module.css';
 
-type Snapshot=Story & {publishAt:string};
+type Snapshot=Story & {en?:English;publishAt:string};
 export default function ImportPanel({current,apply,busy,onBusy,storageKey,slug,allowImport}:{
  current:Snapshot;apply:(data:Snapshot)=>void;busy:boolean;onBusy:(v:boolean)=>void;storageKey:string;slug?:string;allowImport:boolean
 }){
@@ -41,7 +42,7 @@ export default function ImportPanel({current,apply,busy,onBusy,storageKey,slug,a
    try{
      const input=await docs[0].text();
      const wanted=new Map<string,File>();
-     parseStory(input,name=>{
+     splitStory(input,name=>{
        const file=files.find(f=>f.name===name);
        if(chosen[name])return chosen[name];
        if(!file)throw Error('Chybí soubor '+name);
@@ -56,7 +57,8 @@ export default function ImportPanel({current,apply,busy,onBusy,storageKey,slug,a
        setMessage('Nahrávám '+name);
        if(!cache.current.has(file))cache.current.set(file,await uploadEditorialImage(file));
      }
-     apply({...parseStory(input,name=>chosen[name]||cache.current.get(wanted.get(name)!)!),publishAt:''});
+     const {story,en}=splitStory(input,name=>chosen[name]||cache.current.get(wanted.get(name)!)!);
+     apply({...story,en,publishAt:''});
      review([]);select({});choose([]);cache.current.clear();
      setMessage('Načteno do formuláře. Zkontrolujte článek a uložte koncept.');
    }catch(e){setMessage(e instanceof Error?e.message:'Import selhal.')}

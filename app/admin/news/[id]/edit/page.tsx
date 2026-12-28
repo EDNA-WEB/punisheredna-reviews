@@ -2,6 +2,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { redirect, notFound } from 'next/navigation';
+import {editorEN} from '@/lib/englishNews';
 import NewsForm from '@/components/NewsForm';
 import RevisionHistory from '@/components/RevisionHistory';
 
@@ -22,7 +23,7 @@ export default async function EditNewsPage(props: { params: Promise<{ id: string
 
   return (
     <div className="admin-page kf-ed-page">
-      <NewsForm editorId={user.id} draftOnly={!admin} initial={{ ...news, publishAt: news.publishAt ? news.publishAt.toISOString() : null, movieTitle }} authorName={news.author?.name || null} />
+      <NewsForm editorId={user.id} draftOnly={!admin} initial={{ ...news,en:await editorEN(news), publishAt: news.publishAt ? news.publishAt.toISOString() : null, movieTitle }} authorName={news.author?.name || null} />
       {admin&&<div className="kf-ed-rev">
         <RevisionHistory apiBase={`/api/news/${news.id}`} />
       </div>}

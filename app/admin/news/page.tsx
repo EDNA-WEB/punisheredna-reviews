@@ -3,6 +3,7 @@ import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
+import {ready} from '@/lib/englishNews';
 import AdminNewsActions from '@/components/AdminNewsActions';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 
@@ -28,6 +29,8 @@ export default async function AdminNewsPage(props: { searchParams?: Promise<{ st
     }),
     prisma.newsPost.count()
   ]);
+  await ready();
+  const states=await prisma.$queryRaw<{id:string;slug:string|null}[]>`SELECT id,slug FROM "EnglishNews" WHERE id=ANY(${news.map(n=>n.id)}::text[])`;
   const pages = Math.max(1, Math.ceil(total / PER_PAGE));
 
   return (
@@ -53,7 +56,7 @@ export default async function AdminNewsPage(props: { searchParams?: Promise<{ st
               />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="font-display font-bold text-lg text-ink truncate">{n.title}</span>
+                  <span className="font-display font-bold text-lg text-ink truncate">{n.title}</span><small>EN · {states.find(e=>e.id===n.id)?.slug?(n.isDraft?'Skryto':'Vydáno'):states.some(e=>e.id===n.id)?'Koncept':'Chybí'}</small>
                   {n.isDraft && (
                     <span className="text-[10px] font-semibold text-accent border border-accent/40 px-2 py-0.5 rounded-full flex-none whitespace-nowrap">
                       Rozpísané

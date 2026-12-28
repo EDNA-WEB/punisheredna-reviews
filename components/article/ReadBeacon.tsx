@@ -27,7 +27,7 @@ export default function ReadBeacon({type,id}:{type:'news'|'blog';id:string}) {
     function send(tick:boolean,active:boolean){
       if(owner||finished)return;
       if(tick&&(!enabled||!allowed()))return;
-      const data=enabled?{...info,event,tick,active,seconds:Math.floor(elapsed/1000),depth,trail:tick?undefined:capture()}:undefined;
+      const data=enabled?{...info,language:location.pathname.startsWith("/en/")?"en":"cs",event,tick,active,seconds:Math.floor(elapsed/1000),depth,trail:tick?undefined:capture()}:undefined;
       lastSent=performance.now();
       fetch('/api/article-read',{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({type,id,data}),keepalive:true,cache:'no-store'})

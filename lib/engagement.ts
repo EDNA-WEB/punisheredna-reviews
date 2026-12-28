@@ -22,7 +22,7 @@ async function setup(){
 export function prepareAudience(){
  return ready??=setup().catch(e=>{ready=undefined;throw e});
 }
-export type Signal={event:string;browserId?:string;returning?:boolean;trail?:Trail;seconds?:number;depth?:number;active?:boolean;tick?:boolean};
+export type Signal={language?:string;event:string;browserId?:string;returning?:boolean;trail?:Trail;seconds?:number;depth?:number;active?:boolean;tick?:boolean};
 const cap=(value:unknown,max:number)=>typeof value==='number'&&Number.isFinite(value)?Math.max(0,Math.min(max,Math.floor(value))):0;
 export async function engage(article:string,id:string,reader:string,data:Signal,ua:string,h:Headers){
  await prepareAudience();
@@ -35,7 +35,7 @@ export async function engage(article:string,id:string,reader:string,data:Signal,
    return;
  }
  const country=h.get('x-vercel-ip-country')||'';
- const dims=JSON.stringify({...dimensions(data.trail),audience:data.returning===true?'Vracející se':'Noví',...parseUserAgent(ua,{mobile:h.get('sec-ch-ua-mobile')}),country:/^[A-Z]{2}$/.test(country)?country:''});
+ const dims=JSON.stringify({...dimensions(data.trail),language:data.language==="en"?"English":"Čeština",audience:data.returning===true?'Vracející se':'Noví',...parseUserAgent(ua,{mobile:h.get('sec-ch-ua-mobile')}),country:/^[A-Z]{2}$/.test(country)?country:''});
  await prisma.$executeRaw`INSERT INTO "ArticleEngagement" ("id","article","reader","dims","depth")
  VALUES (${id},${article},${reader},${dims}::jsonb,${depth}::int) ON CONFLICT ("id") DO NOTHING`;
 }

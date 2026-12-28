@@ -14,6 +14,7 @@ import { getDictionary, getUserLanguage } from '@/lib/i18n';
 import SiteWallpaper from '@/components/SiteWallpaper';
 import CookieConsentBanner from '@/components/CookieConsentBanner';
 import SiteChrome from '@/components/SiteChrome';
+import EditionBar from '@/components/EditionBar';
 import EdHeader from '@/components/ed/EdHeader';
 import EdFooter from '@/components/ed/EdFooter';
 import Logo from '@/components/Logo';
@@ -127,7 +128,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const isMember = theme === 'dark' && hasSteamEligibility;
   const themeVariant = isMember ? 'theme-steam' : '';
 
-  const language = await getUserLanguage();
+  const international = currentPath==='/en'||currentPath.startsWith('/en/');
+  const country=(await headers()).get('x-vercel-ip-country')||'';
+  const language = international?'en':await getUserLanguage();
   const dict = await getDictionary(language);
 
   const isTv = await detectTvMode();
@@ -166,7 +169,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <TvModeToggle />
         <TranslationProvider dict={dict}>
           <Providers>
-            {!guestShell ? (
+            <EditionBar foreign={!guestShell&&/^[A-Z]{2}$/.test(country)&&!['CZ','SK','XX'].includes(country)}/>
+            {international?children:!guestShell ? (
               // V administrácii sa verejná obálka skryje (components/SiteChrome.tsx).
               <SiteChrome
                 top={
@@ -187,7 +191,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               </GuestShell>
             )}
             <SourceTrail />
-            <CookieConsentBanner />
+            <CookieConsentBanner en={international} />
           </Providers>
         </TranslationProvider>
       </body>

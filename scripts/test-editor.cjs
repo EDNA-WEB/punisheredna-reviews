@@ -49,7 +49,8 @@ async function testDrafts(){
    if(name==='@/lib/adminAuth')return {getSessionOrMobile:async()=>({user})};
    if(name==='@/lib/prisma')return {prisma:db};
    if(name==='@/lib/slugify')return {slugify:()=> 'news'};
-   if(name==='@/lib/storyImport')return {parseStory};
+   if(name==='@/lib/edition')return require('../lib/edition');
+   if(name==='@/lib/englishNews')return {ready:async()=>{},saveEN:async()=>{}};
    return load.call(this,name,...args);
  };
  const route=require('../app/api/admin/news/drafts/route.ts');

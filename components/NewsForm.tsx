@@ -1,5 +1,6 @@
 'use client';
 
+import {emptyEnglish,type English} from '@/lib/edition';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import TmdbPicker from './TmdbPicker';
@@ -12,12 +13,17 @@ import TagInput from './TagInput';
 import { mdToHtml, readingTime } from '@/lib/markdown';
 import { IconImage } from './Icons';
 
-type Initial = { slug?:string; id?: string; title?: string; summary?: string; coverImage?: string | null; body?: string; movieId?: string | null; movieTitle?: string | null; publishAt?: string | null; isDraft?: boolean; tags?: string[] };
+type Initial = { en?:English & {stale:boolean;publicSlug:string|null}; slug?:string; id?: string; title?: string; summary?: string; coverImage?: string | null; body?: string; movieId?: string | null; movieTitle?: string | null; publishAt?: string | null; isDraft?: boolean; tags?: string[] };
 type MovieOption = { id: string; title: string; year: string | null };
 
 type Tab = 'text' | 'foto' | 'zarazeni' | 'publikovani';
 
 export default function NewsForm({ initial, authorName,editorId,draftOnly=false }: { editorId:string;draftOnly?:boolean;initial?: Initial; authorName?: string | null }) {
+  const [en,change]=useState<English>(initial?.en||emptyEnglish);
+  const [enStatus,statusEN]=useState('');
+  const [englishTab,switchEN]=useState(false);
+  const [version,bump]=useState(0);
+  const englishData=Object.values(en).some(Boolean)?en:undefined;
   const [generation,resetEditor]=useState(0);
   const [imported,setImported]=useState(false);
   const router = useRouter();
@@ -92,6 +98,16 @@ export default function NewsForm({ initial, authorName,editorId,draftOnly=false 
   async function submit(e: React.FormEvent, asDraft: boolean) {
     e.preventDefault();
     if(busy||loading||checking)return;
+    if(asDraft&&englishTab&&initial?.id&&!draftOnly){
+      setLoading('draft');statusEN('');
+      try{
+        const r=await fetch('/api/admin/news/english?id='+encodeURIComponent(initial.id),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(en)});
+        if(!r.ok)throw Error();
+        change({...en,live:false});statusEN('English draft saved. Czech content unchanged.');
+      }catch{statusEN('Could not save English draft. Try again.')}
+      finally{setLoading(null)}
+      return;
+    }
     if (!title.trim()) {
       setError('Zadejte prosím titulek.');
       setTab('text');
@@ -110,9 +126,9 @@ export default function NewsForm({ initial, authorName,editorId,draftOnly=false 
         setChecking(true);
         const notes=await inspectArticle(title,summary,body,html,cover,initial?.id);
         setChecking(false);
-        if(!window.confirm(['Kontrola před uložením',...notes.length?notes:['Bez zjištěných problémů.'],scheduled?'Naplánovat článek?':isEdit&&!wasDraft?'Uložit změny?':'Publikovat článek?'].join('\n')))return;
+        if(!window.confirm([en.live?"Publikovat také anglickou verzi":"EN · bez publikace",'Kontrola před uložením',...notes.length?notes:['Bez zjištěných problémů.'],scheduled?'Naplánovat článek?':isEdit&&!wasDraft?'Uložit změny?':'Publikovat článek?'].join('\n')))return;
       }
-      const payload = { title, summary:summary.trim()||excerpt(body,155), coverImage: cover, body, movieId: movieId || null, publishAt: publishAt || null, isDraft: asDraft, tags };
+      const payload = { en:englishData,title, summary:summary.trim()||excerpt(body,155), coverImage: cover, body, movieId: movieId || null, publishAt: publishAt || null, isDraft: asDraft, tags };
       const res = await fetch(asDraft&&(imported||draftOnly||((!isEdit||wasDraft)&&tags.length<5))?'/api/admin/news/drafts'+(isEdit?'?id='+encodeURIComponent(initial!.id!):''):isEdit ? `/api/news/${initial!.id}` : '/api/news', {
         method: isEdit ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -154,7 +170,7 @@ export default function NewsForm({ initial, authorName,editorId,draftOnly=false 
         <div className="kf-ed-top-r">
           <button type="button" onClick={() => router.back()} className="kf-ed-btn ghost">Zrušit</button>
           <button type="button" onClick={(e) => submit(e, true)} disabled={busy||loading !== null} className="kf-ed-btn line">
-            {loading === 'draft' ? 'Ukládám…' : 'Uložit koncept'}
+            {loading === 'draft' ? 'Ukládám…' : englishTab&&initial?.id&&!draftOnly?'Save English draft':'Uložit koncept'}
           </button>
           <button type="submit" hidden={draftOnly} disabled={draftOnly||imported||busy||loading !== null} className="kf-ed-btn acid">
             {busy?'Nahrávám…':checking?'Kontroluji…':loading === 'publish' ? 'Ukládám…' : scheduled ? 'Naplánovat' : wasDraft || !isEdit ? 'Publikovat' : 'Uložit změny'}
@@ -165,21 +181,38 @@ export default function NewsForm({ initial, authorName,editorId,draftOnly=false 
       <div className="kf-ed-split">
         {/* Ľavá strana — editor */}
         <section className="kf-ed-left" inert={!!loading}>
+          <div className="kf-ed-tabs" aria-label="Jazyk článku">
+            <button type="button" disabled={busy} aria-selected={!englishTab} onClick={()=>{switchEN(false);setTab('text')}}>Čeština</button>
+            <button type="button" disabled={busy} aria-selected={englishTab} onClick={()=>{switchEN(true);setTab('text')}}>English · {initial?.en?.publicSlug?'Live':en.title?'Draft':'Add'}</button>
+          </div>
           <div className="kf-ed-tabs" role="tablist">
             {tabs.map((t) => (
               <button key={t.key} type="button" role="tab" disabled={busy} aria-selected={tab === t.key} onClick={() => setTab(t.key)}>
-                {t.label}
+                {englishTab&&t.key==='text'?'English article':t.label}
                 {t.badge && <em>{t.badge}</em>}
               </button>
             ))}
           </div>
 
-          <div hidden={tab !== 'text'}>
-            <ImportPanel current={{title,summary,body,coverImage:cover,movieId,tags,publishAt}}
+          <div hidden={tab!=='text'||!englishTab} lang="en">
+            {enStatus&&<p role="status">{enStatus}</p>}
+            {initial?.en?.stale&&<p role="alert">The Czech article has changed. Check this edition before publishing.</p>}
+            {(['title','summary','slug','seoTitle','description'] as const).map((field,i)=><div className="kf-ed-fld" key={field}>
+              <label htmlFor={'en-'+field}>{['Headline','Summary','URL slug · generated if blank','SEO title','SEO description'][i]}</label>
+              <input className="kf-ed-inp" id={'en-'+field} value={en[field]} onChange={e=>change({...en,[field]:e.target.value})}/>
+            </div>)}
+            <button type="button" disabled={busy||!body} onClick={()=>{if(!en.body||confirm('Replace the English body with Czech blocks?')){change({...en,body});bump(v=>v+1)}}}>Copy Czech blocks and images</button>
+            <div className="kf-ed-body">{englishTab&&<EditorialStudio key={version} busy={busy} onBusy={setBusy} value={en.body} onChange={body=>change(old=>({...old,body}))}/>}</div>
+            <details><summary>Preview English article</summary><h1>{en.title}</h1><p>{en.summary}</p><div dangerouslySetInnerHTML={{__html:mdToHtml(en.body)}}/></details>
+            {!draftOnly&&<label style={{display:'block',padding:'18px 0'}}><input type="checkbox" checked={en.live} onChange={e=>change({...en,live:e.target.checked})}/> Publish English on the next Czech publish or update</label>}
+            <p>Draft saves never publish. Existing English articles stay online until the next English publication. Cover, film and schedule are shared.</p>
+          </div>
+          <div hidden={tab !== 'text'||englishTab}>
+            <ImportPanel current={{en:englishData,title,summary,body,coverImage:cover,movieId,tags,publishAt}}
               busy={busy} onBusy={setBusy} allowImport={!isEdit||wasDraft} slug={initial?.slug}
               storageKey={'kf:edit:'+editorId+':'+(initial?.id||'new')}
               apply={v=>{
-                setTitle(v.title);setSummary(v.summary);setBody(v.body);setCover(v.coverImage);
+                change({...v.en||emptyEnglish,live:false});bump(n=>n+1);setTitle(v.title);setSummary(v.summary);setBody(v.body);setCover(v.coverImage);
                 setMovieId(v.movieId);setMovieLabel(v.movieId);setTags(v.tags);setPublishAt(v.publishAt);
                 resetEditor(i=>i+1);setImported(!isEdit||wasDraft);setError('');
               }}/>

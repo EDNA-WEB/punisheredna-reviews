@@ -6,7 +6,7 @@ import s from './Audience.module.css';
 const num=(n=0)=>n.toLocaleString('cs-CZ');
 const pct=(n:number,d:number)=>d?Math.round(n/d*100)+' %':'—';
 const duration=(seconds=0)=>Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
-const dimensions:Record<string,string>={channel:'Zdroj návštěvy',host:'Odkazující doména',via:'Bezprostřední příchod',entry:'První stránka webu',source:'UTM zdroj',medium:'UTM médium',campaign:'UTM kampaň',content:'UTM umístění',tag:'Štítek sdílení',country:'Země',deviceType:'Zařízení',browser:'Prohlížeč',os:'Operační systém'};
+const dimensions:Record<string,string>={channel:'Zdroj návštěvy',language:"Jazyk článku",host:'Odkazující doména',via:'Bezprostřední příchod',entry:'První stránka webu',source:'UTM zdroj',medium:'UTM médium',campaign:'UTM kampaň',content:'UTM umístění',tag:'Štítek sdílení',country:'Země',deviceType:'Zařízení',browser:'Prohlížeč',os:'Operační systém'};
 const names=new Intl.DisplayNames(['cs'],{type:'region'});
 const label=(k:string,v:string)=>k==='country'&&/^[A-Z]{2}$/.test(v)?names.of(v)||v:v;
 type Google={message?:string;startDate:string;endDate:string;results?:{type:string;error?:string;row?:{clicks:number;impressions:number;ctr:number;position?:number}}[]};
@@ -74,6 +74,7 @@ export default function Audience({initial}:{initial:string}){
   {error&&<p role="alert">{error}</p>}
   {!data&&!error&&<p>Načítám přehled…</p>}
   {data&&(article&&!selected?<p>Článek není veřejně dostupný.</p>:<>
+  {!article&&!channel&&<section><b>Původní přehled · všechny články a blogy</b><p>Za posledních 24 hodin <strong>{num(data.dayViews)}</strong> · Celkem <strong>{num(data.allTime)}</strong> zobrazení, včetně {num(data.legacy)} starších záznamů. Jeden čtenář může mít více zobrazení. Oba součty jsou nezávislé na vybraném období.</p></section>}
   {selected&&<h2><a href={path}>{selected.title} ↗</a></h2>}
   <p>Počítadlo u článku · <b>{num(daily)}</b> za období · <b>{num(lifetime)}</b> od spuštění · všechny zdroje</p>
   {data.unavailable?<p role="alert">Podrobné měření není dostupné. Zobrazeno pouze denní počítadlo.</p>:<>

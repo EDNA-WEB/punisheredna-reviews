@@ -14,7 +14,7 @@ function writeConsentCookie(consent: Record<string, boolean>) {
 }
 
 // Schválený návrh č. 3 — tmavý pás dole, zelené tlačidlá, 4 kategórie po česky.
-export default function CookieConsentBanner() {
+export default function CookieConsentBanner({en=false}:{en?:boolean}) {
   const [visible, setVisible] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [choices, setChoices] = useState<Record<string, boolean>>(() => {
@@ -45,9 +45,9 @@ export default function CookieConsentBanner() {
     <div className="kf-cookie" role="dialog" aria-label="Nastavení cookies">
       <div className="kf-cookie-in">
         <div className="kf-cookie-text">
-          <b>Cookies na KrálFilmu</b>
+          <b>{en?'Cookies on KrálFilmu':'Cookies na KrálFilmu'}</b>
           <p>
-            Nezbytné cookies používáme vždy. Ostatní jen s tvým souhlasem. <Link href="/cookies">Více o cookies</Link>
+            {en?'We use essential cookies. Other cookies require your consent.':'Nezbytné cookies používáme vždy. Ostatní jen s tvým souhlasem.'} <a href="/cookies">{en?'Cookie policy (Czech)':'Více o cookies'}</a>
           </p>
         </div>
         {settingsOpen && (
@@ -60,13 +60,13 @@ export default function CookieConsentBanner() {
                   type="button"
                   disabled={cat.mandatory}
                   aria-pressed={on}
-                  title={cat.description}
+                  title={en?undefined:cat.description}
                   onClick={() => setChoices((p) => ({ ...p, [cat.key]: !p[cat.key] }))}
                   className={on ? 'on' : ''}
                 >
                   <i aria-hidden="true" />
-                  {cat.title}
-                  {cat.mandatory && <small>vždy</small>}
+                  {en?({necessary:'Essential',preferences:'Preferences',analytics:'Analytics',personalization:'Personalisation'} as Record<string,string>)[cat.key]:cat.title}
+                  {cat.mandatory && <small>{en?'always':'vždy'}</small>}
                 </button>
               );
             })}
@@ -74,12 +74,12 @@ export default function CookieConsentBanner() {
         )}
         <div className="kf-cookie-btns">
           {settingsOpen ? (
-            <button type="button" className="acid" onClick={() => save(choices)}>Uložit výběr</button>
+            <button type="button" className="acid" onClick={() => save(choices)}>{en?'Save choices':'Uložit výběr'}</button>
           ) : (
-            <button type="button" className="ghost" onClick={() => setSettingsOpen(true)}>Nastavit</button>
+            <button type="button" className="ghost" onClick={() => setSettingsOpen(true)}>{en?'Settings':'Nastavit'}</button>
           )}
-          <button type="button" className="ghost" onClick={() => all(false)}>Jen nezbytné</button>
-          <button type="button" className="acid" onClick={() => all(true)}>Přijmout vše</button>
+          <button type="button" className="ghost" onClick={() => all(false)}>{en?'Essential only':'Jen nezbytné'}</button>
+          <button type="button" className="acid" onClick={() => all(true)}>{en?'Accept all':'Přijmout vše'}</button>
         </div>
       </div>
     </div>

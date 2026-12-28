@@ -11,14 +11,16 @@ export async function audienceOwner(){
 type Metrics={name:string;kind:string;views:number;readers:number;live:number;seconds:number;d25:number;d50:number;d75:number;d100:number;returning_count:number};
 export async function audienceReport(days:number,article:string,filter:string){
  const since=new Date(Date.now()-days*86400000);
- const [news,blog,reads,legacy]=await Promise.all([
+ const [news,blog,reads,legacy,allTime,dayViews]=await Promise.all([
    prisma.newsPost.findMany({where:{isDraft:false,OR:[{publishAt:null},{publishAt:{lte:new Date()}}]},select:{id:true,title:true,slug:true,author:{select:{name:true,id:true}}},orderBy:{createdAt:'desc'}}),
    prisma.blogPost.findMany({where:{published:true,isDraft:false},select:{id:true,title:true,author:{select:{name:true,id:true}}},orderBy:{createdAt:'desc'}}),
    prisma.$queryRaw<{article:string;total:number;period:number}[]>`
      SELECT "targetType"||':'||"targetId" AS article,count(*)::int AS total,
      count(*) FILTER(WHERE "createdAt">=${since})::int AS period
      FROM "ArticleView" WHERE id LIKE 'read2-%' GROUP BY "targetType","targetId"`,
-   prisma.articleView.count({where:{NOT:{id:{startsWith:'read2-'}}}})
+   prisma.articleView.count({where:{NOT:{id:{startsWith:'read2-'}}}}),
+   prisma.articleView.count(),
+   prisma.articleView.count({where:{createdAt:{gte:new Date(Date.now()-86400000)}}})
  ]);
  const counts=new Map(reads.map(r=>[r.article,r]));
  const items=[...news.map(n=>({key:'news:'+n.id,title:n.title,path:'/news/'+n.slug,author:n.author})),...blog.map(b=>({key:'blog:'+b.id,title:b.title,path:'/blog/'+b.id,author:b.author}))].map(i=>({...i,total:counts.get(i.key)?.total||0,period:counts.get(i.key)?.period||0}));
@@ -58,6 +60,6 @@ export async function audienceReport(days:number,article:string,filter:string){
      ) SELECT * FROM (SELECT *,row_number() OVER(PARTITION BY kind ORDER BY views DESC,name)::int AS pos FROM metrics) ranked WHERE pos<=100 ORDER BY kind,pos`
    ]);
  }catch{unavailable=true}
- return {items,groups,sources,legacy,unavailable,at:Date.now()};
+ return {items,groups,sources,legacy,allTime,dayViews,unavailable,at:Date.now()};
 }
 export type AudienceReport=Awaited<ReturnType<typeof audienceReport>>;
