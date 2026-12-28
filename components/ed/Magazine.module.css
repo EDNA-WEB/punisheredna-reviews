@@ -169,3 +169,13 @@
  .chart .score{font-size:11px;padding:4px 6px}
  .chartHead time{width:100%;padding-left:17px}
 }
+
+.readHeader{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:6px}
+.home .readHeader .heading{margin:0}
+.periods{display:flex;background:#f1eff7;border-radius:12px;padding:3px;gap:2px}
+.periods button{font:600 12px/1 var(--font-body),sans-serif;min-height:34px;padding:0 12px;color:#565163;border-radius:9px;white-space:nowrap;transition:background .16s,color .16s}
+.periods button:hover{color:#5129b0;background:#e6e1f4}
+.periods button[aria-pressed=true]{color:white;background:#6236d5;box-shadow:0 2px 5px #36178226}
+.periods button:focus-visible{outline:2px solid #5531c2;outline-offset:3px}
+.noReads{padding:24px 0;font-size:14px;color:#625b72}
+@media(max-width:540px){.periods{width:100%}.periods button{flex:1;min-height:40px;font-size:13px}}

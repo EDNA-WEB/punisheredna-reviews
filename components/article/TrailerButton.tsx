@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 
 // Zelené tlačidlo „Přehrát trailer“ v hlavičke článku — otvorí prehrávač cez celú obrazovku.
 export default function TrailerButton({ youtubeId, title, children, className }: { children?: React.ReactNode; className?: string; youtubeId: string; title: string }) {
-  const en=usePathname().startsWith('/en/');
+  const en=/^\/en(?:\/|$)/.test(usePathname());
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!open) return;

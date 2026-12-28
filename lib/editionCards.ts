@@ -13,5 +13,5 @@ export function localizeStories(base:EdHomeData,cards:EnglishCard[]){
  };
  const available=(item:{href:string})=>entries.has(item.href);
  const items=[...(base.lead?[base.lead]:[]),...base.feed].filter(available);
- return {...base,lead:items.length?story(items[0]):null,feed:items.slice(1).map(story),stories:base.stories.filter(available).map(story),popular:base.popular.filter(available).map(card)};
+ return {...base,lead:items.length?story(items[0]):null,feed:items.slice(1).map(story),stories:base.stories.filter(available).map(story),popularDay:base.popularDay?.filter(available).map(card),popularMonth:base.popularMonth?.filter(available).map(card),popular:base.popular.filter(available).map(card)};
 }

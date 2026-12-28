@@ -64,3 +64,11 @@
  .cardPlay:hover img{transform:scale(1.04)}
  .cardPlay:hover .playIcon{background:#ac92ff}
 }
+
+.preview{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:inherit;pointer-events:none;background:#101012;opacity:0;transition:opacity .25s}
+.preview[data-playing=true]+.cardPlay{background:transparent}
+.preview[data-playing=true]+.cardPlay img{opacity:0;transition:opacity .25s}
+.preview[data-playing=true]+.cardPlay .playIcon{opacity:.68}
+.preview[data-playing=true]+.cardPlay::before{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;background:#ae95ff;transform-origin:left;z-index:2;animation:previewTime 10s linear both}
+.preview[data-playing=true]{opacity:1}
+@keyframes previewTime{from{transform:scaleX(0)}to{transform:scaleX(1)}}

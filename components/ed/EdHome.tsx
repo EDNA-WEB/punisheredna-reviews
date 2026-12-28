@@ -1,3 +1,4 @@
+import MostRead from './MostRead';
 import Link from 'next/link';
 import {noteEN} from '@/lib/englishLabels';
 import Briefing from './Briefing';
@@ -15,6 +16,8 @@ export type EdVideo = { youtubeId: string; href: string; title: string; image: s
 export type EdBox = { rank: number; title: string; href: string; poster: string | null; weekend: string; total: string; weeks: number | null; ret: ReturnStatus | null };
 
 export type EdHomeData = {
+  popularDay?: { href:string;title:string }[];
+  popularMonth?: { href:string;title:string }[];
   popular: { href: string; title: string }[];
   lead: EdStory | null;
   feed: EdStory[];
@@ -36,15 +39,8 @@ export default function EdHome({ d,en=false }: { d: EdHomeData;en?:boolean }) {
       <LiveTrailers en={en} initial={d.videos} />
       <div className={s.wrap}>
         {!!d.premieres.length && <PremiereRail en={en} items={d.premieres} />}
-          {(d.popular.length > 0 || d.boxOffice) && <div className={s.columns}>
-            {d.popular.length > 0 && <section>
-              <h2 className={s.heading}>{en?'Most read':'Nejčtenější'}</h2>
-              {d.popular.map((item, i) => (
-                <Link className={s.popular} href={item.href} key={item.href} prefetch={false}>
-                  <span>0{i + 1}</span>{item.title}
-                </Link>
-              ))}
-            </section>}
+          {(d.popular.length > 0 || !!d.popularMonth?.length || d.boxOffice) && <div className={s.columns}>
+            {(d.popular.length>0||!!d.popularMonth?.length)&&<MostRead en={en} day={d.popularDay||[]} week={d.popular} month={d.popularMonth||[]}/>}
             {d.boxOffice && (
               <aside className={s.box} aria-label="Box Office">
                 <div className={s.boxTitle}>

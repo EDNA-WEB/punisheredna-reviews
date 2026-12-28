@@ -33,7 +33,7 @@ function kickerFor(n: { tags: string[]; movie: { contentType: string } | null })
 const t = (name: string | null | undefined) => displayUserName(name || '', () => 'Smazaný uživatel');
 
 export async function loadEdHome(englishIds?:string[]): Promise<EdHomeData> {
-  const [newsRaw, trailers, premieres, top10, weekend, mostRead] = await Promise.all([
+  const [newsRaw, trailers, premieres, top10, weekend, mostRead, day, month] = await Promise.all([
     newsIdsByDate({...newsVisible(),...(englishIds?{id:{in:englishIds}}:{})}, 0, 27)
       .then((ids) => prisma.newsPost.findMany({
         where: { id: { in: ids } },
@@ -56,7 +56,7 @@ export async function loadEdHome(englishIds?:string[]): Promise<EdHomeData> {
     getUpcomingPremieres(24, true).catch(() => []),
     getTop10(null).catch(() => ({ items: [], updatedAt: null })),
     getWeekendBoxOffice().catch(() => null),
-    loadMostReadNews(24 * 7, 5,englishIds).catch(() => [])
+    ...[168,24,720].map(hours=>loadMostReadNews(hours,5,englishIds).catch(()=>[]))
   ]);
 
   if(process.env.VERCEL_ENV==='production'&&(!top10.updatedAt||Date.now()-Date.parse(top10.updatedAt)>=21600000||top10.items.length<10)){
@@ -96,6 +96,8 @@ export async function loadEdHome(englishIds?:string[]): Promise<EdHomeData> {
   };
 
   return {
+    popularDay:day.map(({slug,title})=>({href:'/news/'+slug,title})),
+    popularMonth:month.map(({slug,title})=>({href:'/news/'+slug,title})),
     popular: mostRead.map(({ slug, title }) => ({ href: `/news/${slug}`, title })),
     lead: stories[0] || null,
     stories: stories.slice(5, 9),

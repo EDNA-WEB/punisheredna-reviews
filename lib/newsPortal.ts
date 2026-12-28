@@ -79,7 +79,7 @@ export async function loadMostReadNews(hours: number, take = 6,englishIds?:strin
     by: ['targetId'],
     where: { targetType: 'news', ...(englishIds?{targetId:{in:englishIds}}:{}), createdAt: { gte: since } },
     _count: { targetId: true },
-    orderBy: { _count: { targetId: 'desc' } },
+    orderBy: [{ _count: { targetId: 'desc' } },{targetId:'asc'}],
     take: take * 2
   });
   if (!counts.length) return [];

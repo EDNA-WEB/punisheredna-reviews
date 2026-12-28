@@ -4,13 +4,72 @@ import { Chevron, PlayIcon } from './TrailerIcons';
 import Link from 'next/link';
 import styles from './Trailers.module.css';
 import SwipeRail from './SwipeRail';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import TrailerButton from '../article/TrailerButton';
 import type { EdVideo } from './EdHome';
 import s from './Magazine.module.css';
 
 export default function LiveTrailers({ initial,en=false }: { en?:boolean;initial: EdVideo[] }) {
   const [videos, setVideos] = useState(initial);
+  const [preview,setPreview]=useState('');
+  const frame=useRef<HTMLIFrameElement>(null);
+  const [playing,setPlaying]=useState(false);
+  const delay=useRef<number|undefined>(undefined);
+  const end=useRef<number|undefined>(undefined);
+  function stop(){
+    window.clearTimeout(delay.current);
+    window.clearTimeout(end.current);
+    setPlaying(false);setPreview('');
+  }
+  function hover(id:string,type:string){
+    stop();
+    if(type!=='mouse'||!matchMedia('(min-width:851px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)').matches)return;
+    if((navigator as Navigator & {connection?:{saveData?:boolean}}).connection?.saveData)return;
+    delay.current=window.setTimeout(()=>{
+      if(document.hidden||document.querySelector('.kf-modal'))return;
+      setPreview(id);
+      end.current=window.setTimeout(stop,7000);
+    },550);
+  }
+  useEffect(()=>{
+    const escape=(event:KeyboardEvent)=>{if(event.key==='Escape')stop()};
+    window.addEventListener('keydown',escape);
+    window.addEventListener('blur',stop);
+    window.addEventListener('resize',stop);
+    document.addEventListener('visibilitychange',stop);
+    return ()=>{
+      window.clearTimeout(delay.current);
+      window.clearTimeout(end.current);
+      window.removeEventListener('keydown',escape);
+      window.removeEventListener('blur',stop);
+      window.removeEventListener('resize',stop);
+      document.removeEventListener('visibilitychange',stop);
+    };
+  },[]);
+  useEffect(()=>{
+    if(!preview)return;
+    const origin='https://www.youtube-nocookie.com';
+    function receive(event:MessageEvent){
+      if(event.origin!==origin||!frame.current||event.source!==frame.current.contentWindow)return;
+      try{
+        const data=JSON.parse(event.data);
+        const state=data.info?.playerState;
+        if(state===1)setPlaying(true);
+        if(state===0||data.event==='onError')stop();
+      }catch{}
+    }
+    function listen(){
+      frame.current?.contentWindow?.postMessage(JSON.stringify({event:'listening',id:preview}),origin);
+    }
+    window.addEventListener('message',receive);
+    const timer=window.setInterval(listen,350);
+    return ()=>{window.clearInterval(timer);window.removeEventListener('message',receive)};
+  },[preview]);
+  useEffect(()=>{
+    if(!playing)return;
+    window.clearTimeout(end.current);
+    end.current=window.setTimeout(stop,10000);
+  },[playing]);
   const perPage = 2;
   const pages = Math.ceil(videos.length / perPage);
   useEffect(() => {
@@ -54,7 +113,13 @@ export default function LiveTrailers({ initial,en=false }: { en?:boolean;initial
             {videos.slice(i*perPage,(i+1)*perPage).map(v => {
               const [title, ...details] = v.title.split(' · ');
               return (
-                <div key={v.youtubeId} className={s.clip}>
+                <div key={v.youtubeId} className={s.clip}
+                  onPointerEnter={e=>hover(v.youtubeId,e.pointerType)} onPointerLeave={stop}
+                  onPointerCancel={stop} onClickCapture={stop}>
+                  {preview===v.youtubeId&&<iframe ref={frame} data-playing={playing} className={styles.preview} tabIndex={-1}
+                    title={en?'Silent preview':'Tichá ukázka'} aria-hidden="true"
+                    src={'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(v.youtubeId)+'?enablejsapi=1&origin='+encodeURIComponent(window.location.origin)+'&autoplay=1&mute=1&controls=0&playsinline=1&start=5&end=15&rel=0&disablekb=1'}
+                    allow="autoplay; encrypted-media" referrerPolicy="strict-origin-when-cross-origin"/>}
                   <TrailerButton youtubeId={v.youtubeId} title={v.title} className={styles.cardPlay}>
                     {v.image && <img src={v.image} alt="" loading="lazy" />}
                     <PlayIcon />

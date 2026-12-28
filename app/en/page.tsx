@@ -7,7 +7,7 @@ import {englishGenre} from '@/lib/englishLabels';
 export const metadata={title:'Movies, TV and entertainment news',description:'Browse movies, TV shows, trailers and English features from KrálFilmu.',alternates:{canonical:'/en'}};
 export default async function Home(){
  const base=await loadEdHome(await publicEnglishIds());
- const stories=[...(base.lead?[base.lead]:[]),...base.feed,...base.stories,...base.popular];
+ const stories=[...(base.lead?[base.lead]:[]),...base.feed,...base.stories,...base.popular,...(base.popularDay||[]),...(base.popularMonth||[])];
  const links=[...base.premieres,...base.top10,...base.videos,...(base.boxOffice?.items||[])];
  const [cards,rows]=await Promise.all([
    publishedEditions(stories.map(s=>s.href.slice('/news/'.length))),
