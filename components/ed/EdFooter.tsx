@@ -1,10 +1,11 @@
 import Brand from './Brand';
+import EditionBar from '../EditionBar';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ED_NAV } from './nav';
 
 // Schválená pätička č. 1 — tmavá, logo v strede, rubriky, právne odkazy, „Developed by PunisherEDNA“.
-export default function EdFooter(_props: { logo?: ReactNode }) {
+export default function EdFooter(_props: { logo?: ReactNode;foreign?:boolean }) {
   return (
     <footer className="ed kf-foot">
       <div className="kf-foot-in">
@@ -18,6 +19,7 @@ export default function EdFooter(_props: { logo?: ReactNode }) {
           ))}
           <li><Link href="/diskusie">Diskuze</Link></li>
         </ul>
+        <EditionBar foreign={!!_props.foreign}/>
         <div className="kf-foot-bottom">
           <span>© {new Date().getFullYear()} KrálFilmu.cz · Všechna práva vyhrazena</span>
           <span className="kf-foot-legal">

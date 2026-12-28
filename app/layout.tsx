@@ -14,7 +14,6 @@ import { getDictionary, getUserLanguage } from '@/lib/i18n';
 import SiteWallpaper from '@/components/SiteWallpaper';
 import CookieConsentBanner from '@/components/CookieConsentBanner';
 import SiteChrome from '@/components/SiteChrome';
-import EditionBar from '@/components/EditionBar';
 import EdHeader from '@/components/ed/EdHeader';
 import EdFooter from '@/components/ed/EdFooter';
 import Logo from '@/components/Logo';
@@ -169,7 +168,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <TvModeToggle />
         <TranslationProvider dict={dict}>
           <Providers>
-            <EditionBar foreign={!guestShell&&/^[A-Z]{2}$/.test(country)&&!['CZ','SK','XX'].includes(country)}/>
             {international?children:!guestShell ? (
               // V administrácii sa verejná obálka skryje (components/SiteChrome.tsx).
               <SiteChrome
@@ -179,7 +177,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                     <EdHeader />
                   </>
                 }
-                footer={<EdFooter />}
+                footer={<EdFooter foreign={/^[A-Z]{2}$/.test(country)&&!['CZ','SK','XX'].includes(country)}/> }
               >
                 {children}
               </SiteChrome>

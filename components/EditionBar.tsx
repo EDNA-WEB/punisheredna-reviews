@@ -1,4 +1,5 @@
 'use client';
+import s from './EditionBar.module.css';
 import {usePathname} from 'next/navigation';
 import {useEffect,useState} from 'react';
 export default function EditionBar({foreign}:{foreign:boolean}){
@@ -20,10 +21,11 @@ export default function EditionBar({foreign}:{foreign:boolean}){
  },[path]);
  if(en||path.startsWith('/admin'))return null;
  const dest=path.startsWith('/movie/')?'/en'+path:article?'/en/news/'+article:({'/filmy':'/en/movies','/serialy':'/en/tv','/kino':'/en/cinema','/trailery':'/en/trailers','/box-office':'/en/box-office','/novinky':'/en/news'} as Record<string,string>)[path]||'/en';
- return <aside lang="en" style={{background:'#10161f',color:'white',display:'flex',justifyContent:'center',alignItems:'center',gap:15,padding:offer?'13px 15px':'4px 12px',fontSize:offer?14:12,flexWrap:'wrap'}}>
- {offer&&<strong>Would you like to read KrálFilmu in English?</strong>}
- <a href={dest} onClick={()=>remember('en')} style={{color:'#a2ed72',fontWeight:800}}>{offer?'Open English edition →':article?'Read in English →':'English edition →'}</a>
- {offer&&<button type="button" onClick={()=>remember('cs')}>Stay in Czech</button>}
+ return <aside className={s.languages} aria-label="Jazyk">
+ {offer&&<span lang="en">Read KrálFilmu in English?</span>}
+ <div><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M3 12h18"/></svg>
+ {offer?<button type="button" onClick={()=>remember('cs')}>Stay in Czech</button>:<span aria-current="true">Čeština</span>}<i aria-hidden="true"/>
+ <a lang="en" href={dest} onClick={()=>remember('en')}>English</a></div>
  </aside>;
 }
 export function Czech({href='/'}:{href?:string}){
