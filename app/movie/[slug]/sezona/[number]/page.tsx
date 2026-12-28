@@ -1,3 +1,5 @@
+import {headers} from 'next/headers';
+import {englishSeason} from '@/lib/englishSeason';
 import { ONLINE_WATCHING_ENABLED } from '@/lib/onlineFeature';
 import Link from 'next/link';
 import { getServerSession } from 'next-auth';
@@ -54,6 +56,7 @@ export async function generateMetadata(props: { params: Promise<{ slug: string; 
 
 export default async function SeasonPage(props: { params: Promise<{ slug: string; number: string }> }) {
   const { params } = { ...props, params: await props.params };
+  const en=(await headers()).get('x-pathname')?.startsWith('/en/')||false;
   const session = await getServerSession(authOptions);
   const viewerId = (session?.user as any)?.id;
   const viewer = viewerId ? await prisma.user.findUnique({ where: { id: viewerId }, select: { membershipUntil: true } }) : null;
@@ -70,7 +73,10 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
       premiereDates: { select: { distributor: true }, orderBy: { createdAt: 'asc' }, take: 1 }
     }
   });
-  if (!movie) return notFound();
+  if (!movie || (en&&!movie.approved)) return notFound();
+  const base=(en?'/en/movie/':'/movie/')+movie.slug;
+  const seasonPath=base+(en?'/season/':'/sezona/');
+  const episodePath=en?'/episode/':'/epizoda/';
   const distributorName = movie.premiereDates[0]?.distributor || null;
 
   const season = await prisma.season.findUnique({
@@ -100,6 +106,12 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
     }
   });
   if (!season) return notFound();
+  if(en){
+    const details=await englishSeason(movie.tmdbId,season.number);
+    movie.title=movie.originalTitle||movie.title;
+    season.synopsis=details?.overview||null;
+    for(const entry of season.episodes)entry.title=details?.episodes?.find(e=>e.episode_number===entry.number)?.name||entry.title;
+  }
 
   const watchedEpisodeIds = viewerId
     ? new Set(
@@ -156,7 +168,7 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
   const videoGroups = [
     { key: 'trailer', label: 'Trailery' },
     { key: 'tv_spot', label: 'TV spoty' },
-    { key: 'ukazka', label: 'Ukážky z filmu' }
+    { key: 'ukazka', label: (en?"Clips":"Ukážky z filmu") }
   ].map((g) => ({
     ...g,
     videos: season.videos
@@ -204,7 +216,7 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
           {authorRatingByUserId.has(review.authorId) && <StarRating rating={authorRatingByUserId.get(review.authorId)!} size="w-4 h-4" />}
           <span className="text-xs text-muted flex items-center gap-1.5 ml-auto">
             <IconClock className="w-3.5 h-3.5" />
-            {new Date(review.createdAt).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'long', year: 'numeric' })}
+            {new Date(review.createdAt).toLocaleDateString(en?'en-GB':'cs-CZ', { day: 'numeric', month: 'long', year: 'numeric' })}
           </span>
         </div>
 
@@ -245,7 +257,7 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
           <div className="bg-surface px-4 py-3 rounded-t-xl">
             <div className="flex items-center gap-2 flex-wrap">
               <Link
-                href={`/movie/${movie.slug}`}
+                href={base}
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink border border-line rounded-full px-3 py-1.5 hover:border-accent hover:text-accent transition-colors"
               >
                 <IconChevronLeft className="w-3.5 h-3.5" />
@@ -254,8 +266,8 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
               <div className="flex items-center gap-1.5 ml-auto">
                 {prevSeason ? (
                   <Link
-                    href={`/movie/${movie.slug}/sezona/${prevSeason.number}`}
-                    aria-label="Předchozí série"
+                    href={`${seasonPath}${prevSeason.number}`}
+                    aria-label={en?"Previous season":"Předchozí série"}
                     className="w-8 h-8 rounded-full border border-line flex items-center justify-center text-ink hover:border-accent hover:text-accent transition-colors"
                   >
                     <IconChevronLeft className="w-4 h-4" />
@@ -267,8 +279,8 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
                 )}
                 {nextSeason ? (
                   <Link
-                    href={`/movie/${movie.slug}/sezona/${nextSeason.number}`}
-                    aria-label="Nasledujúca séria"
+                    href={`${seasonPath}${nextSeason.number}`}
+                    aria-label={en?"Next season":"Nasledujúca séria"}
                     className="w-8 h-8 rounded-full border border-line flex items-center justify-center text-ink hover:border-accent hover:text-accent transition-colors"
                   >
                     <IconChevronRight className="w-4 h-4" />
@@ -280,7 +292,7 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
                 )}
               </div>
             </div>
-            <h1 className="font-display font-extrabold text-2xl text-ink leading-tight mt-2">Séria {season.number}</h1>
+            <h1 className="font-display font-extrabold text-2xl text-ink leading-tight mt-2">{en?'Season':'Séria'} {season.number}</h1>
             {movie.originalTitle && movie.originalTitle !== movie.title && (
               <div className="flex items-center gap-1.5 mt-1">
                 <FlagCZ />
@@ -320,25 +332,25 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
 
             {!season.released && (
               <div className="inline-block bg-surface border border-line text-ink text-xs font-semibold px-3 py-1.5 rounded-full mb-3">
-                {season.releaseDate ? `Vyjde ${season.releaseDate.toLocaleDateString('cs-CZ', { day: 'numeric', month: 'long', year: 'numeric' })}` : 'Ještě nevyšla'}
+                {season.releaseDate ? `${en?'Release':'Vyjde'} ${season.releaseDate.toLocaleDateString(en?'en-GB':'cs-CZ', { day: 'numeric', month: 'long', year: 'numeric' })}` : (en?"Not released yet":"Ještě nevyšla")}
               </div>
             )}
 
             <div className="space-y-1 text-sm border border-line rounded-xl p-3 bg-surface">
               {movie.director && (
-                <div><span className="text-muted">Réžia: </span><span className="text-ink font-medium"><PersonNameList names={movie.director.split(',').map((x) => x.trim())} slugByName={slugByName} /></span></div>
+                <div><span className="text-muted">{en?"Director · ":"Réžia: "}</span><span className="text-ink font-medium"><PersonNameList names={movie.director.split(',').map((x) => x.trim())} slugByName={slugByName} /></span></div>
               )}
               {movie.screenplay && (
-                <div><span className="text-muted">Scenár: </span><span className="text-ink font-medium"><PersonNameList names={movie.screenplay.split(',').map((x) => x.trim())} slugByName={slugByName} /></span></div>
+                <div><span className="text-muted">{en?"Screenplay · ":"Scenár: "}</span><span className="text-ink font-medium"><PersonNameList names={movie.screenplay.split(',').map((x) => x.trim())} slugByName={slugByName} /></span></div>
               )}
               {movie.cinematography && (
-                <div><span className="text-muted">Kamera: </span><span className="text-ink font-medium"><PersonNameList names={movie.cinematography.split(',').map((x) => x.trim())} slugByName={slugByName} /></span></div>
+                <div><span className="text-muted">{en?"Cinematography · ":"Kamera: "}</span><span className="text-ink font-medium"><PersonNameList names={movie.cinematography.split(',').map((x) => x.trim())} slugByName={slugByName} /></span></div>
               )}
               {movie.music && (
-                <div><span className="text-muted">Hudba: </span><span className="text-ink font-medium"><PersonNameList names={movie.music.split(',').map((x) => x.trim())} slugByName={slugByName} /></span></div>
+                <div><span className="text-muted">{en?"Music · ":"Hudba: "}</span><span className="text-ink font-medium"><PersonNameList names={movie.music.split(',').map((x) => x.trim())} slugByName={slugByName} /></span></div>
               )}
               {cast.length > 0 && (
-                <div><span className="text-muted">Hrajú: </span><span className="text-ink font-medium"><PersonNameList names={cast} slugByName={slugByName} /></span></div>
+                <div><span className="text-muted">{en?"Cast · ":"Hrajú: "}</span><span className="text-ink font-medium"><PersonNameList names={cast} slugByName={slugByName} /></span></div>
               )}
             </div>
           </div>
@@ -346,7 +358,7 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
           <div className="px-4 pb-4">
             <SeasonEpisodeQuickActionsBar
               reviewApiBase={`/api/seasons/${season.id}`}
-              reviewTitle={`${movie.title} — Séria ${season.number}`}
+              reviewTitle={`${movie.title} — ${en?'Season':'Séria'} ${season.number}`}
               myReviewId={myReview?.id || null}
               myReviewBody={myReview?.body || ''}
               myReviewRating={myRatingForActions}
@@ -368,18 +380,18 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
           </div>
           {season.ratings.length > 0 && (
             <div className="px-4 pt-4 pb-2 border-b border-line bg-card">
-              <RatingDistributionChart values={season.ratings.map((r) => r.value)} label="Rozložení hodnocení" />
+              <RatingDistributionChart values={season.ratings.map((r) => r.value)} label={en?"Rating distribution":"Rozložení hodnocení"} />
             </div>
           )}
           <div className="p-4 bg-card">
-            <div className="text-xs font-bold uppercase tracking-wide text-muted mb-2">Moje hodnocení</div>
+            <div className="text-xs font-bold uppercase tracking-wide text-muted mb-2">{en?"My rating":"Moje hodnocení"}</div>
             {!season.released ? (
-              <p className="text-sm text-muted">Série ještě neměla premiéru — hodnotit a psát recenze lze až po jejím vydání.</p>
+              <p className="text-sm text-muted">{en?"Ratings and reviews open after the premiere.":"Série ještě neměla premiéru — hodnotit a psát recenze lze až po jejím vydání."}</p>
             ) : viewerId ? (
               <EntityRatingWidget apiBase={`/api/seasons/${season.id}`} initialValue={myRating} suggestedValue={suggestedRating} />
             ) : (
               <p className="text-sm text-muted">
-                <Link href="/login" className="text-accent font-semibold hover:underline">Přihlas se</Link> a ohodnoť sériu.
+                <Link href={en?'/en/login':'/login'} className="text-accent font-semibold hover:underline">{en?"Sign in":"Přihlas se"}</Link> {en?'to rate this season.':'a ohodnoť sériu.'}
               </p>
             )}
           </div>
@@ -401,7 +413,7 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
           <div className="min-w-0 pt-1 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
               <Link
-                href={`/movie/${movie.slug}`}
+                href={base}
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink border border-line rounded-full px-3 py-1.5 hover:border-accent hover:text-accent transition-colors"
               >
                 <IconChevronLeft className="w-3.5 h-3.5" />
@@ -411,9 +423,9 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
               <div className="flex items-center gap-1.5 ml-auto">
                 {prevSeason ? (
                   <Link
-                    href={`/movie/${movie.slug}/sezona/${prevSeason.number}`}
-                    title={`Séria ${prevSeason.number}${prevSeason.year ? ` · ${prevSeason.year}` : ''}`}
-                    aria-label="Předchozí série"
+                    href={`${seasonPath}${prevSeason.number}`}
+                    title={`${en?'Season':'Séria'} ${prevSeason.number}${prevSeason.year ? ` · ${prevSeason.year}` : ''}`}
+                    aria-label={en?"Previous season":"Předchozí série"}
                     className="w-8 h-8 rounded-full border border-line flex items-center justify-center text-ink hover:border-accent hover:text-accent transition-colors"
                   >
                     <IconChevronLeft className="w-4 h-4" />
@@ -425,9 +437,9 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
                 )}
                 {nextSeason ? (
                   <Link
-                    href={`/movie/${movie.slug}/sezona/${nextSeason.number}`}
-                    title={`Séria ${nextSeason.number}${nextSeason.year ? ` · ${nextSeason.year}` : ''}`}
-                    aria-label="Nasledujúca séria"
+                    href={`${seasonPath}${nextSeason.number}`}
+                    title={`${en?'Season':'Séria'} ${nextSeason.number}${nextSeason.year ? ` · ${nextSeason.year}` : ''}`}
+                    aria-label={en?"Next season":"Nasledujúca séria"}
                     className="w-8 h-8 rounded-full border border-line flex items-center justify-center text-ink hover:border-accent hover:text-accent transition-colors"
                   >
                     <IconChevronRight className="w-4 h-4" />
@@ -440,7 +452,7 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
               </div>
             </div>
             <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-ink leading-tight mt-3">
-              {movie.title} — Séria {season.number}
+              {movie.title} — {en?'Season':'Séria'} {season.number}
             </h1>
 
             {genres.length > 0 && (
@@ -457,19 +469,19 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
 
             {!season.released && (
               <div className="inline-block bg-surface border border-line text-ink text-xs font-semibold px-3 py-1.5 rounded-full mb-3">
-                {season.releaseDate ? `Vyjde ${season.releaseDate.toLocaleDateString('cs-CZ', { day: 'numeric', month: 'long', year: 'numeric' })}` : 'Ještě nevyšla'}
+                {season.releaseDate ? `${en?'Release':'Vyjde'} ${season.releaseDate.toLocaleDateString(en?'en-GB':'cs-CZ', { day: 'numeric', month: 'long', year: 'numeric' })}` : (en?"Not released yet":"Ještě nevyšla")}
               </div>
             )}
 
             <div className="space-y-1 text-sm">
               {movie.director && (
-                <div><span className="text-muted">Réžia: </span><span className="text-ink font-medium"><PersonNameList names={movie.director.split(',').map((x) => x.trim())} slugByName={slugByName} /></span></div>
+                <div><span className="text-muted">{en?"Director · ":"Réžia: "}</span><span className="text-ink font-medium"><PersonNameList names={movie.director.split(',').map((x) => x.trim())} slugByName={slugByName} /></span></div>
               )}
               {movie.screenplay && (
-                <div><span className="text-muted">Scenár: </span><span className="text-ink font-medium"><PersonNameList names={movie.screenplay.split(',').map((x) => x.trim())} slugByName={slugByName} /></span></div>
+                <div><span className="text-muted">{en?"Screenplay · ":"Scenár: "}</span><span className="text-ink font-medium"><PersonNameList names={movie.screenplay.split(',').map((x) => x.trim())} slugByName={slugByName} /></span></div>
               )}
               {cast.length > 0 && (
-                <div><span className="text-muted">Hrajú: </span><span className="text-ink font-medium"><PersonNameList names={cast} slugByName={slugByName} /></span></div>
+                <div><span className="text-muted">{en?"Cast · ":"Hrajú: "}</span><span className="text-ink font-medium"><PersonNameList names={cast} slugByName={slugByName} /></span></div>
               )}
             </div>
           </div>
@@ -478,7 +490,7 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
           <div className="w-full">
             <SeasonEpisodeQuickActionsBar
               reviewApiBase={`/api/seasons/${season.id}`}
-              reviewTitle={`${movie.title} — Séria ${season.number}`}
+              reviewTitle={`${movie.title} — ${en?'Season':'Séria'} ${season.number}`}
               myReviewId={myReview?.id || null}
               myReviewBody={myReview?.body || ''}
               myReviewRating={myRatingForActions}
@@ -494,7 +506,7 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
 
         {season.synopsis && (
           <div className="mb-5">
-            <h3 className="font-display font-bold text-lg text-ink mb-2">Obsah</h3>
+            <h3 className="font-display font-bold text-lg text-ink mb-2">{en?"Overview":"Obsah"}</h3>
             <p className="text-[15px] text-ink leading-relaxed whitespace-pre-wrap">{season.synopsis}</p>
           </div>
         )}
@@ -503,17 +515,17 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
           primaryTabs={[
             {
               key: 'prehlad',
-              label: 'Přehled',
+              label: (en?"Overview":"Přehled"),
               content: (
                 <div className="space-y-8">
                   <div>
                     <div className="flex items-center justify-between bg-surface border border-line rounded-t-xl px-4 py-2.5">
-                      <span className="text-sm font-bold text-ink">Recenze{season.reviews.length > 0 ? ` (${season.reviews.length})` : ''}</span>
+                      <span className="text-sm font-bold text-ink">{en?"Reviews":"Recenze"}{season.reviews.length > 0 ? ` (${season.reviews.length})` : ''}</span>
                       {season.reviews.length > 0 && <MovieGoToTabButton tabKey="recenzie" />}
                     </div>
                     <div className="border border-t-0 border-line rounded-b-xl divide-y divide-line">
                       {season.reviews.length === 0 ? (
-                        <p className="text-sm text-muted p-4">Zatím žádná recenze.</p>
+                        <p className="text-sm text-muted p-4">{en?"No reviews yet.":"Zatím žádná recenze."}</p>
                       ) : (
                         season.reviews.slice(0, 5).map((review) => (
                           <div key={review.id} className="p-4">{renderReviewCard(review, false)}</div>
@@ -524,7 +536,7 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
 
                   <div>
                     <div className="flex items-center justify-between bg-surface border border-line rounded-t-xl px-4 py-2.5">
-                      <span className="text-sm font-bold text-ink">Epizódy ({season.episodes.length})</span>
+                      <span className="text-sm font-bold text-ink">{en?"Episodes":"Epizódy"} ({season.episodes.length})</span>
                       <MovieGoToTabButton tabKey="epizody" />
                     </div>
                     <div className="border border-t-0 border-line rounded-b-xl divide-y divide-line">
@@ -534,14 +546,14 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
                         return (
                           <Link
                             key={e.id}
-                            href={`/movie/${movie.slug}/sezona/${season.number}/epizoda/${e.number}`}
+                            href={`${seasonPath}${season.number}${episodePath}${e.number}`}
                             className="flex items-center gap-2.5 px-4 py-3 hover:bg-surface transition-colors min-w-0"
                           >
                             <span
                               className="w-2.5 h-2.5 rounded-[3px] flex-none"
                               style={{ backgroundColor: !season.released ? '#D9D9D9' : epPercent !== null ? scoreColorStyle(epPercent).backgroundColor : '#E8E7E5' }}
                             />
-                            <span className="text-sm font-semibold text-ink truncate min-w-0">{e.title || `Epizóda ${e.number}`}</span>
+                            <span className="text-sm font-semibold text-ink truncate min-w-0">{e.title || `${en?'Episode':'Epizóda'} ${e.number}`}</span>
                             <span className="text-xs text-muted flex-none">({code})</span>
                           </Link>
                         );
@@ -553,24 +565,24 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
             },
             {
               key: 'recenzie',
-              label: 'Recenze',
+              label: (en?"Reviews":"Recenze"),
               content: (
                 <div>
                   <div className="flex items-center justify-between flex-wrap gap-3 mb-5">
-                    <h3 className="font-display font-bold text-xl text-ink">Recenze {season.reviews.length > 0 && `(${season.reviews.length})`}</h3>
+                    <h3 className="font-display font-bold text-xl text-ink">{en?"Reviews":"Recenze"} {season.reviews.length > 0 && `(${season.reviews.length})`}</h3>
                     {viewerId && season.released && !myReview && (
                       <Link
                         href={`/movie/${movie.slug}/sezona/${season.number}/napisat`}
                         className="text-xs font-bold text-white bg-accent px-3.5 py-1.5 rounded-full hover:bg-accent-dark whitespace-nowrap"
                       >
-                        PRIDAŤ RECENZIU
+                        {en?"Write a review":"PRIDAŤ RECENZIU"}
                       </Link>
                     )}
                   </div>
                   {!season.released ? (
-                    <p className="text-muted text-sm">Série ještě nevyšla — recenze budou dostupné po jejím vydání.</p>
+                    <p className="text-muted text-sm">{en?"Reviews open after the premiere.":"Série ještě nevyšla — recenze budou dostupné po jejím vydání."}</p>
                   ) : season.reviews.length === 0 ? (
-                    <p className="text-muted text-sm">K této sérii zatím není žádná recenze.</p>
+                    <p className="text-muted text-sm">{en?"No reviews of this season yet.":"K této sérii zatím není žádná recenze."}</p>
                   ) : (
                     season.reviews.map((review, i) => (
                       <div key={review.id} className={i < season.reviews.length - 1 ? 'mb-12 pb-10 border-b border-line' : ''}>
@@ -583,11 +595,11 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
             },
             {
               key: 'zaujimavosti',
-              label: 'Zajímavosti',
+              label: (en?"Trivia":"Zajímavosti"),
               content:
                 movie.trivia.length > 0 ? (
                   <div>
-                    <h3 className="font-display font-bold text-xl text-ink mb-5">Zajímavosti ({movie.trivia.length})</h3>
+                    <h3 className="font-display font-bold text-xl text-ink mb-5">{en?"Trivia":"Zajímavosti"} ({movie.trivia.length})</h3>
                     <div className="space-y-3">
                       {movie.trivia.map((tr, i) => (
                         <div key={tr.id} className="flex gap-3 text-sm text-ink">
@@ -598,12 +610,12 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
                     </div>
                   </div>
                 ) : (
-                  <p className="text-sm text-muted">K tomuto seriálu zatím nejsou doplněné žádné zajímavosti.</p>
+                  <p className="text-sm text-muted">{en?"No trivia yet.":"K tomuto seriálu zatím nejsou doplněné žádné zajímavosti."}</p>
                 )
             },
             {
               key: 'epizody',
-              label: 'Epizódy',
+              label: (en?"Episodes":"Epizódy"),
               content: (
                 <div className="border border-line rounded-xl overflow-hidden divide-y divide-line">
                   {season.episodes.map((e) => {
@@ -612,14 +624,14 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
                     return (
                       <Link
                         key={e.id}
-                        href={`/movie/${movie.slug}/sezona/${season.number}/epizoda/${e.number}`}
+                        href={`${seasonPath}${season.number}${episodePath}${e.number}`}
                         className="flex items-center gap-2.5 px-4 py-3 bg-card hover:bg-surface transition-colors min-w-0"
                       >
                         <span
                           className="w-2.5 h-2.5 rounded-[3px] flex-none"
                           style={{ backgroundColor: !season.released ? '#D9D9D9' : epPercent !== null ? scoreColorStyle(epPercent).backgroundColor : '#E8E7E5' }}
                         />
-                        <span className="text-sm font-semibold text-ink truncate min-w-0">{e.title || `Epizóda ${e.number}`}</span>
+                        <span className="text-sm font-semibold text-ink truncate min-w-0">{e.title || `${en?'Episode':'Epizóda'} ${e.number}`}</span>
                         <span className="text-xs text-muted flex-none">({code})</span>
                         {season.released && epPercent !== null && <span className="text-xs text-muted ml-auto flex-none">{epPercent}%</span>}
                       </Link>
@@ -630,24 +642,24 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
             },
             {
               key: 'videa',
-              label: 'Videá',
+              label: (en?"Videos":"Videá"),
               desktopOnly: true,
               content:
                 totalVideosCount > 0 ? (
                   <MovieVideoTabs groups={videoGroups} />
                 ) : (
-                  <p className="text-sm text-muted">K této sérii zatím není nahrané žádné video.</p>
+                  <p className="text-sm text-muted">{en?"No season videos yet.":"K této sérii zatím není nahrané žádné video."}</p>
                 )
             },
             {
               key: 'galeria',
               desktopOnly: true,
-              label: 'Galéria',
+              label: (en?"Gallery":"Galéria"),
               content:
                 movie.photos.length > 0 ? (
                   <MovieGallery movieId={movie.id} photos={season.photos} noHeading />
                 ) : (
-                  <p className="text-sm text-muted">K tomuto seriálu zatím není nahraná žádná fotka.</p>
+                  <p className="text-sm text-muted">{en?"No pictures yet.":"K tomuto seriálu zatím není nahraná žádná fotka."}</p>
                 )
             },
             ...(ONLINE_WATCHING_ENABLED
@@ -658,20 +670,20 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
               label: 'Online',
               content: !viewerId && !settings?.onlineFreeForAll ? (
                 <p className="text-sm text-muted">
-                  Pro sledování filmů se musíš <Link href="/login" className="text-accent font-semibold hover:underline">Přihlas se</Link>.
+                  {en?'To watch, please ':'Pro sledování filmů se musíš '}<Link href={en?'/en/login':'/login'} className="text-accent font-semibold hover:underline">{en?"Sign in":"Přihlas se"}</Link>.
                 </p>
               ) : !isMember ? (
                 <div className="border border-line rounded-xl p-5 bg-surface flex items-center gap-4">
                   <img src="/golden-ticket-badge.svg" alt="" width={36} height={36} className="flex-none" />
                   <div>
-                    <p className="text-sm font-semibold text-ink">Online sledování je dostupné jen pro Golden Ticket členy.</p>
+                    <p className="text-sm font-semibold text-ink">{en?"Online viewing is available to Golden Ticket members only.":"Online sledování je dostupné jen pro Golden Ticket členy."}</p>
                     <Link href="/nastavenia/clenstvo" className="text-accent text-sm font-semibold hover:underline">
-                      Zjistit více o členství →
+                      {en?"Learn about membership →":"Zjistit více o členství →"}
                     </Link>
                   </div>
                 </div>
               ) : !movie.watchUrl && !season.episodes.some((e) => e.onlineUrl) ? (
-                <p className="text-sm text-muted">K tomuto seriálu zatím není nastavená možnost sledování online.</p>
+                <p className="text-sm text-muted">{en?"No streaming link available.":"K tomuto seriálu zatím není nastavená možnost sledování online."}</p>
               ) : (
                 <OnlineEpisodeBrowser
                   seasons={[
@@ -699,7 +711,7 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
           moreTabs={[
             {
               key: 'hraju',
-              label: 'Hrajú',
+              label: (en?"Cast":"Hrajú"),
               content:
                 castDetails.length > 0 ? (
                   <div className="divide-y divide-line border-t border-line">
@@ -716,7 +728,7 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
                         </div>
                         <div className="min-w-0">
                           {actor.slug ? (
-                            <Link href={`/osobnost/${actor.slug}`} className="font-display font-bold text-ink hover:text-accent transition-colors">
+                            <Link href={`${en?'/en/person':'/osobnost'}/${actor.slug}`} className="font-display font-bold text-ink hover:text-accent transition-colors">
                               {actor.name}
                             </Link>
                           ) : (
@@ -726,12 +738,12 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
 
                           {actor.topMovies.length > 0 && (
                             <div className="mt-2">
-                              <div className="text-xs text-muted mb-1">Najlepšie filmy:</div>
+                              <div className="text-xs text-muted mb-1">{en?"Top movies":"Najlepšie filmy:"}</div>
                               <div className="space-y-0.5">
                                 {actor.topMovies.map((m) => (
                                   <div key={m.slug} className="flex items-center gap-1.5 text-sm">
                                     <span className="w-2 h-2 rounded-sm bg-accent flex-none" />
-                                    <Link href={`/movie/${m.slug}`} className="text-accent hover:underline">{m.title}</Link>
+                                    <Link href={`${en?'/en':''}/movie/${m.slug}`} className="text-accent hover:underline">{m.title}</Link>
                                     <span className="text-muted">· {m.year}</span>
                                     {m.contentType && m.contentType !== 'Film' && <span className="text-muted">· {m.contentType}</span>}
                                   </div>
@@ -744,12 +756,12 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
                     ))}
                   </div>
                 ) : (
-                  <p className="text-sm text-muted">K tomuto seriálu zatím není doplněné obsazení.</p>
+                  <p className="text-sm text-muted">{en?"No cast information yet.":"K tomuto seriálu zatím není doplněné obsazení."}</p>
                 )
             },
             {
               key: 'diskusia',
-              label: 'Diskusia',
+              label: (en?"Discussion":"Diskusia"),
               content: (
                 <MovieDiscussionSection
                   movieId={movie.id}
@@ -778,14 +790,14 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
             <div className="text-xs opacity-90 mt-1">{season.ratings.length} hlasov</div>
           </div>
           <div className="p-4 bg-card">
-            <div className="text-xs font-bold uppercase tracking-wide text-muted mb-2">Moje hodnocení</div>
+            <div className="text-xs font-bold uppercase tracking-wide text-muted mb-2">{en?"My rating":"Moje hodnocení"}</div>
             {!season.released ? (
-              <p className="text-sm text-muted">Série ještě neměla premiéru — hodnotit a psát recenze lze až po jejím vydání.</p>
+              <p className="text-sm text-muted">{en?"Ratings and reviews open after the premiere.":"Série ještě neměla premiéru — hodnotit a psát recenze lze až po jejím vydání."}</p>
             ) : viewerId ? (
               <EntityRatingWidget apiBase={`/api/seasons/${season.id}`} initialValue={myRating} suggestedValue={suggestedRating} />
             ) : (
               <p className="text-sm text-muted">
-                <Link href="/login" className="text-accent font-semibold hover:underline">Přihlas se</Link> a ohodnoť sériu.
+                <Link href={en?'/en/login':'/login'} className="text-accent font-semibold hover:underline">{en?"Sign in":"Přihlas se"}</Link> {en?'to rate this season.':'a ohodnoť sériu.'}
               </p>
             )}
           </div>

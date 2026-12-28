@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { IconBookmark } from './Icons';
 import { useT } from './TranslationProvider';
 
-export default function WatchlistButton({ movieId, initialInWatchlist }: { movieId: string; initialInWatchlist: boolean }) {
+export default function WatchlistButton({ movieId, initialInWatchlist, en=false }: { en?:boolean; movieId: string; initialInWatchlist: boolean }) {
   const router = useRouter();
   const [inWatchlist, setInWatchlist] = useState(initialInWatchlist);
   const [loading, setLoading] = useState(false);
@@ -24,7 +24,7 @@ export default function WatchlistButton({ movieId, initialInWatchlist }: { movie
       setInWatchlist(data.inWatchlist);
       router.refresh();
     } catch {
-      alert('Akce se nezdařila. Zkus to prosím znovu.');
+      alert(en?'Could not update your watchlist. Please try again.':'Akce se nezdařila. Zkus to prosím znovu.');
     } finally {
       setLoading(false);
     }
@@ -39,7 +39,7 @@ export default function WatchlistButton({ movieId, initialInWatchlist }: { movie
       }`}
     >
       <IconBookmark className="w-3.5 h-3.5" filled={inWatchlist} />
-      {t('movie.chcem_vidiet')}{inWatchlist ? ' ✓' : ''}
+      {en?'Watchlist':t('movie.chcem_vidiet')}{inWatchlist ? ' ✓' : ''}
     </button>
   );
 }

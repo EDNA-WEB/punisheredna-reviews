@@ -1,3 +1,4 @@
+import {englishGenre} from './englishLabels';
 import { prisma } from './prisma';
 import { computeBlendedPercent } from './rating';
 import { readingTime, youtubeVideoId } from './markdown';
@@ -34,14 +35,14 @@ const splitList = (s: string | null | undefined) =>
 // Film/seriál priradený k novinke → karta filmu, fakty a herci.
 export async function loadArticleMovie(
   movieId: string | null,
-  opts: { viewerId?: string | null; readOnly: boolean; img: ImgFn; labels: Labels }
+  opts: { en?:boolean;viewerId?: string | null; readOnly: boolean; img: ImgFn; labels: Labels }
 ): Promise<{ movie: ArticleMovieData | null; trailerYoutubeId: string | null; movieTitle: string | null }> {
   if (!movieId) return { movie: null, trailerYoutubeId: null, movieTitle: null };
   const m = await prisma.movie.findUnique({
     where: { id: movieId },
     select: {
       id: true,
-      title: true,
+      title: true,originalTitle:true,
       slug: true,
       poster: true,
       year: true,
@@ -66,7 +67,7 @@ export async function loadArticleMovie(
 
   const isSeries = m.contentType === 'Seriál';
   const facts: { label: string; value: string }[] = [];
-  if (m.releaseDate) facts.push({ label: opts.labels.premiere, value: m.releaseDate.toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric' }) });
+  if (m.releaseDate) facts.push({ label: opts.labels.premiere, value: m.releaseDate.toLocaleDateString(opts.en?'en-GB':'cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric' }) });
   else if (m.year) facts.push({ label: opts.labels.premiere, value: m.year });
   const directors = splitList(m.director);
   if (directors.length) facts.push({ label: opts.labels.director, value: directors.slice(0, 2).join(', ') });
@@ -74,7 +75,7 @@ export async function loadArticleMovie(
   if (rt) facts.push({ label: opts.labels.runtime, value: rt });
   const countries = splitList(m.countries);
   if (countries.length) facts.push({ label: opts.labels.country, value: countries.slice(0, 2).join(', ') });
-  if (facts.length < 4) facts.push({ label: opts.labels.type, value: m.contentType });
+  if (facts.length < 4) facts.push({ label: opts.labels.type, value: opts.en?(isSeries?"TV show":"Movie"):m.contentType });
 
   const castNames = splitList(m.cast).slice(0, 6);
   const people = castNames.length
@@ -89,13 +90,13 @@ export async function loadArticleMovie(
 
   return {
     trailerYoutubeId,
-    movieTitle: m.title,
+    movieTitle: opts.en?m.originalTitle||m.title:m.title,
     movie: {
-      title: m.title,
-      href: `/movie/${m.slug}`,
+      title: opts.en?m.originalTitle||m.title:m.title,
+      href: `${opts.en?'/en':''}/movie/${m.slug}`,
       poster: opts.img(m.poster, 200),
       year: m.year,
-      genres: splitList(m.genres),
+      genres: opts.en?splitList(m.genres).map(englishGenre).filter(Boolean):splitList(m.genres),
       runtimeMinutes: m.runtimeMinutes,
       isSeries,
       percent: computeBlendedPercent(m.ratings, m.tmdbVoteAverage, m.tmdbVoteCount),
@@ -103,7 +104,7 @@ export async function loadArticleMovie(
       facts,
       cast: castNames.map((name) => {
         const p = byName.get(name);
-        return { name, href: p ? `/osobnost/${p.slug}` : null, photo: p?.photo ? opts.img(p.photo, 80) : null };
+        return { name, href: p ? `${opts.en?'/en/person':'/osobnost'}/${p.slug}` : null, photo: p?.photo ? opts.img(p.photo, 80) : null };
       }),
       movieId: m.id,
       inWatchlist

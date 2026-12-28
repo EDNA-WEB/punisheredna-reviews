@@ -264,7 +264,7 @@ export default async function ArticleView(p: ArticleViewProps) {
               <Maybe href={p.author.href} readOnly={ro} className="kf-art4-author">
                 <Avatar src={p.author.avatar} name={p.author.name} className="w-10 h-10 rounded-full" />
                 <b>{p.author.name}</b>
-                {p.author.isCritic && <em>Redakce</em>}
+                {p.author.isCritic && <em>{p.en?'Editorial team':'Redakce'}</em>}
               </Maybe>
               <span className="kf-art4-date"><time dateTime={p.date}>{dateTime}</time> · {p.minutes} {p.en?'min read':t('clanok.min_cteni', 'min čtení')}</span>
               {!ro && !p.movie && p.trailerYoutubeId && <TrailerButton youtubeId={p.trailerYoutubeId} title={p.title} />}
@@ -278,11 +278,11 @@ export default async function ArticleView(p: ArticleViewProps) {
             <div id="ap-text" className={`kf-art-body kf-art4-body ${styles.copy}`} dangerouslySetInnerHTML={{ __html: html }} />
 
             {p.readTarget?.type==='news'&&!ro&&<footer className="story-credit">
-              {p.movie?.cast.some(c=>c.href)&&<p><b>Obsazení · </b>{p.movie.cast.filter(c=>c.href).slice(0,5).map(c=><Link key={c.href} href={c.href!}>{c.name}</Link>)}</p>}
-              {p.coverSource&&<small>Titulní fotografie · {p.coverSource}</small>}
+              {p.movie?.cast.some(c=>c.href)&&<p><b>{p.en?'Cast':'Obsazení'} · </b>{p.movie.cast.filter(c=>c.href).slice(0,5).map(c=><Link key={c.href} href={c.href!}>{c.name}</Link>)}</p>}
+              {p.coverSource&&<small>{p.en?'Cover image':'Titulní fotografie'} · {p.coverSource}</small>}
               {p.author.bio&&<p><b>{p.author.name}</b> {p.author.bio.slice(0,320)}</p>}
               {!p.en&&<Link href="/redakce">Redakce a zdroje</Link>}
-              <Link href="/provozovatel#kontakt">{p.en?'Report an error (CS)':'Nahlásit chybu'}</Link>
+              <Link href={p.en?'/en/contact#contact':'/provozovatel#kontakt'}>{p.en?'Report an error':'Nahlásit chybu'}</Link>
             </footer>}
             {p.tags.length > 0 && (
               <div className="kf-art-tags">
@@ -301,13 +301,13 @@ export default async function ArticleView(p: ArticleViewProps) {
           <aside className={styles.rail}>
             {p.movie && (
               <div className={`kf-art4-box ${styles.film}`}>
-                <h4>Právě čtete o</h4>
+                <h4>{p.en?'Featured title':'Právě čtete o'}</h4>
                 <Maybe href={p.movie.href} readOnly={ro} className="kf-art4-movie">
                   {p.movie.poster ? <img src={p.movie.poster} alt="" /> : <span className="ph" />}
                   <span>
                     <b>{p.movie.title}</b>
-                    <small>{[p.movie.isSeries ? 'Seriál' : 'Film', p.movie.year, p.movie.genres.slice(0, 2).join(', ')].filter(Boolean).join(' · ')}</small>
-                    {p.movie.percent !== null && <em>{p.movie.percent} %<i> · {p.movie.ratingCount} hodnocení</i></em>}
+                    <small>{[p.en?(p.movie.isSeries?'TV show':'Movie'):p.movie.isSeries ? 'Seriál' : 'Film', p.movie.year, p.movie.genres.slice(0, 2).join(', ')].filter(Boolean).join(' · ')}</small>
+                    {p.movie.percent !== null && <em>{p.movie.percent} %<i> · {p.movie.ratingCount} {p.en?'ratings':'hodnocení'}</i></em>}
                   </span>
                 </Maybe>
                 {!ro && p.trailerYoutubeId && <TrailerButton youtubeId={p.trailerYoutubeId} title={p.movie.title} />}

@@ -88,7 +88,7 @@ export default function KfFilm({ f, actions, rate, discussion, admin,en=false }:
         <div className="kf-fb-main">
           {f.seasons.length > 0 && (
             <section className="kf-fb-sec">
-              <div className="kf-sh"><h2>Série a epizody</h2></div>
+              <div className="kf-sh"><h2>{en?'Seasons and episodes':'Série a epizody'}</h2></div>
               <div className="kf-chips">
                 {f.seasons.map((s) => <Link key={s.href} href={s.href}>{s.label} <span style={{ opacity: 0.6, fontWeight: 600 }}>{s.meta}</span></Link>)}
               </div>
@@ -145,7 +145,7 @@ export default function KfFilm({ f, actions, rate, discussion, admin,en=false }:
           )}
           {f.news.length > 0 && (
             <div className="kf-side-box">
-              <h4>Novinky o {f.kind === 'Seriál' ? 'seriálu' : 'filmu'}</h4>
+              <h4>{en?'Related news':'Novinky o '+(f.kind === 'Seriál' ? 'seriálu' : 'filmu')}</h4>
               {f.news.map((n) => (
                 <Link key={n.href} href={n.href} className="kf-side-news">
                   {n.image ? <img src={n.image} alt="" loading="lazy" /> : <span className="ph" />}

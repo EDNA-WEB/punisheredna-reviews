@@ -1,3 +1,4 @@
+import { headers } from 'next/headers';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
@@ -10,44 +11,45 @@ import { IconBookmark } from '@/components/Icons';
 export const dynamic = 'force-dynamic';
 
 export default async function WatchlistPage() {
+  const en = !!(await headers()).get('x-pathname')?.startsWith('/en/');
   const session = await getServerSession(authOptions);
-  if (!session) redirect('/login');
+  if (!session) redirect(en?'/en/login?callbackUrl=/en/watchlist':'/login');
   const viewerId = (session.user as any).id;
 
   const items = await prisma.watchlistItem.findMany({
     where: { userId: viewerId },
     orderBy: { createdAt: 'desc' },
-    include: { movie: { select: { id: true, title: true, slug: true, poster: true, year: true, genres: true } } }
+    include: { movie: { select: { id: true, originalTitle: true, title: true, slug: true, poster: true, year: true, genres: true } } }
   });
 
   return (
     <div className="pt-8">
-      <h1 className="font-display font-extrabold text-3xl text-ink mb-2">Chci vidět</h1>
-      <p className="text-muted mb-8">Filmy, které sis odložil na později.</p>
+      <h1 className="font-display font-extrabold text-3xl text-ink mb-2">{en?"Watchlist":"Chci vidět"}</h1>
+      <p className="text-muted mb-8">{en?"Movies you saved for later.":"Filmy, které sis odložil na později."}</p>
 
       {items.length === 0 ? (
         <EmptyState
           icon={<IconBookmark className="w-5 h-5" />}
-          title="Zatím nic v seznamu"
-          description="Přidej si film tlačítkem „Chci vidět“ na jeho stránce."
-          actionLabel="Prohlédnout filmy"
-          actionHref="/filmy"
+          title={en?"Your watchlist is empty":"Zatím nic v seznamu"}
+          description={en?"Use the Watchlist button on a movie page to save it here.":"Přidej si film tlačítkem „Chci vidět“ na jeho stránce."}
+          actionLabel={en?"Browse movies":"Prohlédnout filmy"}
+          actionHref={en?'/en/movies':'/filmy'}
         />
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-5 gap-y-9">
           {items.map(({ movie }) => (
             <div key={movie.id}>
-              <Link href={`/movie/${movie.slug}`} className="block group">
+              <Link href={`${en?'/en':''}/movie/${movie.slug}`} className="block group">
                 <div className="relative rounded overflow-hidden bg-surface aspect-[2/3] mb-2.5">
                   {movie.poster && <div className="w-full h-full bg-cover bg-center" style={{ backgroundImage: `url('${movie.poster}')` }} />}
                 </div>
                 <h4 className="font-display font-bold text-[15px] leading-snug text-ink group-hover:text-accent transition-colors">
-                  {movie.title}
+                  {en&&movie.originalTitle||movie.title}
                 </h4>
                 {movie.year && <div className="text-xs text-muted mt-0.5">{movie.year}</div>}
               </Link>
               <div className="mt-2">
-                <WatchlistButton movieId={movie.id} initialInWatchlist />
+                <WatchlistButton en={en} movieId={movie.id} initialInWatchlist />
               </div>
             </div>
           ))}

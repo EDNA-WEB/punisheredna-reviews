@@ -16,7 +16,7 @@ export default async function Home(){
  const titles=new Map(rows.map(m=>['/movie/'+m.slug,m]));
  function local<T extends {href:string;title:string}>(item:T){
  const href=item.href.split('/sezona/')[0],m=titles.get(href);
- return {...item,href:href.startsWith('/movie/')?'/en'+href:'/en/box-office',title:m?.originalTitle||m?.title||item.title};
+ return {...item,href:href.startsWith('/movie/')?'/en'+item.href.replace('/sezona/','/season/'):'/en/box-office',title:m?.originalTitle||m?.title||item.title};
  }
  const premieres=base.premieres.map(p=>({...local(p),meta:p.meta?englishGenre(p.meta):null,badge:p.date?new Date(p.date).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'Europe/Prague'}):null}));
  const top10=base.top10.map(p=>{const m=titles.get(p.href);return {...local(p),meta:m?[m.year,m.contentType==='Seriál'?'TV show':'Movie'].filter(Boolean).join(' · '):null}});

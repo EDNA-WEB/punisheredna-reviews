@@ -23,7 +23,7 @@ export async function homeTrailers(limit:4|12=4,en=false): Promise<EdVideo[]> {
     if (!youtubeId || movies.has(row.movieId) || result.some(t => t.youtubeId === youtubeId)) continue;
     movies.add(row.movieId);
     result.push({
-      youtubeId, href: en?'/en/movie/'+row.movie.slug:'/movie/' + row.movie.slug + (row.season ? '/sezona/'+row.season.number : ''),
+      youtubeId, href: en?'/en/movie/'+row.movie.slug+(row.season?'/season/'+row.season.number:''):'/movie/' + row.movie.slug + (row.season ? '/sezona/'+row.season.number : ''),
       title: en?(row.movie.originalTitle||row.movie.title):row.title?.includes(row.movie.title) ? row.title : row.movie.title,
       image: row.previewImage ? sharpImage(row.previewImage, 400) : 'https://img.youtube.com/vi/' + youtubeId + '/hqdefault.jpg'
     });

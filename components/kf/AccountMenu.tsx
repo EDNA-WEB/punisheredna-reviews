@@ -66,11 +66,11 @@ export default function AccountMenu({ userId, userName, userAvatar, unread, admi
           </Link>
           <div className="kf-acc-sec">
             {item('/messages', 'mail', (en?"Messages":"Pošta"), unread > 0 ? <em>{unread}</em> : null)}
-            {item('/watchlist', 'list', (en?"Watchlist":"Chci vidět"))}
+            {item(en?'/en/watchlist':'/watchlist', 'list', (en?"Watchlist":"Chci vidět"))}
             {item('/oblubeni', 'heart', (en?"Favourites":"Oblíbení uživatelé"))}
             {item('/navstevnici', 'eye', (en?"Visitors":"Návštěvníci"))}
             {item('/aktivita', 'pulse', (en?"Activity":"Aktivita"))}
-            {item('/poznamky', 'note', (en?"Notes":"Poznámky"))}
+            {item(en?'/en/notes':'/poznamky', 'note', (en?"Notes":"Poznámky"))}
             {item('/nastavenia', 'cog', (en?"Settings":"Nastavení"))}
           </div>
           <div className="kf-acc-sec">

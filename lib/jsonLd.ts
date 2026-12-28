@@ -45,6 +45,7 @@ export function movieJsonLd(movie: {
 }
 
 export function articleJsonLd(article: {
+  language?: string;
   title: string;
   description: string;
   image: string | null;
@@ -59,7 +60,7 @@ export function articleJsonLd(article: {
     '@type': 'NewsArticle',
     headline: article.title,
     mainEntityOfPage: article.url,
-    inLanguage: 'cs-CZ',
+    inLanguage: article.language||'cs-CZ',
     description: article.description,
     image: article.image || undefined,
     url: article.url,

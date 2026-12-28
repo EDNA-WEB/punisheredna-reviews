@@ -2,7 +2,7 @@ import {prisma} from '@/lib/prisma';
 
 import {notFound} from 'next/navigation';
 import s from './edition.module.css';
-export const labels:Record<string,string>={discussions:'Discussions',verify:'Check your email',reset:'Password reset',streaming:'Streaming',rankings:'Rankings',compare:'Compare films',login:'Sign in',register:'Register',news:'Latest news',movies:'Movies',tv:'TV shows',cinema:'Coming to Czech cinemas',people:'Actors & filmmakers',trailers:'Latest trailers','box-office':'Worldwide box office'};
+export const labels:Record<string,string>={watchlist:'Watchlist',notes:'Notes',discussions:'Discussions',verify:'Check your email',reset:'Password reset',streaming:'Streaming',rankings:'Rankings',compare:'Compare films',login:'Sign in',register:'Register',news:'Latest news',movies:'Movies',tv:'TV shows',cinema:'Coming to Czech cinemas',people:'Actors & filmmakers',trailers:'Latest trailers','box-office':'Worldwide box office'};
 export default async function Browse({section,page,q=''}:{section:string;page?:string;q?:string}){
  if(!Object.hasOwn(labels,section))notFound();
  const num=Math.min(2000,Math.max(1,Math.floor(Number(page)||1)));
