@@ -33,7 +33,7 @@ export const getCachedMovieBySlug = unstable_cache(
         photos: {
           where: { episodeId: null },
           orderBy: { order: 'asc' },
-          select: { id: true, thumbnail: true }
+          select: { id: true, full: true, thumbnail: true }
         },
         reviews: {
           where: { seasonId: null, episodeId: null },

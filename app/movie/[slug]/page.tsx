@@ -151,7 +151,7 @@ export default async function MoviePage(props: { params: Promise<{ slug: string 
   // Ak je film prepojený s TMDb, rozpočet a tržby naťahujeme VŽDY naživo — sú to
   // hodnoty, čo sa v čase menia (film ešte v kinách zarába), takže sa nikdy neukladajú
   // do našej databázy, len sa zobrazí aktuálny stav priamo z TMDb.
-  const liveBoxOffice = movie.tmdbId ? await tmdbGetLiveBoxOffice(movie.tmdbId) : null;
+  const liveBoxOffice = movie.contentType!=='Seriál' && movie.tmdbId ? await tmdbGetLiveBoxOffice(movie.tmdbId) : null;
   const effectiveBudget = liveBoxOffice?.budget ?? movie.budget;
   // Filmy, čo vyšli LEN na VOD, box office nemajú (žiadne tržby z kín) — box
   // office sekcia sa im na profile vôbec nezobrazí.
@@ -518,6 +518,8 @@ export default async function MoviePage(props: { params: Promise<{ slug: string 
   const backdrop = movie.photos[0]?.thumbnail ? bigImg(movie.photos[0].thumbnail, 1600) : heroImage;
 
   const kfFilm: KfFilmData = {
+    full:movie.photos.map(ph=>ph.full||ph.thumbnail),
+    finance:!isVodOnly&&movie.contentType!=='Seriál'?{slug:movie.slug,budget:Number(effectiveBudget||0),world:Number(effectiveBoxOffice||0),domestic:Number(movie.domesticBoxOffice||0),intl:Number(movie.internationalBoxOffice||0)}:undefined,
     title: movie.title,
     originalTitle: movie.originalTitle,
     kind: movie.contentType === 'Seriál' ? 'Seriál' : 'Film',
@@ -533,8 +535,8 @@ export default async function MoviePage(props: { params: Promise<{ slug: string 
     ratingCount: movie.ratings.length,
     ret,
     retLine: ret && budgetLabel && boxLabel ? `Rozpočet ${budgetLabel} · tržby ${boxLabel}` : null,
-    cast: castDetails.slice(0, 9).map((c) => ({ name: c.name, photo: c.photo, href: c.slug ? `/osobnost/${c.slug}` : null, meta: c.birthPlace })),
-    gallery: movie.photos.slice(0, 12).map((ph) => bigImg(ph.thumbnail, 480)).filter((x): x is string => !!x),
+    cast: castDetails.slice(0, 9).map((c) => ({ name: c.name, photo: c.photo, href: c.slug ? `/osobnost/${c.slug}` : null, meta: null })),
+    gallery: movie.photos.map((ph) => bigImg(ph.thumbnail, 480)||ph.full),
     news: relatedNews.slice(0, 4).map((n) => ({ href: `/news/${n.slug}`, title: n.title, image: bigImg(n.coverImage, 200), date: new Date(n.createdAt).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric' }) })),
     seasons: movie.contentType === 'Seriál' ? seasons.map((se) => ({ href: `/movie/${movie.slug}/sezona/${se.number}`, label: `${se.number}. série`, meta: [se.year, `${se.episodeCount} epizod`].filter(Boolean).join(' · ') })) : []
   };
