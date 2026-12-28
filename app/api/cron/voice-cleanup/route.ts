@@ -1,3 +1,5 @@
+import {ownerId} from '@/lib/trackView';
+import {maintainAudience} from '@/lib/engagement';
 import { NextResponse } from 'next/server';
 import { cleanupExpiredVoices } from '@/lib/voiceMessages';
 import { cleanupExpiredPhotos } from '@/lib/photoMessages';
@@ -16,9 +18,10 @@ async function run(req: Request) {
   if (!secret || auth !== `Bearer ${secret}`) {
     return NextResponse.json({ ok: false, error: 'unauthorized' }, { status: 401 });
   }
-  const [voices, photos, analytics] = await Promise.all([
+  const [voices, photos, analytics, audience] = await Promise.all([
     cleanupExpiredVoices({ sweepCloudinary: true }),
     cleanupExpiredPhotos({ sweepCloudinary: true }),
+    maintainAudience(ownerId).then(()=>true).catch(()=>false),
     analyticsMaintenance().catch((e) => ({ error: String(e?.message || e) }))
   ]);
   return NextResponse.json(

@@ -1,3 +1,4 @@
+import {ownerId} from '@/lib/trackView';
 import { getServerSession } from 'next-auth';
 import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
@@ -16,7 +17,7 @@ type Counted = { key: string; count: number };
 // anonymná analytika návštev. ?clanek=news:ID → podrobnosti jedného článku.
 export default async function ArticleSharePage(props: { searchParams: Promise<{ clanek?: string }> }) {
   const session = await getServerSession(authOptions);
-  if (!session || (session.user as any).role !== 'ADMIN') notFound();
+  if (!session || (session.user as any).role !== 'ADMIN'||(session.user as any).id!==ownerId) notFound();
   const { clanek } = await props.searchParams;
   const [fType, fId] = (clanek || '').split(':');
   const filter = (fType === 'news' || fType === 'blog') && fId ? { articleType: fType, articleId: fId } : null;

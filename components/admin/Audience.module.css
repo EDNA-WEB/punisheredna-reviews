@@ -1,0 +1,31 @@
+.root{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;color:#211e33;line-height:1.55;font:14px/1.55 system-ui;min-width:0}
+.root header,.tools{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.root h1{font-size:clamp(26px,4vw,36px);font-weight:780;letter-spacing:-.04em}
+.root h2{font-size:18px;font-weight:720;letter-spacing:-.02em}
+.root small,.root p{color:#615e74;font-size:13px}
+.root small{display:block}
+.root section,.root details,.cards>div{background:white;border:1px solid #e3e1ee;border-radius:16px;padding:20px;min-width:0}
+.root section{display:grid;gap:14px;align-content:start;grid-template-columns:minmax(0,1fr)}
+.root button,.root input,.root select{padding:9px 13px;border-radius:10px;border:1px solid #dcd9ea;background:white;color:#31274c;max-width:100%;min-width:0;font:inherit}
+.root button,.root summary{cursor:pointer;font-weight:650}
+.root button:hover,.root button[aria-pressed=true]{background:#5336ba;color:#fff}
+.root a,.root .title{color:#5733bc;font-weight:650}
+.root .title{padding:0;background:transparent;border:none;text-align:left;white-space:normal;min-width:190px}
+.root .title:hover{background:transparent;color:#321b84;text-decoration:underline}
+.tools select:first-child,.tools input{flex:1 1 200px;width:0}
+.cards,.duo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.cards>div:first-child{background:#30205f;color:white}.cards>div:first-child small{color:#e2d9ff}
+.cards strong{font-size:clamp(23px,3vw,34px);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.duo{grid-template-columns:1fr 1fr}
+.table{max-height:520px;overflow:auto}
+.root table{width:100%;font-size:13px;font-variant-numeric:tabular-nums;border-collapse:collapse}
+.root :is(td,th){padding:12px;text-align:right;white-space:nowrap;border-bottom:1px solid #efedf4}
+.root th{position:sticky;top:0;background:#f7f6fb;z-index:1}
+.root :is(th,td):first-child{text-align:left}
+.chart{height:170px;display:flex;align-items:flex-end;gap:2px;background:repeating-linear-gradient(#eceaf3 0 1px,transparent 1px 25%)}
+.root .chart button{min-width:0;flex:1;padding:0;border:none;background:#7555d9;border-radius:4px 4px 0 0}
+.root .chart button:is(:hover,:focus){background:#118278}
+.bar{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.bar progress{min-width:0;width:0;flex:1;accent-color:#6244c2}
+.root details p{margin-top:12px}
+@media(max-width:760px){.cards{grid-template-columns:1fr 1fr}.duo{grid-template-columns:minmax(0,1fr)}.root section,.cards>div{padding:14px}.tools{gap:6px}.root .tools select{width:100%;flex-basis:100%}.root input,.root select{font-size:16px}}

@@ -1,3 +1,7 @@
+import {engage,type Signal} from './engagement';
+import {parseConsentCookie} from './privacyDefaults';
+import {networkKey,ownerNetwork} from './ownerNetwork';
+import {hitSharedLimit} from './sharedRateLimit';
 import { createHmac } from 'node:crypto';
 import { headers, cookies } from 'next/headers';
 import { prisma } from './prisma';
@@ -11,7 +15,6 @@ async function address() {
   const h=await headers();
   return (h.get('x-vercel-forwarded-for') || h.get('x-forwarded-for') || h.get('x-real-ip') || '').split(',')[0].trim();
 }
-const networkKey=(ip:string)=>'article-exclude:'+digest('owner-ip:'+ip);
 
 export async function rememberOwnerNetwork() {
   const ip=await address();
@@ -21,7 +24,7 @@ export async function rememberOwnerNetwork() {
   await prisma.rateLimitBucket.upsert({where:{key:name},create:{key:name,resetAt},update:{resetAt}});
 }
 
-export async function articleRead(type:'blog'|'news', id:string, viewer?:string) {
+export async function articleRead(type:'blog'|'news', id:string, viewer?:string,data?:Signal) {
   const where={targetType:type,targetId:id};
   if(viewer===ownerId) {
     await rememberOwnerNetwork().catch(()=>{});
@@ -32,8 +35,18 @@ export async function articleRead(type:'blog'|'news', id:string, viewer?:string)
   if(!key || !ua || isBot(ua) || (await cookies()).get('kf_no_track')?.value==='1') return;
   const ip=await address();
   if(!ip || isExcludedIp(ip)) return;
-  const ignored=await prisma.rateLimitBucket.findUnique({where:{key:networkKey(ip)},select:{resetAt:true}});
-  if(ignored && ignored.resetAt>new Date()) return;
+  const consent=parseConsentCookie((await cookies()).get('privacy_consent')?.value)?.analytics;
+  if(consent===false||await ownerNetwork(ip))return;
+  const uuid=(v:unknown)=>typeof v==='string'&&/^[a-f0-9-]{36}$/i.test(v);
+  const detailed=consent===true&&data&&uuid(data.event)&&uuid(data.browserId);
+  const article=type+':'+id;
+  const eventId=detailed?digest(JSON.stringify(['event',article,data.event,data.browserId])):'';
+  const reader=detailed?digest('browser:'+data.browserId):'';
+  if(data?.tick){
+    if(detailed)await engage(article,eventId,reader,data,ua,h);
+    return;
+  }
+  if(detailed&&!await hitSharedLimit('aud-open:'+digest(ip+ua),60000,90))return;
   const exists=type==='news'
     ? await prisma.newsPost.findFirst({where:{id,isDraft:false,OR:[{publishAt:null},{publishAt:{lte:new Date()}}]},select:{id:true}})
     : await prisma.blogPost.findFirst({where:{id,isDraft:false,published:true},select:{id:true}});
@@ -42,4 +55,5 @@ export async function articleRead(type:'blog'|'news', id:string, viewer?:string)
   const identity=viewer ? ['user',viewer] : ['guest',ip,ua];
   const token=digest(JSON.stringify(['read2',type,id,day,...identity]));
   await prisma.articleView.createMany({data:[{...where,id:'read2-'+token}],skipDuplicates:true});
+  if(detailed)await engage(article,eventId,reader,data,ua,h);
 }

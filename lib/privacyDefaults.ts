@@ -24,7 +24,7 @@ export const DEFAULT_PRIVACY_CATEGORIES: PrivacyCategory[] = [
   {
     key: 'analytics',
     title: 'Statistika návštěvnosti',
-    description: 'Anonymní měření návštěvnosti stránek, které nám pomáhá web vylepšovat.',
+    description: 'Měříme zdroje návštěv, kampaně, zemi, typ zařízení, aktivní čas a posun v článku. Zdroj si pamatujeme v kartě prohlížeče, náhodný identifikátor pro rozlišení nových a vracejících se čtenářů ukládáme do prohlížeče na 90 dní od návštěvy. Podrobné záznamy uchováváme 90 dní.',
     mandatory: false
   },
   {

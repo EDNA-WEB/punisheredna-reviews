@@ -1,3 +1,5 @@
+import {ownerNetwork} from './ownerNetwork';
+import {parseConsentCookie} from './privacyDefaults';
 import crypto from 'crypto';
 import { promises as dns } from 'dns';
 import { after } from 'next/server';
@@ -141,12 +143,13 @@ export async function trackShareVisit(articleType: 'news' | 'blog', articleId: s
   try {
     const h = await headers();
     const c = await cookies();
+    if(parseConsentCookie(c.get('privacy_consent')?.value)?.analytics!==true)return;
     if (c.get('kf_no_track')?.value === '1') return; // „Nezapočítávat toto zařízení“
 
     const ua = h.get('user-agent') || '';
     if (isBot(ua)) return;
-    const rawIp = (h.get('x-forwarded-for') || '').split(',')[0].trim() || h.get('x-real-ip') || '';
-    if (!rawIp || isExcludedIp(rawIp)) return;
+    const rawIp = (h.get('x-vercel-forwarded-for') || h.get('x-forwarded-for') || '').split(',')[0].trim() || h.get('x-real-ip') || '';
+    if (!rawIp || isExcludedIp(rawIp)||await ownerNetwork(rawIp)) return;
 
     const network = truncateIp(rawIp); // od tohto miesta sa plná IP už nepoužíva
     if (!network) return;

@@ -54,7 +54,7 @@ export function parseUserAgent(ua: string, hints?: { platform?: string | null; m
 }
 
 const BOT_RE =
-  /(bot|crawl|spider|slurp|facebookexternalhit|facebookcatalog|whatsapp|telegram|discord|slack|skype|linkedin|twitter|embedly|preview|pinterest|vkshare|headless|lighthouse|curl|wget|python|axios|node-fetch|go-http|java\/|monitor|uptime)/i;
+  /(bot|crawl|spider|slurp|facebookexternalhit|facebookcatalog|whatsapp\/\d+\.[\d.]+$|telegrambot|discordbot|slackbot|skypeuripreview|linkedinbot|twitterbot|embedly|preview|pinterestbot|vkshare|headless|lighthouse|curl|wget|python|axios|node-fetch|go-http|java\/|monitor|uptime)/i;
 
 export function isBot(ua: string | null | undefined) {
   return !ua || ua.length < 20 || BOT_RE.test(ua);

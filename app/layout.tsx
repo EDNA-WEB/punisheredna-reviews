@@ -1,3 +1,4 @@
+import SourceTrail from '@/components/article/SourceTrail';
 import { ownerId, rememberOwnerNetwork } from '@/lib/trackView';
 import type { Metadata, Viewport } from 'next';
 import { Oswald, Poppins, Inter, Newsreader, Libre_Franklin } from 'next/font/google';
@@ -18,7 +19,7 @@ import EdFooter from '@/components/ed/EdFooter';
 import Logo from '@/components/Logo';
 import GuestSiteCount from '@/components/GuestSiteCount';
 import GuestShell from '@/components/GuestShell';
-import HideOnShared from '@/components/HideOnShared';
+
 import TvNavigation from '@/components/TvNavigation';
 import ServiceWorkerRegister from '@/components/ServiceWorkerRegister';
 import TvModeToggle from '@/components/TvModeToggle';
@@ -185,9 +186,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 {children}
               </GuestShell>
             )}
-            <HideOnShared>
-              <CookieConsentBanner />
-            </HideOnShared>
+            <SourceTrail />
+            <CookieConsentBanner />
           </Providers>
         </TranslationProvider>
       </body>

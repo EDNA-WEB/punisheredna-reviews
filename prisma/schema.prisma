@@ -1388,3 +1388,18 @@ model RateLimitBucket {
 
   @@index([resetAt])
 }
+
+model ArticleEngagement {
+  id String @id
+  article String
+  reader String
+  dims Json
+  opened DateTime @default(now())
+  seen DateTime @default(now())
+  seconds Int @default(0)
+  depth Int @default(0)
+  active Boolean @default(true)
+
+  @@index([opened])
+  @@index([article, opened])
+}
