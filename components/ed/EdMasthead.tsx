@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
-import { ED_NAV } from './nav';
+import { ED_NAV,EN_NAV } from './nav';
 import type { EdTrending } from '@/lib/edTrending';
 
 import Brand from './Brand';
@@ -29,6 +29,8 @@ export default function EdMasthead({ date, account, search, adminHref, trending 
   logo?: ReactNode; date: string; account: ReactNode; search?: ReactNode; adminHref?: string | null; trending?: EdTrending;
 }) {
   const pathname = usePathname() || '/';
+  const en=pathname==='/en'||pathname.startsWith('/en/');
+  const nav=en?EN_NAV:ED_NAV;
   const [menu, setMenu] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   useEffect(() => { setMenu(false); setSearchOpen(false); }, [pathname]);
@@ -40,12 +42,12 @@ export default function EdMasthead({ date, account, search, adminHref, trending 
   return (
     <header className="ed mh4" onKeyDown={e => { if (e.key === 'Escape') close(); }}>
       <div className="mh4-bar">
-        <Link href="/" className="mh4-logo" aria-label="KrálFilmu.cz" onClick={close}><Brand tone="night" /></Link>
-        <nav className="mh4-nav" aria-label="Rubriky">
-          {ED_NAV.map(l => <Link key={l.href} href={l.href} aria-current={active(l.href) ? 'page' : undefined} onClick={close}>{l.label}</Link>)}
+        <Link href={en?'/en':'/'} className="mh4-logo" aria-label="KrálFilmu.cz" onClick={close}><Brand tone="night" /></Link>
+        <nav className="mh4-nav" aria-label={en?'Sections':'Rubriky'}>
+          {nav.map(l => <Link key={l.href} href={l.href} aria-current={active(l.href) ? 'page' : undefined} onClick={close}>{l.label}</Link>)}
         </nav>
         <div className="mh4-right">
-          <button type="button" className="mh4-btn" aria-label="Vyhledávání" aria-expanded={searchOpen}
+          <button type="button" className="mh4-btn" aria-label={en?'Search':'Vyhledávání'} aria-expanded={searchOpen}
             onClick={() => { setMenu(false); setSearchOpen(!searchOpen); }}><Svg d={searchOpen ? Icon.close : Icon.search} /></button>
           <div className="mh4-account">{account}</div>
           <button type="button" className="mh4-btn" aria-label="Menu" aria-expanded={menu}
@@ -55,21 +57,21 @@ export default function EdMasthead({ date, account, search, adminHref, trending 
       {(topics.length > 0 || bo) && (
         <div className="mh4-trend">
           <div className="mh4-trend-in">
-            <b>V kurzu · USA</b>
+            <b>{en?'Trending':'V kurzu · USA'}</b>
             {topics.map(t => <Link key={t.href + t.label} href={t.href} onClick={close}>{t.label}</Link>)}
             {bo && (
               <Link href={bo.href} className="mh4-bo" onClick={close}>
-                Víkendové tržby {bo.gross && <strong>· #1 {bo.gross}</strong>}
+                {en?'Weekend box office':'Víkendové tržby'} {bo.gross && <strong>· #1 {bo.gross}</strong>}
               </Link>
             )}
           </div>
         </div>
       )}
       {searchOpen && <div className="mh4-search"><div>{search}</div></div>}
-      {menu && <nav className="mh4-dir" aria-label="Všechny rubriky">
-        {ED_NAV.map(l => <Link key={l.href} href={l.href} onClick={close}>{l.label}</Link>)}
-        <Link href="/napis-nam" onClick={close}>Napište nám</Link>
-        {adminHref && <Link href={adminHref} onClick={close}>Administrace</Link>}
+      {menu && <nav className="mh4-dir" aria-label={en?'All sections':'Všechny rubriky'}>
+        {nav.map(l => <Link key={l.href} href={l.href} onClick={close}>{l.label}</Link>)}
+        <Link href="/napis-nam" onClick={close}>{en?'Contact (CS)':'Napište nám'}</Link>
+        {adminHref && <Link href={adminHref} onClick={close}>{en?'Admin':'Administrace'}</Link>}
         <small>{date}</small>
       </nav>}
     </header>

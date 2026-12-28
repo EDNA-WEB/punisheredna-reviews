@@ -6,7 +6,7 @@ import { Chevron } from './TrailerIcons';
 import type { EdPoster } from './EdHome';
 import s from './Magazine.module.css';
 
-export default function PremiereRail({items}:{items:EdPoster[]}) {
+export default function PremiereRail({items,en=false}:{en?:boolean;items:EdPoster[]}) {
   const rail = useRef<HTMLDivElement>(null);
   const [expanded,setExpanded] = useState(false);
   const [range,setRange] = useState([1,Math.min(6,items.length)]);
@@ -37,10 +37,10 @@ export default function PremiereRail({items}:{items:EdPoster[]}) {
     el.scrollBy({left:direction*step*Math.max(1,Math.floor((el.clientWidth+parseFloat(getComputedStyle(el).gap)+1)/step)),
       behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
   }
-  return <section aria-label="Brzy v kinech">
+  return <section aria-label={en?'Upcoming releases':'Brzy v kinech'}>
     <div className="cinema-links">
-      <h2 className={s.heading}><Link href="/kino">Brzy v kinech</Link></h2>
-      <Link href={'/kino/rocny-prehlad?year='+year}>Premiéry {year} ›</Link>
+      <h2 className={s.heading}><Link href={en?'/en/cinema':'/kino'}>{en?'Coming to Czech cinemas':'Brzy v kinech'}</Link></h2>
+      <Link href={en?'/en/cinema':'/kino/rocny-prehlad?year='+year}>{en?'All releases':'Premiéry '+year} ›</Link>
     </div>
     <div id="kino-vyber" ref={rail} className={s.posters+(expanded?' '+s.expanded:'')}>
       {items.map(p=><Link key={p.href} href={p.href} prefetch={false}>
@@ -52,7 +52,7 @@ export default function PremiereRail({items}:{items:EdPoster[]}) {
       <button className={s.railView} aria-controls="kino-vyber" aria-expanded={expanded} onClick={()=>{
         if(expanded) rail.current?.closest('section')?.scrollIntoView({block:'start'});
         setExpanded(!expanded);
-      }}>{expanded?'Sbalit výběr':'Zobrazit vše ('+items.length+')'}</button>
+      }}>{expanded?(en?'Show less':'Sbalit výběr'):(en?'Show all (':'Zobrazit vše (')+items.length+')'}</button>
       <div className={s.railButtons} hidden={expanded}>
         <span aria-live="polite">{range[0]}–{range[1]} / {items.length}</span>
         <button aria-label="Předchozí premiéry" disabled={range[0]===1} onClick={()=>move(-1)}><Chevron back /></button>

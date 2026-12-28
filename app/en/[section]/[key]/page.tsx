@@ -3,13 +3,13 @@ import {movieVisibleFilter} from '@/lib/publishedFilter';
 import {notFound} from 'next/navigation';
 import {Czech} from '@/components/EditionBar';
 import {cache} from 'react';
-import s from '../../edition.module.css';
+import KfFilm from '@/components/kf/KfFilm';
 type Props={params:Promise<{section:string;key:string}>};
 async function details(id:number|null,type:string){
  const token=process.env.TMDB_READ_ACCESS_TOKEN;
  if(!id||!token)return null;
  try{
- const res=await fetch('https://api.themoviedb.org/3/'+type+'/'+id+'?language=en-US&append_to_response=videos',{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(3500),next:{revalidate:86400}});
+ const res=await fetch('https://api.themoviedb.org/3/'+type+'/'+id+'?language=en-US&append_to_response=videos,credits,images&include_image_language=en,null',{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(3500),next:{revalidate:86400}});
  return res.ok?await res.json():null;
  }catch{return null}
 }
@@ -18,14 +18,14 @@ const load=cache(async(section:string,slug:string)=>{
  const p=await prisma.person.findFirst({where:{slug,approved:true},select:{tmdbId:true,name:true,photo:true,birthPlace:true}});
  if(!p)notFound();
  const d=await details(p.tmdbId,'person');
- return {title:p.name,image:p.photo,summary:d?.biography||'',info:d?.place_of_birth||p.birthPlace,cs:'/osobnost/'+slug,label:'People',video:''};
+ return {type:'person' as const,title:p.name,image:p.photo,summary:d?.biography||'',info:d?.place_of_birth||p.birthPlace,cs:'/osobnost/'+slug,label:'People',video:''};
  }
  if(section!=='movie')notFound();
  const m=await prisma.movie.findFirst({where:{slug,approved:true,...movieVisibleFilter(false)},select:{tmdbId:true,title:true,originalTitle:true,contentType:true,poster:true,year:true,runtimeMinutes:true,director:true}});
  if(!m)notFound();
  const tv=m.contentType==='Seriál',d=await details(m.tmdbId,tv?'tv':'movie');
  const video=d?.videos?.results?.find((v:any)=>v.site==='YouTube'&&v.type==='Trailer'&&/^[\w-]{11}$/.test(v.key))?.key;
- return {title:d?.name||d?.title||m.originalTitle||m.title,image:d?.poster_path?'https://image.tmdb.org/t/p/w500'+d.poster_path:m.poster,summary:d?.overview||'',cs:'/movie/'+slug,label:tv?'TV Show':'Movie',video,info:[m.year,m.runtimeMinutes&&m.runtimeMinutes+' min',d?.genres?.map((g:any)=>g.name).join(', '),m.director&&'Directed by '+m.director].filter(Boolean).join(' · ')};
+ return {type:'film' as const,d,m,title:d?.name||d?.title||m.originalTitle||m.title,image:d?.poster_path?'https://image.tmdb.org/t/p/w500'+d.poster_path:m.poster,summary:d?.overview||'',cs:'/movie/'+slug,label:tv?'TV Show':'Movie',video,info:[m.year,m.runtimeMinutes&&m.runtimeMinutes+' min',d?.genres?.map((g:any)=>g.name).join(', '),m.director&&'Directed by '+m.director].filter(Boolean).join(' · ')};
 });
 export async function generateMetadata({params}:Props){
  const {section,key}=await params;
@@ -34,5 +34,13 @@ export async function generateMetadata({params}:Props){
 }
 export default async function Profile({params}:Props){
  const {section,key}=await params,p=await load(section,key);
- return <div className={s.detail}><div>{p.image&&<img src={p.image} alt={p.title}/>}</div><div><small>{p.label}　/　<Czech href={p.cs}/></small><h1>{p.title}</h1><b>{p.info}</b><p>{p.summary}</p>{p.video&&<a className={s.action} href={'https://www.youtube.com/watch?v='+p.video}>▶ Watch trailer</a>}</div></div>
+ if(p.type==='person')return <div className="kf kf-film"><header className="kf-fh"><div className="kf-w kf-fh-in"><div className="kf-fh-poster">{p.image&&<img src={p.image} alt={p.title}/>}</div><div className="kf-fh-main"><span className="kf-tag">People</span><h1>{p.title}</h1><p>{p.info}</p><Czech href={p.cs}/></div></div></header><div className="kf-w" style={{paddingBlock:36,maxWidth:780,whiteSpace:'pre-line'}}>{p.summary}</div></div>;
+ const {d,m}=p;
+ const cast=(d?.credits?.cast||[]).slice(0,9);
+ const people=cast.length?await prisma.person.findMany({where:{approved:true,tmdbId:{in:cast.map((c:any)=>c.id)}},select:{tmdbId:true,slug:true}}):[];
+ const credits=[['Director',m.director],['Original language',d?.original_language?.toUpperCase()],['Production',d?.production_companies?.slice(0,3).map((c:any)=>c.name).join(', ')],['Release date',d?.release_date||d?.first_air_date]].filter(pair=>pair[1]).map(([label,value])=>({label,value}));
+ return <KfFilm en f={{title:p.title,originalTitle:m.originalTitle,kind:p.label,year:m.year,runtime:m.runtimeMinutes?m.runtimeMinutes+' min':null,genres:d?.genres?.map((g:any)=>g.name)||[],poster:p.image,backdrop:d?.backdrop_path?'https://image.tmdb.org/t/p/w1280'+d.backdrop_path:null,synopsis:p.summary,facts:credits.slice(0,1),credits,percent:d?.vote_count?Math.round(d.vote_average*10):null,ratingCount:d?.vote_count||0,ret:null,retLine:null,
+ cast:cast.map((c:any)=>{const person=people.find(x=>x.tmdbId===c.id);return {name:c.name,photo:c.profile_path?'https://image.tmdb.org/t/p/w185'+c.profile_path:null,meta:c.character,href:person?'/en/person/'+person.slug:null}}),
+ gallery:(d?.images?.backdrops||[]).slice(0,9).map((b:any)=>'https://image.tmdb.org/t/p/w500'+b.file_path),news:[],seasons:[]}}
+ actions={<>{p.video&&<a className="kf-btn" href={'https://www.youtube.com/watch?v='+p.video}>▶ Watch trailer</a>}<Czech href={p.cs}/></>} discussion={null} rate={null}/>;
 }

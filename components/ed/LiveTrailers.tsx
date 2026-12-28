@@ -9,7 +9,7 @@ import TrailerButton from '../article/TrailerButton';
 import type { EdVideo } from './EdHome';
 import s from './Magazine.module.css';
 
-export default function LiveTrailers({ initial }: { initial: EdVideo[] }) {
+export default function LiveTrailers({ initial,en=false }: { en?:boolean;initial: EdVideo[] }) {
   const [videos, setVideos] = useState(initial);
   const pages = Math.ceil(videos.length / 4);
   useEffect(() => {
@@ -22,7 +22,7 @@ export default function LiveTrailers({ initial }: { initial: EdVideo[] }) {
       if (pending || Date.now() < next || busy()) return;
       pending = true;
       try {
-        const response = await fetch('/api/trailers/latest?pages=3', { signal: controller.signal });
+        const response = await fetch('/api/trailers/latest?pages=3'+(en?'&lang=en':''), { signal: controller.signal });
         if (!response.ok) return;
         const latest = await response.json();
         if (busy() || controller.signal.aborted || !Array.isArray(latest)) return;
@@ -38,15 +38,15 @@ export default function LiveTrailers({ initial }: { initial: EdVideo[] }) {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', refresh);
     };
-  }, [initial]);
+  }, [initial,en]);
 
   if (!videos.length) return null;
   return (
       <section className={s.trailers}>
         <div className={s.wrap}>
           <div className={styles.bar}>
-            <h2 className={s.heading}>Trailery</h2>
-            <Link href="/trailery" className={styles.all}>Všechny trailery<Chevron /></Link>
+            <h2 className={s.heading}>{en?'Trailers':'Trailery'}</h2>
+            <Link href={en?'/en/trailers':'/trailery'} className={styles.all}>{en?'All trailers':'Všechny trailery'}<Chevron /></Link>
           </div>
           <SwipeRail trailers count={pages}>
             {Array.from({length:pages},(_,i)=><div className={s.clips} key={i} role="group" aria-label={`Trailery ${i+1} z ${pages}`}>

@@ -14,9 +14,12 @@ const STATES = [
 const STEP = 30;
 const img = (u: string | null, w: number) => (u ? sharpImage(u, w) || u : null);
 
-type SP = { stav?: string; zanr?: string; rok?: string; n?: string };
+type SP = { q?:string; stav?: string; zanr?: string; rok?: string; n?: string };
 
 export default async function Catalogue({ kind, base, sp }: { kind: 'Film' | 'Seriál'; base: string; sp: SP }) {
+  const en=base.startsWith('/en/');
+  const genre=(name:string)=>en?['Action','Adventure','Animation','Comedy','Crime','Drama','Fantasy','Horror','Mystery','Romance','Sci-Fi','Thriller','War','Documentary','Family'][GENRES.indexOf(name)]||'':valueLabel(name);
+  const term=en&&typeof sp.q==='string'?sp.q.slice(0,100):'';
   const isSeries = kind === 'Seriál';
   const now = new Date();
   const stav = STATES.some((s) => s.key === sp.stav) ? sp.stav || '' : '';
@@ -25,6 +28,8 @@ export default async function Catalogue({ kind, base, sp }: { kind: 'Film' | 'Se
   const take = Math.min(300, Math.max(STEP, Number(sp.n) || STEP));
 
   const where: any = { approved: true, contentType: isSeries ? 'Seriál' : { not: 'Seriál' } };
+  if(en)where.createdAt={lte:new Date(Date.now()-7200000)};
+  if(term)where.OR=['title','originalTitle'].map(field=>({[field]:{contains:term,mode:'insensitive'}}));
   if (zanr) where.genres = { contains: zanr };
   if (rok) where.year = { startsWith: rok };
   if (stav === 'v-kinech') where.releaseDate = { lte: now, gte: new Date(now.getTime() - 60 * 86400000) };
@@ -38,7 +43,7 @@ export default async function Catalogue({ kind, base, sp }: { kind: 'Film' | 'Se
         where,
         orderBy: stav === 'pripravujeme' ? [{ releaseDate: 'asc' }] : [{ releaseDate: { sort: 'desc', nulls: 'last' } }, { createdAt: 'desc' }],
         take,
-        select: { id: true, slug: true, title: true, poster: true, year: true, genres: true, releaseDate: true }
+        select: { id: true, slug: true, originalTitle:true,title: true, poster: true, year: true, genres: true, releaseDate: true }
       })
       .catch(() => [])
   ]);
@@ -47,6 +52,7 @@ export default async function Catalogue({ kind, base, sp }: { kind: 'Film' | 'Se
   const q = (o: Partial<SP>) => {
     const m = { stav, zanr, rok, ...o };
     const p = new URLSearchParams();
+    if(term)p.set('q',term);
     if (m.stav) p.set('stav', m.stav);
     if (m.zanr) p.set('zanr', m.zanr);
     if (m.rok) p.set('rok', m.rok);
@@ -72,32 +78,33 @@ export default async function Catalogue({ kind, base, sp }: { kind: 'Film' | 'Se
     <div className="kf kf-dark kf-cat">
       <div className="kf-w">
         <div className="kf-ph">
-          <h1>{isSeries ? 'Seriály' : 'Filmy'}</h1>
+          <h1>{en?isSeries?'TV Shows':'Movies':isSeries ? 'Seriály' : 'Filmy'}</h1>
           <p>
-            {total.toLocaleString('cs-CZ')} {word} v databázi KrálFilmu{zanr || rok || stav ? ' podle zvolených filtrů' : ''}.
+            {en?total.toLocaleString('en-GB')+' titles in the KrálFilmu database':total.toLocaleString('cs-CZ')+' '+word+' v databázi KrálFilmu'+(zanr || rok || stav ? ' podle zvolených filtrů' : '')}.
           </p>
         </div>
         <div className="kf-cat-lay">
           <aside className="kf-cat-side">
-            <Filter title="Stav" items={STATES.map((s) => ({ label: s.label, href: q({ stav: s.key }), on: s.key === stav }))} />
-            <Filter title="Žánr" items={[{ label: 'Všechny žánry', href: q({ zanr: '' }), on: !zanr }, ...GENRES.map((g) => ({ label: valueLabel(g), href: q({ zanr: g }), on: g === zanr }))]} />
-            <Filter title="Rok" items={[{ label: 'Všechny roky', href: q({ rok: '' }), on: !rok }, ...years.map((y) => ({ label: y, href: q({ rok: y }), on: y === rok }))]} />
+            {en&&<form style={{display:'flex',marginBottom:18}}><input name="q" defaultValue={term} aria-label="Search titles" placeholder="Search titles" style={{width:'100%',minWidth:0,padding:8,background:'#292932',color:'white'}}/><button className="kf-btn">Go</button></form>}
+            <Filter title={en?'Status':'Stav'} items={STATES.map((s,i) => ({ label: en?['All','In cinemas','Coming soon','Last 12 months'][i]:s.label, href: q({ stav: s.key }), on: s.key === stav }))} />
+            <Filter title={en?'Genre':'Žánr'} items={[{ label: en?'All genres':'Všechny žánry', href: q({ zanr: '' }), on: !zanr }, ...GENRES.map((g) => ({ label: genre(g), href: q({ zanr: g }), on: g === zanr }))]} />
+            <Filter title={en?'Year':'Rok'} items={[{ label: en?'All years':'Všechny roky', href: q({ rok: '' }), on: !rok }, ...years.map((y) => ({ label: y, href: q({ rok: y }), on: y === rok }))]} />
           </aside>
           <div>
             {rows.length === 0 ? (
-              <p className="kf-empty">Pro zvolené filtry jsme nic nenašli.</p>
+              <p className="kf-empty">{en?'No matching titles.':'Pro zvolené filtry jsme nic nenašli.'}</p>
             ) : (
               <div className="kf-grid kf-cat-grid">
                 {rows.map((m) => {
                   const up = m.releaseDate && new Date(m.releaseDate) > now;
                   return (
-                    <Link key={m.id} href={`/movie/${m.slug}`} className="kf-pc">
+                    <Link key={m.id} href={`${en?'/en':''}/movie/${m.slug}`} className="kf-pc">
                       <div className="pi">
                         {m.poster && <img src={img(m.poster, 342)!} alt="" loading="lazy" />}
                         {up && <span className="bd v">{new Date(m.releaseDate!).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric' })}</span>}
                       </div>
-                      <b>{m.title}</b>
-                      <small>{[m.year, (m.genres || '').split(',').map((g) => valueLabel(g.trim())).filter(Boolean)[0]].filter(Boolean).join(' · ')}</small>
+                      <b>{en?m.originalTitle||m.title:m.title}</b>
+                      <small>{[m.year, (m.genres || '').split(',').map((g) => genre(g.trim())).filter(Boolean)[0]].filter(Boolean).join(' · ')}</small>
                     </Link>
                   );
                 })}
@@ -106,7 +113,7 @@ export default async function Catalogue({ kind, base, sp }: { kind: 'Film' | 'Se
             {rows.length < total && (
               <div className="kf-more">
                 <Link href={q({ n: String(take + STEP) })} className="kf-btn" scroll={false}>
-                  Načíst další {isSeries ? 'seriály' : 'filmy'}
+                  {en?'Load more':'Načíst další '+(isSeries?'seriály':'filmy')}
                 </Link>
               </div>
             )}

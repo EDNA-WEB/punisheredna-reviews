@@ -19,7 +19,8 @@ export default function EditionBar({foreign}:{foreign:boolean}){
    fetch('/api/edition?slug='+encodeURIComponent(path.slice(6)),{signal:ctrl.signal}).then(r=>r.json()).then(d=>{if(!ctrl.signal.aborted)set(d.slug||'')}).catch(()=>{});
    return ()=>ctrl.abort();
  },[path]);
- if(en||path.startsWith('/admin'))return null;
+ if(en)return <aside className={s.languages}><a lang="cs" href={path.startsWith('/en/movie/')?path.slice(3):'/'} onClick={()=>remember('cs')} aria-label="Česká verze">CS</a></aside>;
+ if(path.startsWith('/admin'))return null;
  const dest=path.startsWith('/movie/')?'/en'+path:article?'/en/news/'+article:({'/filmy':'/en/movies','/serialy':'/en/tv','/kino':'/en/cinema','/trailery':'/en/trailers','/box-office':'/en/box-office','/novinky':'/en/news'} as Record<string,string>)[path]||'/en';
  return <aside className={s.languages} aria-label="Jazyk">
  <a lang="en" href={dest} onClick={()=>remember('en')} title="English edition" aria-label="Switch to English">{offer?'English?':'EN'}</a>

@@ -3,8 +3,8 @@ import {mdToHtml,readingTime} from '@/lib/markdown';
 import {notFound} from 'next/navigation';
 import {cache} from 'react';
 import {Czech} from '@/components/EditionBar';
-import ReadBeacon from '@/components/article/ReadBeacon';
-import s from '../../edition.module.css';
+import ArticleView from '@/components/article/ArticleView';
+
 import {getServerSession} from 'next-auth';
 import {authOptions} from '@/lib/auth';
 import {isActiveMember} from '@/lib/membership';
@@ -23,10 +23,10 @@ export async function generateMetadata({params}:Props){
 }
 export default async function Article({params}:Props){
  const {en,author,cs,id,date,cover,movie}=await load((await params).slug);
- return <article lang="en"><ReadBeacon type="news" id={id}/><small><a href="/en/news">NEWS</a>　/　<Czech href={'/news/'+cs}/></small>
- <h1>{en.title}</h1><p>{en.summary}</p>
- <small>By {author} · {date.toLocaleDateString('en-GB',{dateStyle:'long',timeZone:'Europe/Prague'})} · {readingTime(en.body)} min read</small>
- {cover&&<img src={cover} alt={en.title}/>}
- <div id="ap-text" className={'kf-art-body kf-art4-body '+s.text} dangerouslySetInnerHTML={{__html:mdToHtml(en.body)}}/>
- {movie&&<a href={'/en/movie/'+movie}>Explore this title →</a>}</article>;
+ const related=(await editions('','',10)).filter(n=>n.id!==id).map(n=>({key:n.id,title:n.en.title,href:'/en/news/'+n.en.slug,label:'News',image:n.cover}));
+ return <ArticleView en readOnly={false} kicker="News" breadcrumb={[{label:'Home',href:'/en'},{label:'News',href:'/en/news'}]} chips={[]} title={en.title} perex={en.summary}
+ minutes={readingTime(en.body)} date={date.toISOString()} author={{name:author,avatar:null,href:null,isCritic:false,stats:null,bio:null,follow:null}}
+ cover={cover} trailerYoutubeId={null} html={mdToHtml(en.body)} movie={null} tags={movie?[{label:'Explore this title',href:'/en/movie/'+movie}]:[]}
+ likes={null} canReact={false} likeTarget={null} commentCount={null} mostRead={related.slice(4)} mostReadTitle="Latest stories" related={related.slice(0,4)}
+ sharePath={'/en/news/'+en.slug} readTarget={{type:'news',id}} footer={<div className="kf-w"><Czech href={'/news/'+cs}/></div>}/>;
 }

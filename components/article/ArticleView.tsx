@@ -45,7 +45,7 @@ export type ReadOnlyCommentData = {
   replies: ReadOnlyCommentData[];
 };
 
-export type ArticleViewProps = {
+export type ArticleViewProps = { en?:boolean;
   readOnly: boolean;
   kicker: string;
   breadcrumb: { label: string; href: string | null }[];
@@ -215,13 +215,13 @@ function StaticHeader({ t }: { t: (k: string, f: string) => string }) {
 }
 
 export default async function ArticleView(p: ArticleViewProps) {
-  const dict = await getDictionary(await getUserLanguage());
+  const dict = await getDictionary(p.en?'en':await getUserLanguage());
   const t = (k: string, f: string) => dict[k] || f;
   const ro = p.readOnly;
 
   // Text článku: okrem citácií a obrázkov s popiskom nič iné medzi textom (schválený návrh č. 3).
   const html = withCaptions(p.html);
-  const dateTime = new Date(p.date).toLocaleString('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Prague' });
+  const dateTime = new Date(p.date).toLocaleString(p.en?'en-GB':'cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Prague' });
   const hasComments = p.commentCount !== null;
   const lead = p.related[0];
 
@@ -266,14 +266,14 @@ export default async function ArticleView(p: ArticleViewProps) {
                 <b>{p.author.name}</b>
                 {p.author.isCritic && <em>Redakce</em>}
               </Maybe>
-              <span className="kf-art4-date"><time dateTime={p.date}>{dateTime}</time> · {p.minutes} {t('clanok.min_cteni', 'min čtení')}</span>
+              <span className="kf-art4-date"><time dateTime={p.date}>{dateTime}</time> · {p.minutes} {p.en?'min read':t('clanok.min_cteni', 'min čtení')}</span>
               {!ro && !p.movie && p.trailerYoutubeId && <TrailerButton youtubeId={p.trailerYoutubeId} title={p.title} />}
               {!ro && <ShareIcons title={p.title} />}
             </div>
         </header>
         <div className={`kf-w ${styles.layout}`}>
           <div className={styles.main}>
-            {!ro && <ReadingTools key={p.sharePath || p.title} comments={p.commentCount} />}
+            {!ro && <ReadingTools en={p.en} key={p.sharePath || p.title} comments={p.commentCount} />}
             {p.perex && <p className="kf-art4-perex">{p.perex}</p>}
             <div id="ap-text" className={`kf-art-body kf-art4-body ${styles.copy}`} dangerouslySetInnerHTML={{ __html: html }} />
 
@@ -281,8 +281,8 @@ export default async function ArticleView(p: ArticleViewProps) {
               {p.movie?.cast.some(c=>c.href)&&<p><b>Obsazení · </b>{p.movie.cast.filter(c=>c.href).slice(0,5).map(c=><Link key={c.href} href={c.href!}>{c.name}</Link>)}</p>}
               {p.coverSource&&<small>Titulní fotografie · {p.coverSource}</small>}
               {p.author.bio&&<p><b>{p.author.name}</b> {p.author.bio.slice(0,320)}</p>}
-              <Link href="/redakce">Redakce a zdroje</Link>
-              <Link href="/provozovatel#kontakt">Nahlásit chybu</Link>
+              {!p.en&&<Link href="/redakce">Redakce a zdroje</Link>}
+              <Link href="/provozovatel#kontakt">{p.en?'Report an error (CS)':'Nahlásit chybu'}</Link>
             </footer>}
             {p.tags.length > 0 && (
               <div className="kf-art-tags">
@@ -330,7 +330,7 @@ export default async function ArticleView(p: ArticleViewProps) {
 
         {lead && (
           <section className={`kf-w ${styles.related}`}>
-            <h2>{t('clanok.mohlo_by_vas_zajimat', 'Mohlo by vás zajímat')}</h2>
+            <h2>{p.en?'More stories':t('clanok.mohlo_by_vas_zajimat', 'Mohlo by vás zajímat')}</h2>
             <div>
               {p.related.slice(0, 4).map(r => (
                 <Maybe key={r.key} href={r.href} readOnly={ro} className={styles.recommendation}>
@@ -340,7 +340,7 @@ export default async function ArticleView(p: ArticleViewProps) {
                 </Maybe>
               ))}
             </div>
-            {!ro && <Link href="/novinky">Všechny novinky →</Link>}
+            {!ro && <Link href={p.en?'/en/news':'/novinky'}>{p.en?'All news →':'Všechny novinky →'}</Link>}
           </section>
         )}
         {hasComments && <div className={`kf-w ${styles.discussion}`}>

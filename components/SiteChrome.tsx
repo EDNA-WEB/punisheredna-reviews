@@ -11,6 +11,7 @@ import { usePathname } from 'next/navigation';
 // stránky do administrácie by inak obálka ostala).
 // Stránky v novom dizajne (vlastné rozloženie cez celú šírku).
 const FULL = [
+  /^\/en(?:\/|$)/,
   /^\/movie\/[^/]+\/?$/, /^\/news\/[^/]+\/?$/, /^\/novinky\/?$/, /^\/filmy\/?$/, /^\/serialy\/?$/, /^\/kino(\/.*)?$/, /^\/vod(\/.*)?$/,
   /^\/box-office\/?$/, /^\/rebricky\/?$/, /^\/login\/?$/, /^\/register\/?$/, /^\/(pravidla|provozovatel|zasady-ochrany-udajov|cookies)\/?$/,
   /^\/profile\/[^/]+\/?$/, /^\/pouzivatelia\/?$/, /^\/diskusie\/?$/, /^\/zoznam\/[^/]+\/?$/, /^\/messages(\/.*)?$/, /^\/osobnost\/[^/]+\/?$/

@@ -24,19 +24,19 @@ export type EdHomeData = {
   top10: EdPoster[];
 };
 
-export default function EdHome({ d }: { d: EdHomeData }) {
+export default function EdHome({ d,en=false,newsCount=0 }: { d: EdHomeData;en?:boolean;newsCount?:number }) {
   return (
     <div className={`ed ${s.home}`}>
       <div className={s.wrap}>
-        {d.lead ? <Marquee items={[d.lead, ...d.stories]} latest={d.feed.slice(0, 4)} /> : <h1>KrálFilmu.cz</h1>}
-        {d.feed.length > 8 && <Briefing stories={d.feed} />}
+        {d.lead ? <Marquee en={en} mixed={en&&newsCount<5} items={[d.lead, ...d.stories]} latest={d.feed.slice(0, 4)} /> : <h1>KrálFilmu.cz</h1>}
+        {!en&&d.feed.length > 8 && <Briefing stories={d.feed} />}
       </div>
-      <LiveTrailers initial={d.videos} />
+      <LiveTrailers en={en} initial={d.videos} />
       <div className={s.wrap}>
-        {!!d.premieres.length && <PremiereRail items={d.premieres} />}
+        {!!d.premieres.length && <PremiereRail en={en} items={d.premieres} />}
           {(d.popular.length > 0 || d.boxOffice) && <div className={s.columns}>
             {d.popular.length > 0 && <section>
-              <h2 className={s.heading}>Nejčtenější</h2>
+              <h2 className={s.heading}>{en?'Explore more':'Nejčtenější'}</h2>
               {d.popular.map((item, i) => (
                 <Link className={s.popular} href={item.href} key={item.href}>
                   <span>0{i + 1}</span>{item.title}
@@ -55,18 +55,18 @@ export default function EdHome({ d }: { d: EdHomeData }) {
                     <EdImg src={b.poster} className={s.poster} />
                     <div className={s.amount}>
                       <b>{b.title}</b>
-                      <small>{b.weekend} víkend · {b.weeks === 1 ? 'nová premiéra' : b.weeks ? `${b.weeks}. týden` : 'USA'}</small>
+                      <small>{b.weekend} {en?'weekend':'víkend'} · {en?'USA':b.weeks === 1 ? 'nová premiéra' : b.weeks ? `${b.weeks}. týden` : 'USA'}</small>
                       {b.ret && <ReturnMeter r={b.ret} compact />}
                     </div>
                   </Link>
                 ))}
-                <p className={s.note}>{RETURN_NOTE}</p>
-                <Link href="/box-office" className={s.more}>Celý žebříček ›</Link>
+                {!en&&<p className={s.note}>{RETURN_NOTE}</p>}
+                <Link href={en?'/en/box-office':'/box-office'} className={s.more}>{en?'Full chart ›':'Celý žebříček ›'}</Link>
               </aside>
             )}
           </div>}
         {!!d.top10.length && <section>
-          <h2 className={s.heading}>Populární na IMDb</h2>
+          <h2 className={s.heading}>{en?'Popular on IMDb':'Populární na IMDb'}</h2>
           <div className={s.chart}>
             {d.top10.map((p, i) => (
               <Link key={p.href} href={p.href}>

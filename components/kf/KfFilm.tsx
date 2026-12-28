@@ -39,7 +39,7 @@ function Ring({ p }: { p: number }) {
   );
 }
 
-export default function KfFilm({ f, actions, rate, discussion, admin }: { f: KfFilmData; actions?: React.ReactNode; rate: React.ReactNode; discussion: React.ReactNode; admin?: React.ReactNode }) {
+export default function KfFilm({ f, actions, rate, discussion, admin,en=false }: { en?:boolean; f: KfFilmData; actions?: React.ReactNode; rate: React.ReactNode; discussion: React.ReactNode; admin?: React.ReactNode }) {
   const meta = [f.originalTitle && f.originalTitle !== f.title ? f.originalTitle : null, f.year, f.runtime].filter(Boolean).join(' · ');
   return (
     <div className="kf kf-film">
@@ -68,8 +68,8 @@ export default function KfFilm({ f, actions, rate, discussion, admin }: { f: KfF
             <div className="kf-fh-score">
               {f.percent !== null ? <Ring p={f.percent} /> : <span className="kf-fh-noscore">–</span>}
               <div>
-                <b>Hodnocení čtenářů</b>
-                <small>{f.ratingCount ? `${f.ratingCount} ${f.ratingCount === 1 ? 'hlas' : f.ratingCount < 5 ? 'hlasy' : 'hlasů'}` : 'Zatím bez hodnocení'}</small>
+                <b>{en?'TMDB rating':'Hodnocení čtenářů'}</b>
+                <small>{en?f.ratingCount.toLocaleString('en-GB')+' votes':f.ratingCount ? `${f.ratingCount} ${f.ratingCount === 1 ? 'hlas' : f.ratingCount < 5 ? 'hlasy' : 'hlasů'}` : 'Zatím bez hodnocení'}</small>
               </div>
             </div>
             {f.ret && (
@@ -97,7 +97,7 @@ export default function KfFilm({ f, actions, rate, discussion, admin }: { f: KfF
 
           {f.cast.length > 0 && (
             <section className="kf-fb-sec">
-              <div className="kf-sh"><h2>Hrají</h2></div>
+              <div className="kf-sh"><h2>{en?'Cast':'Hrají'}</h2></div>
               <ol className="kf-cast">
                 {f.cast.slice(0, 9).map((c, i) => {
                   const inner = (
@@ -115,27 +115,27 @@ export default function KfFilm({ f, actions, rate, discussion, admin }: { f: KfF
 
           {f.gallery.length > 0 && (
             <section className="kf-fb-sec">
-              <div className="kf-sh"><h2>Galerie</h2></div>
+              <div className="kf-sh"><h2>{en?'Gallery':'Galerie'}</h2></div>
               <div className="kf-strip">
                 {f.gallery.map((g) => <img key={g} src={g} alt="" loading="lazy" />)}
               </div>
             </section>
           )}
 
-          <section className="kf-fb-sec" id="diskuze">
+          {(!en||discussion)&&<section className="kf-fb-sec" id="diskuze">
             <div className="kf-sh"><h2>Diskuze</h2></div>
             {discussion}
-          </section>
+          </section>}
         </div>
 
         <aside className="kf-fb-side">
-          <div className="kf-rate-box">
+          {(!en||rate)&&<div className="kf-rate-box">
             <h3>Jak se vám líbil?</h3>
             {rate}
-          </div>
+          </div>}
           {f.credits.length > 0 && (
             <div className="kf-side-box">
-              <h4>Tvůrci a čísla</h4>
+              <h4>{en?'Credits & details':'Tvůrci a čísla'}</h4>
               <dl>
                 {f.credits.map((c) => (
                   <div key={c.label}><dt>{c.label}</dt><dd>{c.value}</dd></div>
