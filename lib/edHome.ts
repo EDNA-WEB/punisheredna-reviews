@@ -1,3 +1,5 @@
+import { after } from 'next/server';
+import {refreshChart} from './chartSync';
 import { newsIdsByDate, byIds } from '@/lib/newsOrder';
 import { prisma } from '@/lib/prisma';
 import { newsVisible, loadMostReadNews } from '@/lib/newsPortal';
@@ -57,6 +59,9 @@ export async function loadEdHome(englishIds?:string[]): Promise<EdHomeData> {
     loadMostReadNews(24 * 7, 5,englishIds).catch(() => [])
   ]);
 
+  if(process.env.VERCEL_ENV==='production'&&(!top10.updatedAt||Date.now()-Date.parse(top10.updatedAt)>=21600000||top10.items.length<10)){
+    after(async()=>{try{await refreshChart()}catch(error){console.error('[IMDb refresh]',error)}});
+  }
   const stories: (EdStory & { at: number })[] = newsRaw.map((n, index) => {
     const at = n.publishAt && n.publishAt < new Date() ? n.publishAt : n.createdAt;
     return {
@@ -102,6 +107,7 @@ export async function loadEdHome(englishIds?:string[]): Promise<EdHomeData> {
       return { rank: e.rank, title: e.title, href: e.movie ? `/movie/${e.movie.slug}` : '/box-office', poster: img(e.poster, 200), weekend: e.grossLabel || '–', total: e.totalLabel || '–', weeks: e.weeks, ret };
     }) } : null,
     premieres: premieres.map((p) => ({ href: `/movie/${p.slug}`, title: p.title, image: img(p.poster, 400), date: p.date, meta: p.genre || null, badge: new Date(p.date).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric', timeZone: TZ }) })),
-    top10: top10.items.slice(0, 10).map((m) => ({ href: `/movie/${m.slug}`, title: m.title, image: img(m.poster, 100), meta: [m.year, m.contentType].filter(Boolean).join(' · '), badge: m.percent !== null && m.percent !== undefined ? `${m.percent} %` : null }))
+    chartDate:top10.updatedAt,
+    top10: top10.items.slice(0, 10).map((m) => ({ rank:m.rank,move:m.move,href: `/movie/${m.slug}`, title: m.title, image: img(m.poster, 160), meta: [m.year, m.contentType].filter(Boolean).join(' · '), badge: m.percent !== null && m.percent !== undefined ? `${m.percent} %` : null }))
   };
 }

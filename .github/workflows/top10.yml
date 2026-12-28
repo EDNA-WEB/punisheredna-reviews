@@ -1,11 +1,8 @@
 name: Top 10 tento tyden
 
-# Raz denne (bot sám overí, či od poslednej aktualizácie uplynulo 24 hodín;
-# druhý beh je záloha pre prípad výpadku).
 on:
   schedule:
-    - cron: '17 5 * * *'
-    - cron: '17 17 * * *'
+    - cron: '17 0,6,12,18 * * *'
   workflow_dispatch:
     inputs:
       force:

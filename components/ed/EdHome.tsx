@@ -22,7 +22,8 @@ export type EdHomeData = {
   videos: EdVideo[];
   boxOffice: { label: string; items: EdBox[] } | null;
   premieres: EdPoster[];
-  top10: EdPoster[];
+  chartDate?:string|null;
+  top10: (EdPoster & {rank?:number;move?:number|null})[];
 };
 
 export default function EdHome({ d,en=false }: { d: EdHomeData;en?:boolean }) {
@@ -66,14 +67,23 @@ export default function EdHome({ d,en=false }: { d: EdHomeData;en?:boolean }) {
               </aside>
             )}
           </div>}
-        {!!d.top10.length && <section>
+        {!!d.top10.length && <section className={s.imdb}>
+          <div className={s.chartHead}>
           <h2 className={s.heading}>{en?'Popular on IMDb':'Populární na IMDb'}</h2>
+          {d.chartDate&&<time dateTime={d.chartDate} data-stale={Date.now()-Date.parse(d.chartDate)>86400000}>
+            {en?'Checked':'Ověřeno'} {new Date(d.chartDate).toLocaleString(en?'en-GB':'cs-CZ',{timeZone:'Europe/Prague',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}
+          </time>}
+          </div>
           <div className={s.chart}>
             {d.top10.map((p, i) => (
               <Link key={p.href} href={p.href}>
-                <span>{String(i + 1).padStart(2, '0')}</span>
+                <span className={s.position}>{String(p.rank??i+1).padStart(2,'0')}
+                  <em data-dir={p.move==null?'new':p.move>0?'up':p.move<0?'down':'same'}>
+                    {p.move==null?(en?'NEW':'NOVÉ'):p.move>0?'↑ '+p.move:p.move<0?'↓ '+Math.abs(p.move):'–'}
+                  </em>
+                </span>
                 <EdImg src={p.image} className={s.poster} />
-                <div><b>{p.title}</b><small>{p.meta}</small></div><b>{p.badge}</b>
+                <div><b>{p.title}</b><small>{p.meta}</small></div>{p.badge&&<b className={s.score} title={en?"KrálFilmu rating":"Hodnocení KrálFilmu"}>{p.badge}</b>}
               </Link>
             ))}
           </div>

@@ -3,7 +3,7 @@ import { prisma } from './prisma';
 import { computeBlendedPercent } from './rating';
 
 // ---------------------------------------------------------------------------
-// Top 10 tento týden — poradie dodáva bot (GitHub Actions, raz za 24 h) cez
+// Top 10 tento týden — poradie dodáva bot (GitHub Actions, každých 6 h) cez
 // /api/cron/top10. Chýbajúce tituly sa pri tom naimportujú z TMDb, takže sa
 // zobrazí celý rebríček. Texty (český názov, dej) sú z našej databázy.
 // ---------------------------------------------------------------------------
@@ -89,7 +89,7 @@ const loadBase = unstable_cache(
       const st = stats.get(m.id) || { avg: 0, count: 0 };
       const values = Array.from({ length: st.count }, () => ({ value: st.avg }));
       return {
-        rank: i + 1,
+        rank: rows[i].rank,
         id: m.id,
         slug: m.slug,
         title: m.title,
@@ -108,7 +108,7 @@ const loadBase = unstable_cache(
     });
     return { items, updatedAt };
   },
-  ['top10-v4'],
+  ['top10-v5'],
   { revalidate: 1800, tags: ['top10'] }
 );
 
