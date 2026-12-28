@@ -1,9 +1,11 @@
 'use client';
 import { useState, useEffect } from 'react';
 import {allowed,capture,visitor} from './SourceTrail';
+import SourceDialog from './SourceDialog';
 import styles from './Reading.module.css';
 
 export default function ReadBeacon({type,id}:{type:'news'|'blog';id:string}) {
+  const [open,show]=useState(false);
   const [count,setCount]=useState<number|null>(null);
   useEffect(()=>{
     let sent=false,owner=false,enabled=false,finished=false;
@@ -64,9 +66,9 @@ export default function ReadBeacon({type,id}:{type:'news'|'blog';id:string}) {
     };
   },[type,id]);
   if(count===null) return null;
-  return <a href={'/admin/analytics?article='+type+':'+id} className={styles.ownerReads} title="Čtení od spuštění počítadla · nejvýše jednou za čtenáře denně" aria-label={'Počet čtení: '+count}>
+  return <><button type="button" aria-haspopup="dialog" onClick={()=>show(true)} className={styles.ownerReads} title="Čtení od spuštění počítadla · nejvýše jednou za čtenáře denně" aria-label={'Zobrazit zdroje, počet čtení: '+count}>
     <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
       <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>
     </svg>{count.toLocaleString('cs-CZ')}
-  </a>;
+  <span>Zdroje</span></button>{open&&<SourceDialog article={type+':'+id} close={()=>show(false)} update={setCount}/>}</>;
 }

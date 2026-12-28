@@ -1,0 +1,13 @@
+.panel{position:fixed;inset:0;margin:auto;padding:0;border:none;border-radius:16px;background:white;color:#182132;width:min(460px,94vw);max-height:86dvh;overflow:auto;overscroll-behavior:contain;font:14px/1.5 system-ui,sans-serif;text-align:left;overflow-wrap:anywhere;box-shadow:0 12px 60px #10172a36}
+.panel::backdrop{background:#10182799}
+.panel>div{padding:22px}
+.panel button{cursor:pointer;color:#304159;font-weight:700}
+.panel>div>button{float:right;font-size:26px;line-height:32px;width:34px;background:#edf1f6;border-radius:50%}
+.panel small{font-size:11px;letter-spacing:.04em;color:#52647a;font-weight:700}
+.panel h2{font-size:23px;font-weight:800;line-height:1.2;margin:8px 0}
+.panel h3{margin:18px 0 8px;font-size:15px;font-weight:750}
+.panel p{margin:5px 0;color:#465469}
+.panel section{padding:14px;background:#f3f6fa;border-radius:10px;margin:10px 0}
+.panel section strong{display:block;color:#126447;font-size:18px}
+.row{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid #dfe5ec}
+.panel a{display:block;background:#182132;color:white;padding:11px;text-align:center;border-radius:8px;margin-top:16px;font-weight:650}
