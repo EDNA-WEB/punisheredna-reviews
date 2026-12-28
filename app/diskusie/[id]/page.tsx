@@ -1,3 +1,4 @@
+import {headers} from 'next/headers';
 import { prisma } from '@/lib/prisma';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
@@ -11,6 +12,7 @@ import PostForm from '@/components/PostForm';
 export const dynamic = 'force-dynamic';
 
 export default async function ThreadPage(props: { params: Promise<{ id: string }> }) {
+  const en=(await headers()).get('x-pathname')?.startsWith('/en/')||false;
   const { params } = { ...props, params: await props.params };
   const session = await getServerSession(authOptions);
   const viewerId = (session?.user as any)?.id;
@@ -29,11 +31,11 @@ export default async function ThreadPage(props: { params: Promise<{ id: string }
 
   return (
     <div className="pt-6 max-w-2xl">
-      <Link href="/diskusie" className="text-sm text-muted hover:text-accent inline-block mb-5">← Zpět na diskuze</Link>
+      <Link href={en?'/en/discussions':'/diskusie'} className="text-sm text-muted hover:text-accent inline-block mb-5">{en?'← Back to discussions':'← Zpět na diskuze'}</Link>
 
       {thread.movie && (
-        <Link href={`/movie/${thread.movie.slug}`} className="inline-block text-xs font-semibold text-accent bg-accent/10 px-2.5 py-1 rounded-full mb-3 hover:underline">
-          o filme {thread.movie.title}
+        <Link href={`${en?'/en':''}/movie/${thread.movie.slug}`} className="inline-block text-xs font-semibold text-accent bg-accent/10 px-2.5 py-1 rounded-full mb-3 hover:underline">
+          {en?'About':'o filme'} {thread.movie.title}
         </Link>
       )}
 
@@ -50,21 +52,21 @@ export default async function ThreadPage(props: { params: Promise<{ id: string }
         </Link>
         {thread.author.role === 'ADMIN' && <CriticBadge size="w-4 h-4" label={false} />}
         
-        <span>· {new Date(thread.createdAt).toLocaleDateString('cs-CZ')}</span>
+        <span>· {new Date(thread.createdAt).toLocaleDateString(en?'en-GB':'cs-CZ')}</span>
       </div>
 
       <p className="text-[16px] text-ink leading-relaxed whitespace-pre-wrap mb-10">{thread.body}</p>
 
       <h3 className="font-display font-bold text-lg text-ink mb-5">
-        Odpovede {thread.posts.length > 0 && `(${thread.posts.length})`}
+        {en?'Replies':'Odpovede'} {thread.posts.length > 0 && `(${thread.posts.length})`}
       </h3>
 
       <div className="space-y-5 mb-7">
         {thread.posts.length === 0 ? (
-          <p className="text-sm text-muted">Zatím žádné odpovědi. Buď první.</p>
+          <p className="text-sm text-muted">{en?'No replies yet. Be the first.':'Zatím žádné odpovědi. Buď první.'}</p>
         ) : (
           thread.posts.map((p) => (
-            <PostItem
+            <PostItem en={en}
               key={p.id}
               post={{ ...p, createdAt: p.createdAt.toISOString() }}
               canDelete={isAdmin || p.authorId === viewerId}
@@ -77,7 +79,7 @@ export default async function ThreadPage(props: { params: Promise<{ id: string }
         )}
       </div>
 
-      <PostForm threadId={thread.id} />
+      <PostForm en={en} threadId={thread.id} />
     </div>
   );
 }

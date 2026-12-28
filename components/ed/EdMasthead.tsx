@@ -57,7 +57,7 @@ export default function EdMasthead({ date, account, search, adminHref, trending 
       {(topics.length > 0 || bo) && (
         <div className="mh4-trend">
           <div className="mh4-trend-in">
-            <b>{en?'Trending':'V kurzu · USA'}</b>
+            <b>{en?'Trending · USA':'V kurzu · USA'}</b>
             {topics.map(t => <Link key={t.href + t.label} href={t.href} onClick={close}>{t.label}</Link>)}
             {bo && (
               <Link href={bo.href} className="mh4-bo" onClick={close}>
@@ -70,7 +70,8 @@ export default function EdMasthead({ date, account, search, adminHref, trending 
       {searchOpen && <div className="mh4-search"><div>{search}</div></div>}
       {menu && <nav className="mh4-dir" aria-label={en?'All sections':'Všechny rubriky'}>
         {nav.map(l => <Link key={l.href} href={l.href} onClick={close}>{l.label}</Link>)}
-        <Link href="/napis-nam" onClick={close}>{en?'Contact (CS)':'Napište nám'}</Link>
+        {en&&<><Link href="/en/trailers" onClick={close}>Trailers</Link><Link href="/en/people" onClick={close}>People</Link></>}
+        <Link href={en?'/en/contact':'/napis-nam'} onClick={close}>{en?'Contact':'Napište nám'}</Link>
         {adminHref && <Link href={adminHref} onClick={close}>{en?'Admin':'Administrace'}</Link>}
         <small>{date}</small>
       </nav>}

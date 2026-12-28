@@ -47,7 +47,7 @@ export function sectionsFromText(raw: string): { intro: string[]; sections: Info
   };
 }
 
-export default function InfoPage({ doc, title, updated, intro, sections, children }: { doc: (typeof DOCS)[number]['key']; title: string; updated?: string; intro?: string[]; sections: InfoSection[]; children?: React.ReactNode }) {
+export default function InfoPage({ doc, title, updated, intro, sections, children,en=false }: { en?:boolean;doc: (typeof DOCS)[number]['key']; title: string; updated?: string; intro?: string[]; sections: InfoSection[]; children?: React.ReactNode }) {
   return (
     <div className="kf kf-info">
       <div className="kf-w">
@@ -56,8 +56,8 @@ export default function InfoPage({ doc, title, updated, intro, sections, childre
           {updated && <span className="kf-tag">{updated}</span>}
         </div>
         <div className="kf-info-grid">
-          <nav className="kf-info-docs" aria-label="Informace">
-            {DOCS.map((d) => (
+          <nav className="kf-info-docs" aria-label={en?'Information':'Informace'}>
+            {(en?DOCS.map((d,i)=>({...d,href:i===1?'/en/contact':d.href,title:['Editorial team (CS)','Publisher','Rules (CS)','Privacy (CS)','Cookies (CS)'][i],sub:['Authors and sources','Contact the editors','Community guidelines','How we use data','Consent settings'][i]})):DOCS).map((d) => (
               <Link key={d.key} href={d.href} aria-current={d.key === doc ? 'page' : undefined}>
                 {d.title}
                 <small>{d.sub}</small>

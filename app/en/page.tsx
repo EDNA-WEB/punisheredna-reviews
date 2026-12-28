@@ -28,6 +28,6 @@ export default async function Home(){
  }
  const premieres=base.premieres.filter(p=>titles.has(p.href)).map(p=>({...local(p),meta:null,badge:p.date?new Date(p.date).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):null}));
  const top10=base.top10.filter(p=>titles.has(p.href)).map(p=>({...local(p),meta:titles.get(p.href)?.year}));
- const boxOffice=base.boxOffice?{label:'US weekend',items:base.boxOffice.items.map(b=>({...local(b),ret:null}))}:null;
- return <EdHome en newsCount={cards.length} d={{lead:stories[0]||null,feed:stories.slice(1,5),stories:stories.slice(5,9),popular:stories.slice(9,14),videos,premieres,top10,boxOffice}}/>;
+ const boxOffice=base.boxOffice?{label:'US weekend',items:base.boxOffice.items.map(b=>({...local(b),weekend:b.weekend.replace('mil.','M').replace('mld.','B').replace('tis.','K').replace(',','.')}))}:null;
+ return <EdHome en newsCount={cards.length} d={{lead:stories[0]||null,feed:stories.slice(1,27),stories:stories.slice(5,9),popular:stories.slice(9,14),videos,premieres,top10,boxOffice}}/>;
 }

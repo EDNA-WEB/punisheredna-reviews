@@ -1,5 +1,5 @@
 // Rubriky redakčného webu (zdieľané hlavičkou aj pätičkou).
-export const EN_NAV = Object.entries({news:'News',movies:'Movies',tv:'TV Shows',cinema:'In Cinemas',trailers:'Trailers','box-office':'Box Office',people:'People'}).map(([k,label])=>({href:'/en/'+k,label}));
+export const EN_NAV = Object.entries({news:'News',movies:'Movies',tv:'TV Shows',cinema:'In Cinemas',streaming:'Streaming','box-office':'Box Office',rankings:'Rankings'}).map(([k,label])=>({href:'/en/'+k,label}));
 export const ED_NAV = [
   { href: '/novinky', label: 'Novinky' },
   { href: '/filmy', label: 'Filmy' },

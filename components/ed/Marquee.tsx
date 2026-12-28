@@ -24,7 +24,7 @@ export default function Marquee({ items, latest,en=false,mixed=false }: { en?:bo
           <Link className={s.moreNews} href={en?mixed?'/en/movies':'/en/news':'/novinky'}>{en?mixed?'More movies →':'More news →':'Další novinky →'}</Link>
         </aside>}
       </div>
-      {!!also.length && <SwipeRail count={also.length}>
+      {!!also.length && <SwipeRail en={en} count={also.length}>
         {also.map(item => (
           <Link href={item.href} key={item.href}>
             {item.image && <img src={item.image} alt="" />}

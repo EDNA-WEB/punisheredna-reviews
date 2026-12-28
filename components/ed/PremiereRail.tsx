@@ -40,7 +40,7 @@ export default function PremiereRail({items,en=false}:{en?:boolean;items:EdPoste
   return <section aria-label={en?'Upcoming releases':'Brzy v kinech'}>
     <div className="cinema-links">
       <h2 className={s.heading}><Link href={en?'/en/cinema':'/kino'}>{en?'Coming to Czech cinemas':'Brzy v kinech'}</Link></h2>
-      <Link href={en?'/en/cinema':'/kino/rocny-prehlad?year='+year}>{en?'All releases':'Premiéry '+year} ›</Link>
+      <Link href={en?'/en/cinema?year='+year:'/kino/rocny-prehlad?year='+year}>{en?'Releases '+year:'Premiéry '+year} ›</Link>
     </div>
     <div id="kino-vyber" ref={rail} className={s.posters+(expanded?' '+s.expanded:'')}>
       {items.map(p=><Link key={p.href} href={p.href} prefetch={false}>
@@ -55,8 +55,8 @@ export default function PremiereRail({items,en=false}:{en?:boolean;items:EdPoste
       }}>{expanded?(en?'Show less':'Sbalit výběr'):(en?'Show all (':'Zobrazit vše (')+items.length+')'}</button>
       <div className={s.railButtons} hidden={expanded}>
         <span aria-live="polite">{range[0]}–{range[1]} / {items.length}</span>
-        <button aria-label="Předchozí premiéry" disabled={range[0]===1} onClick={()=>move(-1)}><Chevron back /></button>
-        <button aria-label="Další premiéry" disabled={range[1]===items.length} onClick={()=>move(1)}><Chevron /></button>
+        <button aria-label={en?'Previous releases':'Předchozí premiéry'} disabled={range[0]===1} onClick={()=>move(-1)}><Chevron back /></button>
+        <button aria-label={en?'Next releases':'Další premiéry'} disabled={range[1]===items.length} onClick={()=>move(1)}><Chevron /></button>
       </div>
     </div>
   </section>;

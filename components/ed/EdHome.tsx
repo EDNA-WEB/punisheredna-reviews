@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import {noteEN} from '@/lib/englishLabels';
 import Briefing from './Briefing';
 import Marquee from './Marquee';
 import { EdImg } from './ui';
@@ -29,7 +30,7 @@ export default function EdHome({ d,en=false,newsCount=0 }: { d: EdHomeData;en?:b
     <div className={`ed ${s.home}`}>
       <div className={s.wrap}>
         {d.lead ? <Marquee en={en} mixed={en&&newsCount<5} items={[d.lead, ...d.stories]} latest={d.feed.slice(0, 4)} /> : <h1>KrálFilmu.cz</h1>}
-        {!en&&d.feed.length > 8 && <Briefing stories={d.feed} />}
+        {d.feed.length > 8 && <Briefing en={en} stories={d.feed} />}
       </div>
       <LiveTrailers en={en} initial={d.videos} />
       <div className={s.wrap}>
@@ -55,12 +56,12 @@ export default function EdHome({ d,en=false,newsCount=0 }: { d: EdHomeData;en?:b
                     <EdImg src={b.poster} className={s.poster} />
                     <div className={s.amount}>
                       <b>{b.title}</b>
-                      <small>{b.weekend} {en?'weekend':'víkend'} · {en?'USA':b.weeks === 1 ? 'nová premiéra' : b.weeks ? `${b.weeks}. týden` : 'USA'}</small>
-                      {b.ret && <ReturnMeter r={b.ret} compact />}
+                      <small>{b.weekend} {en?'weekend':'víkend'} · {en?(b.weeks===1?'New release':b.weeks?'Week '+b.weeks:'USA'):b.weeks === 1 ? 'nová premiéra' : b.weeks ? `${b.weeks}. týden` : 'USA'}</small>
+                      {b.ret && <ReturnMeter en={en} r={b.ret} compact />}
                     </div>
                   </Link>
                 ))}
-                {!en&&<p className={s.note}>{RETURN_NOTE}</p>}
+                <p className={s.note}>{en?noteEN:RETURN_NOTE}</p>
                 <Link href={en?'/en/box-office':'/box-office'} className={s.more}>{en?'Full chart ›':'Celý žebříček ›'}</Link>
               </aside>
             )}

@@ -230,7 +230,7 @@ export const getCachedBoxOfficeMovies = unstable_cache(
     const allMovies = await prisma.movie.findMany({
       where: { approved: true, budget: { not: null } },
       select: {
-        id: true, title: true, slug: true, poster: true, year: true, budget: true, marketingBudget: true, boxOffice: true,
+        id: true, title: true, originalTitle:true, slug: true, poster: true, year: true, budget: true, marketingBudget: true, boxOffice: true,
         domesticBoxOffice: true, internationalBoxOffice: true, chinaBoxOffice: true, ancillaryRevenue: true,
         premiereDates: { select: { type: true } }
       }
@@ -241,7 +241,7 @@ export const getCachedBoxOfficeMovies = unstable_cache(
       return m.premiereDates.some((p) => p.type !== 'VOD');
     });
   },
-  ['box-office-movies'],
+  ['box-office-movies-v2'],
   { revalidate: 900 }
 );
 

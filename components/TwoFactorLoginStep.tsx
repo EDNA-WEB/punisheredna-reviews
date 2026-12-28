@@ -8,9 +8,10 @@ import { IconLock } from '@/components/Icons';
 // prihlásenie. 6 políčok pre kód z aplikácie, alebo záložný kód.
 export default function TwoFactorLoginStep({
   onSubmit,
-  onBack
+  onBack,en=false
 }: {
   onSubmit: (code: string) => Promise<string | null>; // vráti chybovú hlášku alebo null
+  en?:boolean;
   onBack: () => void;
 }) {
   const t = useT();
@@ -34,7 +35,7 @@ export default function TwoFactorLoginStep({
     try {
       err = await onSubmit(value);
     } catch {
-      err = t('auth.chyba_nespravne_udaje');
+      err=en?'Could not verify the code.':t('auth.chyba_nespravne_udaje');
     }
     if (err) {
       setError(err);
@@ -53,13 +54,13 @@ export default function TwoFactorLoginStep({
 
   return (
     <div className="kf-2fa">
-      <h1 className="kf-auth-h">Ověření</h1>
+      <h1 className="kf-auth-h">{en?"Verification":"Ověření"}</h1>
       <div className="kf-2fa-lead">
         <span className="kf-2fa-ic"><IconLock className="w-5 h-5" /></span>
         <p>
           {backupMode
-            ? 'Zadejte jeden ze záložních kódů, které jste si uložili při zapnutí dvoufázového ověření.'
-            : 'Zadejte 6místný kód z ověřovací aplikace (Google Authenticator, Microsoft Authenticator a podobně).'}
+            ? (en?"Enter a backup code saved when you enabled two-factor authentication.":"Zadejte jeden ze záložních kódů, které jste si uložili při zapnutí dvoufázového ověření.")
+            : (en?"Enter the six-digit code from your authenticator app.":"Zadejte 6místný kód z ověřovací aplikace (Google Authenticator, Microsoft Authenticator a podobně).")}
         </p>
       </div>
 
@@ -72,7 +73,7 @@ export default function TwoFactorLoginStep({
       >
         {backupMode ? (
           <label className="kf-f">
-            Záložní kód
+            {en?"Backup code":"Záložní kód"}
             <input
               ref={inputRef}
               value={code}
@@ -106,7 +107,7 @@ export default function TwoFactorLoginStep({
         {error && <div className="kf-fm-err">{error}</div>}
 
         <button type="submit" disabled={loading || !code} className="kf-btn kf-fm-submit">
-          {loading ? 'Ověřuji…' : 'Ověřit a přihlásit'}
+          {loading ? (en?"Verifying…":"Ověřuji…") : (en?"Verify and sign in":"Ověřit a přihlásit")}
         </button>
       </form>
 
@@ -119,9 +120,9 @@ export default function TwoFactorLoginStep({
             setError('');
           }}
         >
-          {backupMode ? 'Použít kód z aplikace' : 'Použít záložní kód'}
+          {backupMode ? (en?"Use an authenticator code":"Použít kód z aplikace") : (en?"Use a backup code":"Použít záložní kód")}
         </button>
-        <button type="button" onClick={onBack} className="muted">Zpět na přihlášení</button>
+        <button type="button" onClick={onBack} className="muted">{en?"Back to sign in":"Zpět na přihlášení"}</button>
       </div>
     </div>
   );

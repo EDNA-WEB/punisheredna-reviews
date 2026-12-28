@@ -14,6 +14,7 @@ import { getDictionary, getUserLanguage } from '@/lib/i18n';
 import SiteWallpaper from '@/components/SiteWallpaper';
 import CookieConsentBanner from '@/components/CookieConsentBanner';
 import SiteChrome from '@/components/SiteChrome';
+import {englishInterface} from '@/lib/englishInterface';
 import EdHeader from '@/components/ed/EdHeader';
 import EdFooter from '@/components/ed/EdFooter';
 import Logo from '@/components/Logo';
@@ -166,7 +167,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className={`kf-press ${press.variable} ${display.variable} ${body.variable} ${edSerif.variable} ${edSans.variable} font-body text-ink overflow-x-hidden`}>
         <ServiceWorkerRegister />
         <TvModeToggle />
-        <TranslationProvider dict={dict}>
+        <TranslationProvider dict={international?{...dict,...englishInterface}:dict}>
           <Providers>
             {international?children:!guestShell ? (
               // V administrácii sa verejná obálka skryje (components/SiteChrome.tsx).

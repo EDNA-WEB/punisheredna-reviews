@@ -18,17 +18,17 @@ export default function EdFooter(_props: { logo?: ReactNode;foreign?:boolean;en?
           {(en?EN_NAV:ED_NAV).map((l) => (
             <li key={l.href}><Link href={l.href}>{l.label}</Link></li>
           ))}
-          {!en&&<li><Link href="/diskusie">Diskuze</Link></li>}
+          {en?<li><Link href="/en/discussions">Discussions</Link></li>:<li><Link href="/diskusie">Diskuze</Link></li>}
         </ul>
         {en&&<p style={{fontSize:12,color:'#abb0bc',textAlign:'center'}}>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>}
         <div className="kf-foot-bottom">
           <span>© {new Date().getFullYear()} KrálFilmu.cz · {en?'All rights reserved':'Všechna práva vyhrazena'}</span>
           <span className="kf-foot-legal">
-            <Link href="/provozovatel">{en?'Publisher (CS)':'Provozovatel'}</Link>
+            <Link href={en?'/en/contact':'/provozovatel'}>{en?'Publisher':'Provozovatel'}</Link>
             <Link href="/pravidla">{en?'Rules (CS)':'Pravidla'}</Link>
             <Link href="/zasady-ochrany-udajov">{en?'Privacy (CS)':'Ochrana údajů'}</Link>
-            <Link href="/cookies">Cookies</Link>
-            <Link href="/napis-nam">{en?'Contact (CS)':'Napište nám'}</Link>
+            <Link href="/cookies">{en?'Cookies (CS)':'Cookies'}</Link>
+            <Link href={en?'/en/contact#contact':'/napis-nam'}>{en?'Contact':'Napište nám'}</Link>
           </span>
           <span className="kf-foot-dev">Developed by <b>PunisherEDNA</b></span>
         </div>

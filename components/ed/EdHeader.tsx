@@ -24,14 +24,16 @@ export default async function EdHeader({en=false}:{en?:boolean}={}) {
     avatar = u?.avatar || null;
     unread = n;
   }
-  const trending = en?{topics:(await prisma.movie.findMany({where:{approved:true,createdAt:{lt:new Date(Date.now()-7200000)},tmdbPopularity:{gt:0}},orderBy:{tmdbPopularity:'desc'},take:6,select:{originalTitle:true,title:true,slug:true}})).map(m=>({href:'/en/movie/'+m.slug,label:m.originalTitle||m.title})),boxOffice:null}:await loadEdTrending().catch(() => ({ topics: [], boxOffice: null }));
+  const source=await loadEdTrending().catch(()=>({topics:[],boxOffice:null}));
+  const titles=en?await prisma.movie.findMany({where:{approved:true,slug:{in:source.topics.map(t=>t.href.split('/')[2])}},select:{slug:true,originalTitle:true}}):[];
+  const trending=en?{topics:source.topics.map(t=>({label:titles.find(m=>'/movie/'+m.slug===t.href)?.originalTitle||t.label,href:t.href.startsWith('/movie/')?'/en'+t.href:'/en/box-office'})),boxOffice:source.boxOffice?{...source.boxOffice,href:'/en/box-office',gross:source.boxOffice.gross?.replace('mil.','M').replace('mld.','B').replace('tis.','K').replace(',','.')||null}:null}:source;
   const adminHref = role === 'ADMIN' ? '/admin' : isEditor ? '/admin/news/new' : null;
   const date = new Date().toLocaleDateString(en?'en-GB':'cs-CZ', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Prague' });
 
   const account = userId ? (
     <AccountMenu userId={userId} userName={session?.user?.name || null} userAvatar={avatar} unread={unread} adminHref={adminHref} isAdmin={role === 'ADMIN'} />
   ) : (
-    <Link href="/login" className="text-[color:var(--ed-ink)] hover:text-[color:var(--ed-red)]">
+    <Link href={en?'/en/login':'/login'} className="text-[color:var(--ed-ink)] hover:text-[color:var(--ed-red)]">
       {en?'Sign in':'Přihlásit se'}
     </Link>
   );

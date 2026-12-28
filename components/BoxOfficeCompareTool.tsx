@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef } from 'react';
+import {moneyEN} from '@/lib/englishLabels';
 import { formatMoney } from '@/lib/boxOffice';
 
 type MovieOption = { id: string; title: string; year: string | null; poster: string | null };
@@ -27,7 +28,7 @@ type CompareData = {
   profitRatio: number | null;
 };
 
-function MoviePicker({ label, onPick, picked }: { label: string; onPick: (m: MovieOption) => void; picked: MovieOption | null }) {
+function MoviePicker({ label, onPick, picked,en=false }: { en?:boolean;label: string; onPick: (m: MovieOption) => void; picked: MovieOption | null }) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<MovieOption[]>([]);
   const [open, setOpen] = useState(false);
@@ -54,7 +55,7 @@ function MoviePicker({ label, onPick, picked }: { label: string; onPick: (m: Mov
           <div className="text-xs text-muted">{label}</div>
           <div className="text-sm font-semibold text-ink truncate">{picked.title} {picked.year && <span className="text-muted font-normal">· {picked.year}</span>}</div>
         </div>
-        <button type="button" onClick={() => onPick(null as any)} className="text-muted hover:text-danger text-xs flex-none">Změnit</button>
+        <button type="button" onClick={() => onPick(null as any)} className="text-muted hover:text-danger text-xs flex-none">{en?"Change":"Změnit"}</button>
       </div>
     );
   }
@@ -68,7 +69,7 @@ function MoviePicker({ label, onPick, picked }: { label: string; onPick: (m: Mov
         onChange={(e) => handleChange(e.target.value)}
         onFocus={() => setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
-        placeholder="Hledej film podle názvu…"
+        placeholder={en?"Search for a movie…":"Hledej film podle názvu…"}
       />
       {open && results.length > 0 && (
         <div className="absolute z-10 top-full left-0 right-0 mt-1 bg-card border border-line rounded-xl shadow-lg overflow-hidden max-h-64 overflow-y-auto">
@@ -103,7 +104,8 @@ function Row({ label, a, b, aBetter, bBetter }: { label: string; a: string; b: s
   );
 }
 
-export default function BoxOfficeCompareTool() {
+export default function BoxOfficeCompareTool({en=false}:{en?:boolean}={}) {
+  const cash=en?moneyEN:formatMoney;
   const [pickedA, setPickedA] = useState<MovieOption | null>(null);
   const [pickedB, setPickedB] = useState<MovieOption | null>(null);
   const [data, setData] = useState<{ a: CompareData; b: CompareData } | null>(null);
@@ -139,11 +141,11 @@ export default function BoxOfficeCompareTool() {
   return (
     <div>
       <div className="grid sm:grid-cols-2 gap-4 mb-6">
-        <MoviePicker label="Prvý film" picked={pickedA} onPick={pickA} />
-        <MoviePicker label="Druhý film" picked={pickedB} onPick={pickB} />
+        <MoviePicker en={en} label={en?"First movie":"Prvý film"} picked={pickedA} onPick={pickA} />
+        <MoviePicker en={en} label={en?"Second movie":"Druhý film"} picked={pickedB} onPick={pickB} />
       </div>
 
-      {loading && <p className="text-sm text-muted">Porovnávam…</p>}
+      {loading && <p className="text-sm text-muted">{en?"Comparing…":"Porovnávam…"}</p>}
       {error && <p className="text-sm text-danger">{error}</p>}
 
       {data && data.a.stats && data.b.stats && data.a.adjusted && data.b.adjusted && (
@@ -162,7 +164,7 @@ export default function BoxOfficeCompareTool() {
 
           {data.a.releaseYear !== data.b.releaseYear && (
             <p className="text-xs text-muted text-center mb-3 pb-3 border-b border-line">
-              Filmy vznikly v různých letech — pro férové porovnání jsou částky níže přepočtené na dnešní hodnotu peněz (inflace).
+              {en?"Figures are adjusted for inflation to compare different release years.":"Filmy vznikly v různých letech — pro férové porovnání jsou částky níže přepočtené na dnešní hodnotu peněz (inflace)."}
             </p>
           )}
 
@@ -173,23 +175,23 @@ export default function BoxOfficeCompareTool() {
             const sameYear = data.a.releaseYear === data.b.releaseYear;
             const av = sameYear ? data.a.stats! : data.a.adjusted!;
             const bv = sameYear ? data.b.stats! : data.b.adjusted!;
-            const suffix = sameYear ? '' : ' (dnes)';
+            const suffix = en?(sameYear?'':' (today)'):sameYear ? '' : ' (dnes)';
             return (
               <>
-                <Row label={`Rozpočet${suffix}`} a={formatMoney(av.totalCost)} b={formatMoney(bv.totalCost)} />
+                <Row label={(en?"Budget":"Rozpočet")+suffix} a={cash(av.totalCost)} b={cash(bv.totalCost)} />
                 <Row
-                  label={`Tržby z kin${suffix}`}
-                  a={formatMoney(av.earned)}
-                  b={formatMoney(bv.earned)}
+                  label={(en?"Theatrical gross":"Tržby z kin")+suffix}
+                  a={cash(av.earned)}
+                  b={cash(bv.earned)}
                   aBetter={av.earned > bv.earned}
                   bBetter={bv.earned > av.earned}
                 />
-                <Row label={`Podíl studia z kin${suffix}`} a={formatMoney(av.studioTheatricalRevenue)} b={formatMoney(bv.studioTheatricalRevenue)} />
-                <Row label={`Sekundárne príjmy${suffix}`} a={formatMoney(av.ancillaryRevenue)} b={formatMoney(bv.ancillaryRevenue)} />
+                <Row label={(en?"Studio share":"Podíl studia z kin")+suffix} a={cash(av.studioTheatricalRevenue)} b={cash(bv.studioTheatricalRevenue)} />
+                <Row label={(en?"Ancillary revenue":"Sekundárne príjmy")+suffix} a={cash(av.ancillaryRevenue)} b={cash(bv.ancillaryRevenue)} />
                 <Row
-                  label={`Zisk štúdia${suffix}`}
-                  a={formatMoney(av.profit)}
-                  b={formatMoney(bv.profit)}
+                  label={(en?"Studio profit":"Zisk štúdia")+suffix}
+                  a={cash(av.profit)}
+                  b={cash(bv.profit)}
                   aBetter={av.profit > bv.profit}
                   bBetter={bv.profit > av.profit}
                 />
@@ -198,7 +200,7 @@ export default function BoxOfficeCompareTool() {
           })()}
 
           <Row
-            label="Návratnosť (zisk / náklady)"
+            label={en?"Return (profit / costs)":"Návratnosť (zisk / náklady)"}
             a={data.a.profitRatio !== null ? `${(data.a.profitRatio * 100).toFixed(0)} %` : '—'}
             b={data.b.profitRatio !== null ? `${(data.b.profitRatio * 100).toFixed(0)} %` : '—'}
             aBetter={data.a.profitRatio !== null && data.b.profitRatio !== null && data.a.profitRatio > data.b.profitRatio}
@@ -208,14 +210,14 @@ export default function BoxOfficeCompareTool() {
           <div className="mt-4 pt-4 border-t border-line text-center">
             {data.a.profitRatio !== null && data.b.profitRatio !== null ? (
               <p className="text-sm font-semibold text-ink">
-                {data.a.profitRatio === data.b.profitRatio
+                {en?(data.a.profitRatio===data.b.profitRatio?'Both movies earned the same return.':(data.a.profitRatio>data.b.profitRatio?data.a.movie.title:data.b.movie.title)+' earned the higher return on cost.'):data.a.profitRatio === data.b.profitRatio
                   ? 'Oba filmy dosáhly stejné návratnosti vzhledem ke svým nákladům.'
                   : `${data.a.profitRatio > data.b.profitRatio ? data.a.movie.title : data.b.movie.title} byl úspěšnější — vyšší návratnost vzhledem k nákladům${
                       data.a.releaseYear !== data.b.releaseYear ? ', prepočítané na dnešnú hodnotu peňazí' : ''
                     }.`}
               </p>
             ) : (
-              <p className="text-sm text-muted">Na jednoznačné porovnanie chýbajú niektoré údaje.</p>
+              <p className="text-sm text-muted">{en?"Insufficient data for a comparison.":"Na jednoznačné porovnanie chýbajú niektoré údaje."}</p>
             )}
           </div>
         </div>

@@ -5,7 +5,7 @@ import CaptchaField from '@/components/CaptchaField';
 import { useT } from '@/components/TranslationProvider';
 
 // Kontaktný formulár na stránke /provozovatel — aj pre neprihlásených.
-export default function PublicContactForm() {
+export default function PublicContactForm({en=false}:{en?:boolean}={}) {
   const t = useT();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -65,7 +65,7 @@ export default function PublicContactForm() {
       </div>
       <input type="text" value={website} onChange={(e) => setWebsite(e.target.value)} className="hidden" tabIndex={-1} autoComplete="off" aria-hidden="true" />
       <div className="max-w-sm">
-        <CaptchaField key={captchaKey} variant="light" answer={captchaAnswer} onAnswerChange={setCaptchaAnswer} onTokenChange={setCaptchaToken} />
+        <CaptchaField en={en} key={captchaKey} variant="light" answer={captchaAnswer} onAnswerChange={setCaptchaAnswer} onTokenChange={setCaptchaToken} />
       </div>
       {error && <div className="text-danger text-sm">{error}</div>}
       <button type="submit" disabled={loading} className="bg-night text-white px-6 py-3 rounded-full text-sm font-semibold hover:bg-night/85 disabled:opacity-50">

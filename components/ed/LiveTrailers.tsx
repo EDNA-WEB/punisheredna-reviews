@@ -48,8 +48,8 @@ export default function LiveTrailers({ initial,en=false }: { en?:boolean;initial
             <h2 className={s.heading}>{en?'Trailers':'Trailery'}</h2>
             <Link href={en?'/en/trailers':'/trailery'} className={styles.all}>{en?'All trailers':'Všechny trailery'}<Chevron /></Link>
           </div>
-          <SwipeRail trailers count={pages}>
-            {Array.from({length:pages},(_,i)=><div className={s.clips} key={i} role="group" aria-label={`Trailery ${i+1} z ${pages}`}>
+          <SwipeRail en={en} trailers count={pages}>
+            {Array.from({length:pages},(_,i)=><div className={s.clips} key={i} role="group" aria-label={en?`Trailers ${i+1} of ${pages}`:`Trailery ${i+1} z ${pages}`}>
             {videos.slice(i*4,i*4+4).map(v => {
               const [title, ...details] = v.title.split(' · ');
               return (

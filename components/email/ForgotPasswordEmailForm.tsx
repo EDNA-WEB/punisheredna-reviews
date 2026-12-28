@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useT } from '@/components/TranslationProvider';
 import { inputClass, primaryButton } from './authStyles';
 
-export default function ForgotPasswordEmailForm() {
+export default function ForgotPasswordEmailForm({en=false}:{en?:boolean}={}) {
   const t = useT();
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
@@ -31,7 +31,7 @@ export default function ForgotPasswordEmailForm() {
       <div>
         <p>{t('reset.odoslane', 'Pokud k této adrese existuje účet, poslali jsme na ni odkaz pro nastavení nového hesla. Odkaz platí 1 hodinu.')}</p>
         <p className="text-xs text-white/50 mt-3">{t('email.skontroluj_spam', 'Nic nepřišlo? Podívej se i do složky Spam.')}</p>
-        <Link href="/login" className={`${primaryButton} block mt-6`}>
+        <Link href={en?'/en/login':'/login'} className={`${primaryButton} block mt-6`}>
           {t('email.spat_na_prihlasenie', 'Zpět na přihlášení')}
         </Link>
       </div>
@@ -51,7 +51,7 @@ export default function ForgotPasswordEmailForm() {
       <p className="text-xs text-white/50 mt-4 text-center">{t('reset.bezpecnost', 'Z bezpečnostních důvodů nepíšeme, jestli je e-mail u nás registrovaný.')}</p>
       <div className="flex justify-center gap-5 mt-5 text-xs font-semibold">
         <Link href="/zabudnute-heslo" className="text-accent hover:underline">{t('reset.mam_kod', 'Mám bezpečnostní kód')}</Link>
-        <Link href="/login" className="text-white/60 hover:text-white">{t('email.spat_na_prihlasenie', 'Zpět na přihlášení')}</Link>
+        <Link href={en?'/en/login':'/login'} className="text-white/60 hover:text-white">{t('email.spat_na_prihlasenie', 'Zpět na přihlášení')}</Link>
       </div>
     </form>
   );

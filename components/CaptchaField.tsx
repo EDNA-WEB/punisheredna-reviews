@@ -5,12 +5,12 @@ import { IconRefresh } from './Icons';
 import { useT } from './TranslationProvider';
 
 export default function CaptchaField({
-  answer,
+  en=false,answer,
   onAnswerChange,
   onTokenChange,
   variant = 'dark'
 }: {
-  answer: string;
+  en?:boolean;answer: string;
   onAnswerChange: (v: string) => void;
   onTokenChange: (token: string) => void;
   variant?: 'dark' | 'light'; // light = svetlé stránky (napr. /provozovatel)
@@ -59,8 +59,8 @@ export default function CaptchaField({
         <button
           type="button"
           onClick={load}
-          title="Načíst jiný kód"
-          aria-label="Načíst jiný kód"
+          title={en?'New code':'Načíst jiný kód'}
+          aria-label={en?'New code':'Načíst jiný kód'}
           className={light ? 'w-9 h-9 rounded-full border border-line flex items-center justify-center text-muted hover:text-ink flex-none' : 'w-9 h-9 rounded-full border border-white/15 flex items-center justify-center text-white/60 hover:text-white hover:border-white/40 flex-none'}
         >
           <IconRefresh className="w-4 h-4" />
@@ -70,7 +70,7 @@ export default function CaptchaField({
         className={light ? 'field-input' : 'w-full bg-black/35 border border-white/15 rounded px-3.5 py-2.5 text-white focus:outline-none focus:border-accent transition-colors'}
         value={answer}
         onChange={(e) => onAnswerChange(e.target.value)}
-        placeholder="Opíš znaky z obrázka"
+        placeholder={en?'Type the characters in the image':'Opíš znaky z obrázka'}
         autoComplete="off"
         required
       />

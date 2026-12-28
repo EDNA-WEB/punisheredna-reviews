@@ -6,7 +6,7 @@ import { useT } from './TranslationProvider';
 
 const BOT_UA = /bot|crawl|spider|slurp|headless|lighthouse|preview|facebookexternalhit|embedly|whatsapp|telegram|discord/i;
 
-export default function QrLoginPanel() {
+export default function QrLoginPanel({en=false}:{en?:boolean}={}) {
   const t = useT();
   const [qrSvg, setQrSvg] = useState('');
   const [sessionId, setSessionId] = useState('');
@@ -131,7 +131,7 @@ export default function QrLoginPanel() {
           if (tickRef.current) clearInterval(tickRef.current);
           setSigningIn(true);
           await signIn('credentials', { redirect: false, qrToken: sessionId });
-          window.location.href = '/';
+          window.location.href = en?'/en':'/';
         } else if (data.status === 'expired') {
           if (pollRef.current) clearInterval(pollRef.current);
           // Obnovu kódu rieši odpočet (renewAutomatically) — tu už nie, inak by
@@ -151,15 +151,15 @@ export default function QrLoginPanel() {
   }, [sessionId]);
 
   if (signingIn) {
-    return <p className="text-sm text-white/70">{t('auth.prihlasujem')}</p>;
+    return <p className="text-sm text-white/70">{en?'Signing in…':t('auth.prihlasujem')}</p>;
   }
 
   if (expired && !qrSvg) {
     return (
       <div className="text-center">
-        <p className="text-xs text-white/60 mb-3">{t('auth.qr_vyprsal')}</p>
+        <p className="text-xs text-white/60 mb-3">{en?'QR code expired':t('auth.qr_vyprsal')}</p>
         <button type="button" onClick={renewManually} className="text-accent text-sm font-semibold hover:underline">
-          {t('auth.qr_novy_kod')}
+          {en?'Get a new code':t('auth.qr_novy_kod')}
         </button>
       </div>
     );
@@ -170,7 +170,7 @@ export default function QrLoginPanel() {
       <div className="text-center">
         <p className="text-xs text-red-400 mb-3">{createError}</p>
         <button type="button" onClick={renewManually} className="text-accent text-sm font-semibold hover:underline">
-          {t('auth.qr_novy_kod')}
+          {en?'Get a new code':t('auth.qr_novy_kod')}
         </button>
       </div>
     );
@@ -191,7 +191,7 @@ export default function QrLoginPanel() {
       />
       {secondsLeft !== null && (
         <p className="text-xs text-white/45">
-          Platí ještě {mm}:{String(ss).padStart(2, '0')}
+          {en?'Expires in':'Platí ještě'} {mm}:{String(ss).padStart(2, '0')}
         </p>
       )}
     </div>

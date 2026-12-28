@@ -11,11 +11,11 @@ function go(el:HTMLDivElement,page:number){
   el.scrollTo({left:step(el)*page,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
 }
 
-export default function SwipeRail({children,count,trailers=false}:{children:ReactNode;count:number;trailers?:boolean}){
+export default function SwipeRail({children,count,trailers=false,en=false}:{en?:boolean;children:ReactNode;count:number;trailers?:boolean}){
   const track=useRef<HTMLDivElement>(null);
   const [page,setPage]=useState(0);
   const [last,setLast]=useState(count-1);
-  const label=trailers?'trailery':'články';
+  const label=en?(trailers?'trailers':'stories'):trailers?'trailery':'články';
   useEffect(()=>{
     const el=track.current;
     if(!el)return;
@@ -78,11 +78,11 @@ export default function SwipeRail({children,count,trailers=false}:{children:Reac
     };
   },[count]);
   return <>
-    <div ref={track} role="region" aria-label={trailers?'Nejnovější trailery':'Další články'} className={trailers?s.trailerTrack:s.tiles}>{children}</div>
+    <div ref={track} role="region" aria-label={en?(trailers?'Latest trailers':'More stories'):trailers?'Nejnovější trailery':'Další články'} className={trailers?s.trailerTrack:s.tiles}>{children}</div>
     {last>0&&<div className={trailers?s.trailerNav:s.storyNav}>
-      <button type="button" aria-label={'Předchozí '+label} disabled={page<=0} onClick={()=>track.current&&go(track.current,page-1)}><Chevron back/></button>
+      <button type="button" aria-label={(en?'Previous ':'Předchozí ')+label} disabled={page<=0} onClick={()=>track.current&&go(track.current,page-1)}><Chevron back/></button>
       <span aria-live="polite">{page+1} / {last+1}</span>
-      <button type="button" aria-label={'Další '+label} disabled={page>=last} onClick={()=>track.current&&go(track.current,page+1)}><Chevron/></button>
+      <button type="button" aria-label={(en?'Next ':'Další ')+label} disabled={page>=last} onClick={()=>track.current&&go(track.current,page+1)}><Chevron/></button>
     </div>}
   </>;
 }

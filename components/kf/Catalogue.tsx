@@ -1,3 +1,4 @@
+import {englishGenre} from '@/lib/englishLabels';
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { sharpImage } from '@/lib/imageQuality';
@@ -18,7 +19,7 @@ type SP = { q?:string; stav?: string; zanr?: string; rok?: string; n?: string };
 
 export default async function Catalogue({ kind, base, sp }: { kind: 'Film' | 'Seriál'; base: string; sp: SP }) {
   const en=base.startsWith('/en/');
-  const genre=(name:string)=>en?['Action','Adventure','Animation','Comedy','Crime','Drama','Fantasy','Horror','Mystery','Romance','Sci-Fi','Thriller','War','Documentary','Family'][GENRES.indexOf(name)]||'':valueLabel(name);
+  const genre=(name:string)=>en?englishGenre(name):valueLabel(name);
   const term=en&&typeof sp.q==='string'?sp.q.slice(0,100):'';
   const isSeries = kind === 'Seriál';
   const now = new Date();

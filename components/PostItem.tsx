@@ -8,14 +8,14 @@ import CriticBadge from './CriticBadge';
 import ReactionButtons from './ReactionButtons';
 
 export default function PostItem({
-  post,
+  post,en=false,
   canDelete,
   viewerId,
   myValue,
   likeCount,
   dislikeCount
 }: {
-  post: { id: string; body: string; createdAt: string; authorId: string; author: { name: string; avatar: string | null; role: string; membershipUntil?: string | Date | null } };
+  en?:boolean;post: { id: string; body: string; createdAt: string; authorId: string; author: { name: string; avatar: string | null; role: string; membershipUntil?: string | Date | null } };
   canDelete: boolean;
   viewerId?: string;
   myValue: number;
@@ -26,14 +26,14 @@ export default function PostItem({
   const [loading, setLoading] = useState(false);
 
   async function handleDelete() {
-    if (!confirm('Opravdu chceš tento příspěvek smazat?')) return;
+    if (!confirm(en?"Delete this post?":"Opravdu chceš tento příspěvek smazat?")) return;
     setLoading(true);
     try {
       const res = await fetch(`/api/posts/${post.id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error();
       router.refresh();
     } catch {
-      alert('Zmazanie zlyhalo.');
+      alert(en?"Could not delete the post.":"Zmazanie zlyhalo.");
     } finally {
       setLoading(false);
     }
@@ -55,7 +55,7 @@ export default function PostItem({
           <div className="flex items-center gap-2 text-xs text-muted">
             <Link href={`/profile/${post.authorId}`} className="text-accent font-semibold hover:underline">{post.author.name}</Link>
             {post.author.role === 'ADMIN' && <CriticBadge size="w-3.5 h-3.5" label={false} />}
-            <span>{new Date(post.createdAt).toLocaleDateString('cs-CZ')}</span>
+            <span>{new Date(post.createdAt).toLocaleDateString(en?'en-GB':'cs-CZ')}</span>
           </div>
           {canDelete && (
             <button onClick={handleDelete} disabled={loading} className="text-xs text-muted hover:text-danger disabled:opacity-50">Smazat</button>
