@@ -70,7 +70,7 @@ export function articleJsonLd(article: {
       '@type': 'Organization',
       name: 'KrálFilmu.cz',
       url: siteUrl,
-      logo: { '@type': 'ImageObject', url: `${siteUrl}/logo.svg` }
+      logo: { '@type': 'ImageObject', url: `${siteUrl}/logo.svg?v=purple3` }
     },
     keywords: article.tags && article.tags.length > 0 ? article.tags.join(', ') : undefined
   };

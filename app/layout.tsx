@@ -79,15 +79,15 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: { default: 'KrálFilmu.cz — novinky ze světa filmu a seriálů', template: '%s | KrálFilmu.cz' },
   description: 'KrálFilmu.cz — novinky ze světa filmu a seriálů, box office, žebříčky a premiéry v kinech i na VOD, herci, tvůrci a diskuze.',
-  manifest: '/manifest.json',
+  manifest: '/manifest.json?v=purple3',
   icons: {
     icon: [
-      { url: '/favicon.ico', sizes: '16x16 32x32 48x48' },
-      { url: '/favicon.svg', type: 'image/svg+xml' },
-      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
-      { url: '/icon-512.png', sizes: '512x512', type: 'image/png' }
+      { url: '/favicon.ico?v=purple3', sizes: '16x16 32x32 48x48' },
+      { url: '/favicon.svg?v=purple3', type: 'image/svg+xml' },
+      { url: '/icon-192.png?v=purple3', sizes: '192x192', type: 'image/png' },
+      { url: '/icon-512.png?v=purple3', sizes: '512x512', type: 'image/png' }
     ],
-    apple: '/apple-touch-icon.png'
+    apple: '/apple-touch-icon.png?v=purple3'
   },
   appleWebApp: {
     capable: true,
@@ -101,9 +101,9 @@ export const metadata: Metadata = {
     siteName: 'KrálFilmu.cz',
     type: 'website',
     locale: 'cs_CZ',
-    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'KrálFilmu.cz' }]
+    images: [{ url: '/og-image.png?v=purple3', width: 1200, height: 630, alt: 'KrálFilmu.cz' }]
   },
-  twitter: { card: 'summary_large_image', images: ['/og-image.png'] }
+  twitter: { card: 'summary_large_image', images: ['/og-image.png?v=purple3'] }
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

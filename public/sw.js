@@ -2,10 +2,10 @@
 // (web je databázovo dynamický), ale jednoduchá záložná stránka, keď je
 // používateľ úplne bez pripojenia, a rezerva pre pár základných ikon.
 
-const CACHE_NAME = 'punisheredna-static-v2';
+const CACHE_NAME = 'punisheredna-static-v3';
 const OFFLINE_URL = '/offline.html';
 
-const PRECACHE_URLS = [OFFLINE_URL, '/icon-192.png', '/icon-512.png', '/logo.svg'];
+const PRECACHE_URLS = [OFFLINE_URL, '/icon-192.png?v=purple3', '/icon-512.png?v=purple3', '/logo.svg?v=purple3'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
