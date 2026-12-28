@@ -1,3 +1,4 @@
+import NewsArchive from '@/components/kf/NewsArchive';
 import DiscussionArchive from '@/components/kf/DiscussionArchive';
 import AuthCard from '@/components/email/AuthCard';
 import ForgotPasswordEmailForm from '@/components/email/ForgotPasswordEmailForm';
@@ -32,6 +33,6 @@ export default async function Listing({params,searchParams}:Props){
  if(section==='trailers')return <TrailerArchive en searchParams={searchParams}/>;
  if(section==='rankings')return <RankingArchive en searchParams={searchParams}/>;
  if(section==='box-office')return <BoxOfficeArchive en searchParams={searchParams}/>;
- if(section==='news')return <Browse section={section} q={typeof q==='string'?q:''} page={page}/>;
+ if(section==='news')return <NewsArchive en searchParams={searchParams}/>;
  return <div className={s.wrap}><div className={s.inner}><Browse section={section} q={typeof q==='string'?q:''} page={page}/></div></div>;
 }

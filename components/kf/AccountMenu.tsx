@@ -30,6 +30,7 @@ export default function AccountMenu({ userId, userName, userAvatar, unread, admi
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
+  const en=pathname==='/en'||pathname.startsWith('/en/');
 
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
@@ -41,7 +42,7 @@ export default function AccountMenu({ userId, userName, userAvatar, unread, admi
     return () => { document.removeEventListener('pointerdown', out); document.removeEventListener('keydown', esc); };
   }, [open]);
 
-  const name = userName || 'Můj účet';
+  const name = userName || (en?"My account":"Můj účet");
   const av = (size: string) => userAvatar
     ? <img src={userAvatar} alt="" className={`kf-acc-av ${size}`} />
     : <span className={`kf-acc-av ${size} ph`}>{name.slice(0, 1).toUpperCase()}</span>;
@@ -53,7 +54,7 @@ export default function AccountMenu({ userId, userName, userAvatar, unread, admi
 
   return (
     <div className="kf-acc" ref={box}>
-      <button type="button" className="kf-acc-btn" aria-label="Můj účet" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button type="button" className="kf-acc-btn" aria-label={en?"My account":"Můj účet"} aria-expanded={open} onClick={() => setOpen(!open)}>
         {av('s')}
         {unread > 0 && <i className="kf-acc-dot">{unread > 9 ? '9+' : unread}</i>}
       </button>
@@ -61,24 +62,24 @@ export default function AccountMenu({ userId, userName, userAvatar, unread, admi
         <div className="kf-acc-panel" role="menu">
           <Link href={`/profile/${userId}`} className="kf-acc-head">
             {av('l')}
-            <span><b>{name}</b><small>Zobrazit profil</small></span>
+            <span><b>{name}</b><small>{en?"View profile":"Zobrazit profil"}</small></span>
           </Link>
           <div className="kf-acc-sec">
-            {item('/messages', 'mail', 'Pošta', unread > 0 ? <em>{unread}</em> : null)}
-            {item('/watchlist', 'list', 'Chci vidět')}
-            {item('/oblubeni', 'heart', 'Oblíbení uživatelé')}
-            {item('/navstevnici', 'eye', 'Návštěvníci')}
-            {item('/aktivita', 'pulse', 'Aktivita')}
-            {item('/poznamky', 'note', 'Poznámky')}
-            {item('/nastavenia', 'cog', 'Nastavení')}
+            {item('/messages', 'mail', (en?"Messages":"Pošta"), unread > 0 ? <em>{unread}</em> : null)}
+            {item('/watchlist', 'list', (en?"Watchlist":"Chci vidět"))}
+            {item('/oblubeni', 'heart', (en?"Favourites":"Oblíbení uživatelé"))}
+            {item('/navstevnici', 'eye', (en?"Visitors":"Návštěvníci"))}
+            {item('/aktivita', 'pulse', (en?"Activity":"Aktivita"))}
+            {item('/poznamky', 'note', (en?"Notes":"Poznámky"))}
+            {item('/nastavenia', 'cog', (en?"Settings":"Nastavení"))}
           </div>
           <div className="kf-acc-sec">
-            {item('/movie/pridat', 'plus', 'Přidat film')}
-            {item('/osobnost/pridat', 'plus', 'Přidat osobnost')}
-            {adminHref && item(adminHref, 'shield', isAdmin ? 'Administrace' : 'Napsat novinku')}
+            {item('/movie/pridat', 'plus', (en?"Add a movie":"Přidat film"))}
+            {item('/osobnost/pridat', 'plus', (en?"Add a person":"Přidat osobnost"))}
+            {adminHref && item(adminHref, 'shield', isAdmin ? (en?"Admin":"Administrace") : (en?"Write a story":"Napsat novinku"))}
           </div>
-          <button type="button" className="kf-acc-out" onClick={() => signOut({ callbackUrl: '/' })}>
-            <I n="out" /><span>Odhlásit se</span>
+          <button type="button" className="kf-acc-out" onClick={() => signOut({ callbackUrl: en?'/en':'/' })}>
+            <I n="out" /><span>{en?"Sign out":"Odhlásit se"}</span>
           </button>
         </div>
       )}

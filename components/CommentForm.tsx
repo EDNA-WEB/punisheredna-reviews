@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useSession } from 'next-auth/react';
-import { useRouter } from 'next/navigation';
+import { useRouter,usePathname } from 'next/navigation';
 import Link from 'next/link';
 
 type Target = { reviewId?: string; newsId?: string; movieId?: string };
@@ -21,6 +21,7 @@ export default function CommentForm({
   compact?: boolean;
 }) {
   const { data: session } = useSession();
+  const en=usePathname().startsWith('/en/');
   const router = useRouter();
   const [text, setText] = useState('');
   const [error, setError] = useState('');
@@ -29,10 +30,10 @@ export default function CommentForm({
   if (!session) {
     return (
       <div className="border border-line rounded-xl p-5 text-center text-muted text-sm bg-surface">
-        <Link href="/login" className="text-accent font-semibold hover:underline">Přihlas se</Link>
-        {' '}nebo{' '}
-        <Link href="/register" className="text-accent font-semibold hover:underline">zaregistruj se</Link>
-        {' '}a napiš komentář.
+        <Link href={en?'/en/login':'/login'} className="text-accent font-semibold hover:underline">{en?"Sign in":"Přihlas se"}</Link>
+        {en?' or ':' nebo '}
+        <Link href={en?'/en/register':'/register'} className="text-accent font-semibold hover:underline">{en?"register":"zaregistruj se"}</Link>
+        {en?' to leave a comment.':' a napiš komentář.'}
       </div>
     );
   }
@@ -66,7 +67,7 @@ export default function CommentForm({
         autoFocus={autoFocus}
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder={parentId ? 'Napiš odpověď…' : 'Napíš svoj názor…'}
+        placeholder={parentId ? (en?"Write a reply…":"Napiš odpověď…") : (en?"Share your thoughts…":"Napíš svoj názor…")}
         className={`field-input ${compact ? 'min-h-[70px] text-sm' : 'min-h-[100px]'}`}
         maxLength={2000}
       />
@@ -77,7 +78,7 @@ export default function CommentForm({
           disabled={loading}
           className="bg-accent text-white px-5 py-2.5 rounded-full text-sm font-semibold hover:bg-accent-dark disabled:opacity-50"
         >
-          {loading ? 'Odesílám…' : parentId ? 'Odpovědět' : 'Přidat komentář'}
+          {loading ? (en?"Sending…":"Odesílám…") : parentId ? (en?"Reply":"Odpovědět") : (en?"Add comment":"Přidat komentář")}
         </button>
         {onDone && (
           <button type="button" onClick={onDone} className="text-sm text-muted hover:text-ink">

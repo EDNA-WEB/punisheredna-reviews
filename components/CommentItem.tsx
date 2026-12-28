@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter,usePathname } from 'next/navigation';
 import Link from 'next/link';
 import CriticBadge from './CriticBadge';
 import ReactionButtons from './ReactionButtons';
@@ -44,6 +44,7 @@ export default function CommentItem({
   articleAuthorId?: string;
   bestId?: string;
 }) {
+  const en=usePathname().startsWith('/en/');
   const router = useRouter();
   const t = useT();
   const [loading, setLoading] = useState(false);
@@ -58,14 +59,14 @@ export default function CommentItem({
   const wasEdited = comment.updatedAt && new Date(comment.updatedAt).getTime() - new Date(comment.createdAt).getTime() > 60_000;
 
   async function handleDelete() {
-    if (!confirm('Opravdu chceš tento komentář smazat?')) return;
+    if (!confirm(en?"Delete this comment?":"Opravdu chceš tento komentář smazat?")) return;
     setLoading(true);
     try {
       const res = await fetch(`/api/comments/${comment.id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error();
       router.refresh();
     } catch {
-      alert('Smazání se nezdařilo. Zkus to prosím znovu.');
+      alert(en?"Unable to delete. Try again.":"Smazání se nezdařilo. Zkus to prosím znovu.");
     } finally {
       setLoading(false);
     }
@@ -74,7 +75,7 @@ export default function CommentItem({
   async function handleSaveEdit() {
     const trimmed = editBody.trim();
     if (!trimmed) {
-      setEditError('Komentář nemůže být prázdný.');
+      setEditError(en?"Enter a comment.":"Komentář nemůže být prázdný.");
       return;
     }
     setLoading(true);
@@ -120,16 +121,16 @@ export default function CommentItem({
                 <span className="ap-badge ap-badge-author">{t('clanok.badge_autor', 'AUTOR')}</span>
               )}
               {bestId && comment.id === bestId && <span className="ap-badge ap-badge-best">{t('clanok.badge_nejlepsi', 'NEJLEPŠÍ')}</span>}
-              <span>{new Date(comment.createdAt).toLocaleDateString('cs-CZ')}</span>
-              {wasEdited && <span className="italic">(upravené)</span>}
+              <span>{new Date(comment.createdAt).toLocaleDateString(en?'en-GB':'cs-CZ')}</span>
+              {wasEdited && <span className="italic">{en?"(edited)":"(upravené)"}</span>}
             </div>
             {canDelete && !editing && (
               <div className="flex items-center gap-2">
                 <button onClick={() => { setEditing(true); setEditBody(currentBody); }} className="text-xs text-muted hover:text-accent">
-                  Upravit
+                  {en?"Edit":"Upravit"}
                 </button>
                 <button onClick={handleDelete} disabled={loading} className="text-xs text-muted hover:text-danger disabled:opacity-50">
-                  Smazat
+                  {en?"Delete":"Smazat"}
                 </button>
               </div>
             )}
@@ -150,13 +151,13 @@ export default function CommentItem({
                   disabled={loading}
                   className="bg-accent text-white text-xs font-semibold px-3 py-1.5 rounded-full hover:bg-accent-dark disabled:opacity-50"
                 >
-                  {loading ? 'Ukládám…' : 'Uložit'}
+                  {loading ? (en?"Saving…":"Ukládám…") : (en?"Save":"Uložit")}
                 </button>
                 <button
                   onClick={() => { setEditing(false); setEditError(''); }}
                   className="text-xs font-semibold text-muted hover:text-ink"
                 >
-                  Zrušit
+                  {en?"Cancel":"Zrušit"}
                 </button>
               </div>
             </div>
@@ -178,7 +179,7 @@ export default function CommentItem({
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-accent"
               >
                 <IconReply className="w-3.5 h-3.5" />
-                Odpovědět
+                {en?"Reply":"Odpovědět"}
               </button>
             )}
           </div>

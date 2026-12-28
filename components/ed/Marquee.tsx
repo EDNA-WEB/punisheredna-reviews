@@ -3,7 +3,7 @@ import Link from 'next/link';
 import type { EdStory } from './EdHome';
 import s from './Magazine.module.css';
 
-export default function Marquee({ items, latest,en=false,mixed=false }: { en?:boolean;mixed?:boolean;items: EdStory[]; latest: EdStory[] }) {
+export default function Marquee({ items, latest,en=false }: { en?:boolean;items: EdStory[]; latest: EdStory[] }) {
   const [lead, ...also] = items;
   if (!lead) return null;
   return (
@@ -14,14 +14,14 @@ export default function Marquee({ items, latest,en=false,mixed=false }: { en?:bo
           <h1>{lead.title}</h1>
         </Link>
         {!!latest.length && <aside>
-          <h2 className={s.rule}>{en?mixed?'Spotlight':'Latest':'Nejnovější'}</h2>
+          <h2 className={s.rule}>{en?'Latest':'Nejnovější'}</h2>
           <div className={s.latest}>
             {latest.map(item => <Link href={item.href} key={item.href}>
               <div><small>{item.date}</small><h3>{item.title}</h3></div>
               {item.image && <img src={item.image} alt="" />}
             </Link>)}
           </div>
-          <Link className={s.moreNews} href={en?mixed?'/en/movies':'/en/news':'/novinky'}>{en?mixed?'More movies →':'More news →':'Další novinky →'}</Link>
+          <Link className={s.moreNews} href={en?'/en/news':'/novinky'}>{en?'More news →':'Další novinky →'}</Link>
         </aside>}
       </div>
       {!!also.length && <SwipeRail en={en} count={also.length}>

@@ -14,7 +14,7 @@ export default function Briefing({ stories,en=false }: { en?:boolean;stories: Ed
   const normalized = (v: string) => v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const term = normalized(query.trim());
   const list = stories.filter(x => normalized([x.title, x.author, x.kicker, x.dek].join(' ')).includes(term));
-  if (discussion) list.sort((a,b) => en?a.title.localeCompare(b.title,'en'):b.comments - a.comments);
+  if (discussion) list.sort((a,b) => b.comments - a.comments);
   return (
     <details className={s.archive}>
       <summary>{en?"Search recent stories":"Prohledat poslední zprávy"}</summary>
@@ -23,7 +23,7 @@ export default function Briefing({ stories,en=false }: { en?:boolean;stories: Ed
         <input type="search" value={query} aria-label={en?"Search recent stories":"Hledat v posledních novinkách"} placeholder={en?"Filter stories…":"Filtrovat zprávy…"} onChange={e => { setQuery(e.target.value); setLimit(pageSize); }} />
         <select aria-label={en?"Order stories":"Řazení zpráv"} value={discussion ? 'comments' : 'date'} onChange={e => { setDiscussion(e.target.value === 'comments'); setLimit(pageSize); }}>
           <option value="date">{en?"Latest":"Nejnovější"}</option>
-          <option value="comments">{en?"Alphabetical":"Nejvíc komentářů"}</option>
+          <option value="comments">{en?"Most comments":"Nejvíc komentářů"}</option>
         </select>
       </div>
       <div aria-live="polite">
@@ -33,7 +33,7 @@ export default function Briefing({ stories,en=false }: { en?:boolean;stories: Ed
             <div>
               <strong>{story.kicker}</strong>
               <h3>{story.title}</h3>
-              <small>{[story.author, story.date].filter(Boolean).join(' · ')}{!en&&' · Diskuze ('+story.comments+')'}</small>
+              <small>{[story.author, story.date].filter(Boolean).join(' · ')}{(en?' · Comments (':' · Diskuze (')+story.comments+')'}</small>
             </div>
           </Link>
         ))}

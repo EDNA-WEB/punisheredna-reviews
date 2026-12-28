@@ -7,7 +7,7 @@ import type { EdVideo } from '@/components/ed/EdHome';
 export async function homeTrailers(limit:4|12=4,en=false): Promise<EdVideo[]> {
   const rows = await prisma.movieVideo.findMany({
     where: { category: 'trailer', featuredOnHome: true, episodeId: null,
-      movie: { approved: true,...(en?{createdAt:{lte:new Date(Date.now()-7200000)}}:{}) }, OR: [
+      movie: { approved: true }, OR: [
         {movie:{contentType:'Film'}, seasonId:null},
         {movie:{contentType:'Seriál'}, id:{startsWith:'tmdb-tv-'}}
       ] },

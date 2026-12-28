@@ -13,6 +13,6 @@ export default async function sitemap():Promise<MetadataRoute.Sitemap>{
  ]);
  const routes=['/','/novinky','/redakce','/provozovatel','/kino','/rebricky','/filmy','/serialy','/trailery','/box-office','/box-office/usa'];
  const links=(prefix:string,rows:{slug:string}[])=>rows.filter(r=>r.slug).map(r=>prefix+encodeURIComponent(r.slug));
- const en=await ready().then(()=>prisma.$queryRaw<{slug:string}[]>`SELECT e.slug FROM "EnglishNews" e JOIN "NewsPost" n ON n.id=e.id WHERE NOT n."isDraft" AND coalesce(n."publishAt",n."createdAt")<=${new Date(Date.now()-36000000)} AND e.published IS NOT NULL`).catch(()=>[]);
+ const en=await ready().then(()=>prisma.$queryRaw<{slug:string}[]>`SELECT e.slug FROM "EnglishNews" e JOIN "NewsPost" n ON n.id=e.id WHERE NOT n."isDraft" AND coalesce(n."publishAt",n."createdAt")<=${new Date()} AND e.published IS NOT NULL`).catch(()=>[]);
  return [...routes,'/en','/en/movies','/en/tv',...links('/en/news/',en),...links('/news/',news),...links('/movie/',movies),...links('/osobnost/',people)].map(path=>({url:siteUrl+path}));
 }

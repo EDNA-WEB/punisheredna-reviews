@@ -30,7 +30,7 @@ export async function editorEN(n:Source){
 }
 export async function editions(slug='',id='',limit=40,offset=0,member=false){
  await ready();
- const cutoff=new Date(Date.now()-(member?0:36000000));
+ const cutoff=new Date();
  return prisma.$queryRaw<{id:string;cs:string;en:English;cover:string|null;author:string;date:Date;movie:string|null}[]>`
  SELECT n.id,n.slug AS cs,e.published AS en,n."coverImage" AS cover,u.name AS author,coalesce(n."publishAt",n."createdAt") AS date,m.slug AS movie
  FROM "EnglishNews" e JOIN "NewsPost" n ON n.id=e.id JOIN "User" u ON u.id=n."authorId" LEFT JOIN "Movie" m ON m.id=n."movieId"

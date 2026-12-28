@@ -9,7 +9,7 @@ import ReturnMeter from '@/components/kf/ReturnMeter';
 import { RETURN_NOTE, type ReturnStatus } from '@/lib/kfReturn';
 import s from './Magazine.module.css';
 
-export type EdStory = { comments: number; href: string; kicker: string; title: string; dek?: string | null; image: string | null; poster?: string | null; author?: string | null; date: string; time?: string | null };
+export type EdStory = { at?:number;comments: number; href: string; kicker: string; title: string; dek?: string | null; image: string | null; poster?: string | null; author?: string | null; date: string; time?: string | null };
 export type EdPoster = { href: string; title: string; image: string | null; meta?: string | null; badge?: string | null; date?: string };
 export type EdVideo = { youtubeId: string; href: string; title: string; image: string | null };
 export type EdBox = { rank: number; title: string; href: string; poster: string | null; weekend: string; total: string; weeks: number | null; ret: ReturnStatus | null };
@@ -25,11 +25,11 @@ export type EdHomeData = {
   top10: EdPoster[];
 };
 
-export default function EdHome({ d,en=false,newsCount=0 }: { d: EdHomeData;en?:boolean;newsCount?:number }) {
+export default function EdHome({ d,en=false }: { d: EdHomeData;en?:boolean }) {
   return (
     <div className={`ed ${s.home}`}>
       <div className={s.wrap}>
-        {d.lead ? <Marquee en={en} mixed={en&&newsCount<5} items={[d.lead, ...d.stories]} latest={d.feed.slice(0, 4)} /> : <h1>KrálFilmu.cz</h1>}
+        {d.lead ? <Marquee en={en} items={[d.lead, ...d.stories]} latest={d.feed.slice(0, 4)} /> : <h1>KrálFilmu.cz</h1>}
         {d.feed.length > 8 && <Briefing en={en} stories={d.feed} />}
       </div>
       <LiveTrailers en={en} initial={d.videos} />
@@ -37,9 +37,9 @@ export default function EdHome({ d,en=false,newsCount=0 }: { d: EdHomeData;en?:b
         {!!d.premieres.length && <PremiereRail en={en} items={d.premieres} />}
           {(d.popular.length > 0 || d.boxOffice) && <div className={s.columns}>
             {d.popular.length > 0 && <section>
-              <h2 className={s.heading}>{en?'Explore more':'Nejčtenější'}</h2>
+              <h2 className={s.heading}>{en?'Most read':'Nejčtenější'}</h2>
               {d.popular.map((item, i) => (
-                <Link className={s.popular} href={item.href} key={item.href}>
+                <Link className={s.popular} href={item.href} key={item.href} prefetch={false}>
                   <span>0{i + 1}</span>{item.title}
                 </Link>
               ))}

@@ -68,15 +68,15 @@ export default function KfFilm({ f, actions, rate, discussion, admin,en=false }:
             <div className="kf-fh-score">
               {f.percent !== null ? <Ring p={f.percent} /> : <span className="kf-fh-noscore">–</span>}
               <div>
-                <b>{en?'TMDB rating':'Hodnocení čtenářů'}</b>
+                <b>{en?'Reader rating':'Hodnocení čtenářů'}</b>
                 <small>{en?f.ratingCount.toLocaleString('en-GB')+' votes':f.ratingCount ? `${f.ratingCount} ${f.ratingCount === 1 ? 'hlas' : f.ratingCount < 5 ? 'hlasy' : 'hlasů'}` : 'Zatím bez hodnocení'}</small>
               </div>
             </div>
             {f.ret && (
               <div className="kf-fh-ret">
-                <small>Návratnost</small>
-                <div className="kf-fh-ret-x">{fmtX(f.ret.x)}<span>{f.ret.label}</span></div>
-                <ReturnMeter r={f.ret} compact />
+                <small>{en?'Return':'Návratnost'}</small>
+                <div className="kf-fh-ret-x">{en?fmtX(f.ret.x).replace(',','.'):fmtX(f.ret.x)}<span>{en?['','Below budget','Budget covered','Profitable','Blockbuster'][f.ret.seg]:f.ret.label}</span></div>
+                <ReturnMeter en={en} r={f.ret} compact />
                 {f.retLine && <em>{f.retLine}</em>}
               </div>
             )}
@@ -123,14 +123,14 @@ export default function KfFilm({ f, actions, rate, discussion, admin,en=false }:
           )}
 
           {(!en||discussion)&&<section className="kf-fb-sec" id="diskuze">
-            <div className="kf-sh"><h2>Diskuze</h2></div>
+            <div className="kf-sh"><h2>{en?'Discussion':'Diskuze'}</h2></div>
             {discussion}
           </section>}
         </div>
 
         <aside className="kf-fb-side">
           {(!en||rate)&&<div className="kf-rate-box">
-            <h3>Jak se vám líbil?</h3>
+            <h3>{en?'How would you rate it?':'Jak se vám líbil?'}</h3>
             {rate}
           </div>}
           {f.credits.length > 0 && (
