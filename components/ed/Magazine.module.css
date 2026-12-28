@@ -48,7 +48,7 @@
 .gross{grid-template-columns:14px 40px minmax(0,1fr)}
 .amount>b,.chart b{font-size:14px;font-weight:600}
 .trailers{background:#101012;color:white;padding:28px 0 32px;margin-top:0}
-.clips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:16px}
+.clips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}
 .clip{position:relative;min-width:0;aspect-ratio:1.72;background:#17171b;border-radius:9px}
 .home .clip a{position:absolute;inset:auto 13px 13px;color:white;text-shadow:0 1px 5px #000}
 .clip b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font:600 19px/1.18 var(--font-press),sans-serif;letter-spacing:-.015em}
@@ -108,11 +108,15 @@
 @media(max-width:760px){.posters{--cols:3;--gap:12px}.railButtons{gap:7px}}
 @media(max-width:540px){.posters{--cols:2}.posters:not(.expanded){grid-auto-columns:42%}.railControls{gap:4px;flex-wrap:wrap}.railButtons,.railView{font-size:12px}}
 
-.trailerTrack>.clips:not(:first-child),.trailerNav{display:none}
+.trailerNav{display:none}
+@media(min-width:851px){
+  .trailerTrack{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .trailerTrack>.clips:nth-child(n+3){display:none}
+}
 @media(max-width:850px){
   .trailerTrack{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
   .trailerTrack::-webkit-scrollbar{display:none}
-  .trailerTrack>.clips,.trailerTrack>.clips:not(:first-child){display:grid;flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always;align-content:start}
+  .trailerTrack>.clips{display:grid;flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always;align-content:start}
   .trailerTrack .clip button:focus-visible{outline-offset:-3px}
   .trailerNav{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:12px}
   .trailerNav button{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#ffffff16;color:white}

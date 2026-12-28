@@ -11,7 +11,8 @@ import s from './Magazine.module.css';
 
 export default function LiveTrailers({ initial,en=false }: { en?:boolean;initial: EdVideo[] }) {
   const [videos, setVideos] = useState(initial);
-  const pages = Math.ceil(videos.length / 4);
+  const perPage = 2;
+  const pages = Math.ceil(videos.length / perPage);
   useEffect(() => {
     setVideos(initial);
     const controller = new AbortController();
@@ -50,7 +51,7 @@ export default function LiveTrailers({ initial,en=false }: { en?:boolean;initial
           </div>
           <SwipeRail en={en} trailers count={pages}>
             {Array.from({length:pages},(_,i)=><div className={s.clips} key={i} role="group" aria-label={en?`Trailers ${i+1} of ${pages}`:`Trailery ${i+1} z ${pages}`}>
-            {videos.slice(i*4,i*4+4).map(v => {
+            {videos.slice(i*perPage,(i+1)*perPage).map(v => {
               const [title, ...details] = v.title.split(' · ');
               return (
                 <div key={v.youtubeId} className={s.clip}>
