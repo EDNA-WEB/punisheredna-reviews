@@ -21,11 +21,12 @@ export default async function SeriesHub({en,view}:{en:boolean;view?:string}){
   const extra=await windowEpisodes(selected==='past').catch(()=>[]);
   for(const m of extra)if(!schedule.some(a=>a.slug===m.slug&&a.sn===m.sn&&a.ep===m.ep))schedule.push(m);
  }
- const upcoming=schedule.filter(m=>days(m)>=0).sort((a,b)=>days(a)-days(b));
- const past=schedule.filter(m=>days(m)<0).sort((a,b)=>days(b)-days(a));
+ const rank=(m:ShowEntry)=>m.external?1:0;
+ const upcoming=schedule.filter(m=>days(m)>=0).sort((a,b)=>rank(a)-rank(b)||days(a)-days(b));
+ const past=schedule.filter(m=>days(m)<0).sort((a,b)=>rank(a)-rank(b)||days(b)-days(a));
  function cards(items:ShowEntry[],progress=false){
- return <div className={s.rail}>{items.map(m=><a href={episodeLink(m,en)} key={m.slug+'-'+episodeCode(m)}>
- {m.poster&&<img src={m.poster.replace('/original/','/w185/')} loading="lazy" alt=""/>}
+ return <div className={s.rail}>{items.map((m,i)=><a href={episodeLink(m,en)} key={m.slug+'-'+episodeCode(m)}>
+ {m.poster&&<img src={m.poster.replace('/original/','/w185/')} loading={i<2?"eager":"lazy"} alt=""/>}
  <div><small>{progress?t('Další díl','Up next'):days(m)===0?t('Dnes','Today'):days(m)===1?t('Zítra','Tomorrow'):days(m)>1?t('Za ','In ')+days(m)+t(days(m)<5?' dny':' dní',' days'):t('Vyšlo','Released')}</small>
  <b>{en&&m.originalTitle||m.title}{m.external?" ↗":""}</b><span>{episodeCode(m)} {m.air&&' · '+m.air.toLocaleDateString(en?'en-GB':'cs-CZ',{timeZone:'UTC',day:'numeric',month:'short'})}</span>
  {progress&&<><progress max={m.episodes} value={m.seen}/><span>{m.seen} / {m.episodes}</span></>}
@@ -38,6 +39,6 @@ export default async function SeriesHub({en,view}:{en:boolean;view?:string}){
  <p>{t('Přidejte seriál do Chci vidět. Nové nezhlédnuté díly tu uvidíte sedm dní.','Add shows to your watchlist to see new unwatched episodes for seven days.')}</p></>:<>
  <h2>{selected==='past'?t('Posledních sedm dní','Last seven days'):t('Premiéry epizod','Episode premieres')}</h2>
  {(selected==='past'?past:upcoming).length?cards(selected==='past'?past:upcoming):<p>{t('V tomto období zatím nemáme potvrzená data premiér.','No confirmed air dates in this period yet.')}</p>}
- <p>{t('TMDB · Původní premiéry · místní dostupnost se může lišit.','TMDB · Original air dates · local availability may vary.')}</p>
+ <p>{t('Nejdříve v katalogu KrálFilmu · TMDB · Původní premiéry · místní dostupnost se může lišit.','KrálFilmu titles first · TMDB · Original air dates · local availability may vary.')}</p>
  </>}</section>
 }

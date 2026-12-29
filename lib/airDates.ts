@@ -9,19 +9,19 @@ async function get(path:string){
  return response.json();
 }
 const feeds=unstable_cache(async(start:string,end:string)=>{
- const data=await get('discover/tv?language=en-US&air_date.gte='+start+'&air_date.lte='+end+'&include_adult=false&sort_by=popularity.desc&without_genres=10763,10767,10766&vote_count.gte=25');
+ const data=await get('discover/tv?language=en-US&air_date.gte='+start+'&air_date.lte='+end+'&include_adult=false&sort_by=popularity.desc&without_genres=10763,10767,10766,10764&vote_count.gte=100');
  const titles=(data.results||[]).filter((m:any)=>Number.isInteger(m.id)&&m.poster_path&&!m.adult).slice(0,12);
  const entries=await Promise.all(titles.map(async (m:any)=>{
  try{
  const info=await get('tv/'+m.id+'?language=cs-CZ');
- if(info.id!==m.id||info.adult)return [];
+ if(info.id!==m.id||info.adult||info.genres?.some((g:any)=>[10763,10767,10766,10764].includes(g.id)))return [];
  return [info.next_episode_to_air,info.last_episode_to_air].filter(e=>e&&e.air_date>=start&&e.air_date<=end&&e.episode_number>0&&e.season_number>0&&(!e.show_id||e.show_id===m.id)).map(e=>({
- tmdbId:m.id,title:info.name||m.name,originalTitle:m.name,air:e.air_date as string,sn:Number(e.season_number),ep:Number(e.episode_number),poster:'https://image.tmdb.org/t/p/w185'+m.poster_path
+ tmdbId:m.id,title:/[a-zA-Z]/.test(info.name||"")?info.name:m.name,originalTitle:m.name,air:e.air_date as string,sn:Number(e.season_number),ep:Number(e.episode_number),poster:'https://image.tmdb.org/t/p/w185'+m.poster_path
  }));
  }catch{return []}
  }));
  return entries.flat();
-},['kf-episode-air-dates'],{revalidate:10800});
+},['kf-episode-air-dates-v2'],{revalidate:10800});
 export async function windowEpisodes(past:boolean):Promise<ShowEntry[]>{
  const date=(n:number)=>new Date(+dayStart()+day*n).toISOString().slice(0,10);
  const results=await feeds(date(past?-7:0),date(past?-1:30));
