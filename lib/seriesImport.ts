@@ -112,7 +112,7 @@ async function processTitle(w:Work,deadline:number){
 }
 export async function growSeries(){
  const start=Date.now();
- if(process.env.VERCEL_ENV!=='production')return;
+ if(process.env.VERCEL_ENV!=='production'||process.env.KF_SERIES_IMPORT!=='enabled')return;
  try{
  await tables();
  const state=await prisma.$queryRaw<{step:number;last_day:string|null}[]>`UPDATE "KfTvState" SET until_at=now()+interval '60 seconds' WHERE id=1 AND (until_at IS NULL OR until_at<now()) RETURNING step,last_day`;
