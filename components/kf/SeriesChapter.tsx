@@ -1,3 +1,4 @@
+import SeriesScores from './SeriesScores';
 import Link from 'next/link';
 import f from './FilmProfile.module.css';
 import s from './SeriesChapter.module.css';
@@ -19,7 +20,7 @@ export default async function SeriesChapter(p:Props){
  const t=(cz:string,eng:string)=>en?eng:cz;
  const seasonName=t('Série','Season');
  const format=(d:Date|null)=>d?.toLocaleDateString(en?'en-GB':'cs-CZ',{day:'numeric',month:'short',year:'numeric'});
- const meta=await englishSeason(p.tmdb,season) as {episodes?:{episode_number:number;still_path?:string;name?:string}[]}|null;
+ const meta=await englishSeason(p.tmdb,season) as {episodes?:{episode_number:number;vote_average?:number;still_path?:string;name?:string}[]}|null;
  const still=(n:number,width='w500')=>{
   const path=meta?.episodes?.find(x=>x.episode_number===n)?.still_path;
   return path?'https://image.tmdb.org/t/p/'+width+path:null;
@@ -56,6 +57,7 @@ export default async function SeriesChapter(p:Props){
  {p.summary&&<p className={f.summary}>{p.summary}</p>}
  <div className={s.actions}>{p.actions}</div>
  <div id="rating" className={s.rate}>{p.rate}</div>
+ {!!entries.length&&<SeriesScores base={seasonPath} ep={p.episodePath} number={season} en={en} entries={entries.map(e=>{const v=meta?.episodes?.find(x=>x.episode_number===e.number)?.vote_average;return {number:e.number,score:e.score,tmdb:v?Math.round(v*10):undefined}})}/>}
  {!!entries.length&&(ep?<details className={s.panel}><summary>{t('Epizody série','Season episodes')} · {entries.length}</summary>{episodeList}</details>:<section className={f.section}><h2>{t('Epizody','Episodes')}</h2>{episodeList}</section>)}
  {p.trailer&&<details className={s.panel}><summary>{t('Videoukázka','Video preview')}</summary><div className={s.video}>{p.trailer}</div></details>}
  {p.children}</div>

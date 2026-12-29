@@ -1,3 +1,4 @@
+import {latestEpisodes} from '@/lib/episodeFeed';
 import {streamAlerts} from '@/lib/streamAlerts';
 import Link from 'next/link';
 import { getServerSession } from 'next-auth';
@@ -18,13 +19,14 @@ export default async function EdHeader({en=false}:{en?:boolean}={}) {
   let avatar: string | null = null;
   let unread = 0, alerts=0;
   if (userId) {
-    const [a, u, n] = await Promise.all([
+    const [episodes,a, u, n] = await Promise.all([
+      latestEpisodes(userId).catch(()=>[]),
       streamAlerts(userId).catch(()=>[]),
       prisma.user.findUnique({ where: { id: userId }, select: { avatar: true } }).catch(() => null),
       prisma.message.count({ where: { receiverId: userId, read: false } }).catch(() => 0)
     ]);
     avatar = u?.avatar || null;
-    unread = n; alerts=a.filter(row=>row.names.length).length;
+    unread = n; alerts=episodes.length+a.filter(row=>row.names.length).length;
   }
   const source=await loadEdTrending().catch(()=>({topics:[],boxOffice:null}));
   const titles=en?await prisma.movie.findMany({where:{approved:true,slug:{in:source.topics.map(t=>t.href.split('/')[2])}},select:{slug:true,originalTitle:true}}):[];

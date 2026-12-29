@@ -1,3 +1,5 @@
+import {latestEpisodes} from '@/lib/episodeFeed';
+import {episodeLink,episodeCode} from '@/components/kf/SeriesHub';
 import {streamAlerts} from '@/lib/streamAlerts';
 import { headers } from 'next/headers';
 import { getServerSession } from 'next-auth';
@@ -17,6 +19,7 @@ export default async function WatchlistPage() {
   if (!session) redirect(en?'/en/login?callbackUrl=/en/watchlist':'/login');
   const viewerId = (session.user as any).id;
 
+  const episodes=await latestEpisodes(viewerId).catch(()=>[]);
   const alerts=await streamAlerts(viewerId).catch(()=>[]);
   const items = await prisma.watchlistItem.findMany({
     where: { userId: viewerId },
@@ -29,6 +32,7 @@ export default async function WatchlistPage() {
       <h1 className="font-display font-extrabold text-3xl text-ink mb-2">{en?"Watchlist":"Chci vidět"}</h1>
       <p className="text-muted mb-8">{en?"Movies you saved for later.":"Filmy, které sis odložil na později."}</p>
 
+      {!!episodes.length&&<section className="mb-8"><h2 className="font-bold text-lg">{en?'New episodes':'Nové epizody'}</h2>{episodes.map(m=><Link className="block border-b py-3" key={m.slug+episodeCode(m)} href={episodeLink(m,en)}>{en&&m.originalTitle||m.title} · {episodeCode(m)}</Link>)}</section>}
       {!!alerts.length&&<section className="mb-8">
        <h2 className="font-bold text-lg">{en?'Streaming alerts':'Hlídaná dostupnost'}</h2>
        {alerts.map(a=><Link className="flex flex-wrap gap-2 justify-between py-3 border-b" key={a.slug+a.region} href={(en?'/en':'')+'/movie/'+a.slug+'?watch='+a.region+'#stream'}>

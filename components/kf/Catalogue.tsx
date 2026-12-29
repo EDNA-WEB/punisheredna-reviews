@@ -1,3 +1,4 @@
+import SeriesHub from './SeriesHub';
 import {englishGenre} from '@/lib/englishLabels';
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
@@ -15,7 +16,7 @@ const STATES = [
 const STEP = 30;
 const img = (u: string | null, w: number) => (u ? sharpImage(u, w) || u : null);
 
-type SP = { q?:string; stav?: string; zanr?: string; rok?: string; n?: string };
+type SP = {view?:string; q?:string; stav?: string; zanr?: string; rok?: string; n?: string };
 
 export default async function Catalogue({ kind, base, sp }: { kind: 'Film' | 'Seriál'; base: string; sp: SP }) {
   const en=base.startsWith('/en/');
@@ -83,7 +84,8 @@ export default async function Catalogue({ kind, base, sp }: { kind: 'Film' | 'Se
             {en?total.toLocaleString('en-GB')+' titles in the KrálFilmu database':total.toLocaleString('cs-CZ')+' '+word+' v databázi KrálFilmu'+(zanr || rok || stav ? ' podle zvolených filtrů' : '')}.
           </p>
         </div>
-        <div className="kf-cat-lay">
+        {isSeries&&!term&&!stav&&!rok&&!zanr&&<SeriesHub en={en} view={sp.view}/>}
+        <div id="catalog" className="kf-cat-lay">
           <aside className="kf-cat-side">
             {en&&<form style={{display:'flex',marginBottom:18}}><input name="q" defaultValue={term} aria-label="Search titles" placeholder="Search titles" style={{width:'100%',minWidth:0,padding:8,background:'#292932',color:'white'}}/><button className="kf-btn">Go</button></form>}
             <Filter title={en?'Status':'Stav'} items={STATES.map((s,i) => ({ label: en?['All','In cinemas','Coming soon','Last 12 months'][i]:s.label, href: q({ stav: s.key }), on: s.key === stav }))} />

@@ -9,6 +9,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     items: [
       { href: '/admin', label: 'Dashboard', icon: 'home', exact: true },
       { href: '/admin/automatizace', label: 'Automatizace', icon: 'bolt' },
+      { href: '/admin/kvalita', label: 'Kvalita databáze', icon: 'check' },
       { href: '/admin/prehlad', label: 'Stav obsahu', icon: 'check' },
       { href: '/admin/analytics', label: 'Analytika', icon: 'chart' },
       { href: '/admin/vykon', label: 'Výkon databáze', icon: 'bolt' }

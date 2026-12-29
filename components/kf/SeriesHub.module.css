@@ -1,0 +1,26 @@
+.hub{color:#fff;background:linear-gradient(125deg,#151324,#2e204f);padding:22px;border-radius:16px;margin:12px 0 32px;scroll-margin-top:90px;min-width:0}
+.hub nav,.rail{display:flex;gap:14px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#8269b1 transparent;scroll-snap-type:x mandatory}
+.hub nav{border-bottom:1px solid #ffffff27;gap:22px;margin-bottom:16px}
+.hub nav a{white-space:nowrap;font-size:14px;color:#ddd5f7;font-weight:650;padding-bottom:12px;scroll-snap-align:start}
+.hub nav a:last-child{margin-left:auto}
+.hub nav a[aria-current]{color:white;border-bottom:3px solid #b89aff}
+.hub h2{color:white;font-weight:800;font-size:23px;margin:12px 0;letter-spacing:-.04em}
+.hub p{font-size:13px;color:#d0c8e8;margin:10px 0 0}
+.rail{padding-bottom:10px}
+.rail a{display:flex;flex:0 0 min(300px,89%);gap:14px;align-items:center;background:#ffffff0d;border:1px solid #ffffff18;border-radius:10px;padding:10px;scroll-snap-align:start}
+.rail a:hover{background:#ffffff1a}
+.rail img{width:72px;aspect-ratio:2/3;object-fit:cover;border-radius:6px;flex:none}
+.rail small,.rail span,.rail b{display:block}
+.rail small{color:#aeffe0;text-transform:uppercase;letter-spacing:.1em;font-size:11px;font-weight:700}
+.rail b{font-size:16px;line-height:1.26;color:white;margin:6px 0;overflow-wrap:anywhere}
+.rail span{color:#d7cdef;font-size:12px}
+.rail progress{max-width:100%;height:6px;accent-color:#aeffe0}
+.graph{margin-top:20px;max-width:100%;padding:16px;background:#f6f4fb;border-radius:12px}
+.graph summary{font-weight:750;cursor:pointer}
+.graph p{font-size:12px;color:#615774;margin:8px 0}
+.heat{display:flex;gap:6px;overflow:auto;padding-bottom:8px}
+.heat a{display:flex;flex-direction:column;justify-content:end;align-items:center;gap:4px;min-width:44px;font-size:12px;font-weight:650}
+.heat i{display:block;width:28px;border-radius:5px 5px 0 0;background:linear-gradient(#9573ed,#5e36ca)}
+.heat a:hover i{background:#0b8d7a}
+.heat a:first-child{position:sticky;left:0;background:#f6f4fb;color:#6633c9}
+@media(max-width:600px){.hub{padding:15px}.hub nav{gap:14px}.hub nav a{font-size:13px}.rail a{gap:10px}.rail img{width:62px}.hub h2{font-size:21px}}
