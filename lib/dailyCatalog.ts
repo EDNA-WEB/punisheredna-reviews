@@ -1,3 +1,4 @@
+import {bulkWrite} from './bulkQuota';
 import {usableName} from './seriesLanguage';
 import {recordJob} from './jobHealth';
 import { prisma } from './prisma';
@@ -18,7 +19,7 @@ async function list(path:string):Promise<Hit[]>{
   return data.results;
 }
 
-async function add(id:number,kind:Kind){
+export async function add(id:number,kind:Kind,bulk=false){
   const contentType=kind==='movie'?'Film':'Seriál';
   const d=await tmdbGetDetails(id,kind,AbortSignal.timeout(6500));
   if(kind==='tv'&&!usableName(d.title))return false;
@@ -29,14 +30,25 @@ async function add(id:number,kind:Kind){
   ]},select:{id:true}});
   if(existing) return false;
   const slug=(slugify(d.title)||kind)+'-'+kind+'-'+id;
-  await prisma.movie.create({data:{
+  const data={
     title:d.title,originalTitle:kind==="tv"?usableName(d.originalTitle)||d.title:d.originalTitle||null,slug,contentType,approved:true,tmdbId:id,
     poster:d.poster,year:d.year,releaseDate:d.releaseDate?new Date(d.releaseDate):null,
     genres:d.genres||null,countries:d.countries||null,cast:d.cast||null,director:d.director||null,
     runtimeMinutes:d.runtimeMinutes||null,screenplay:d.screenplay||null,music:d.music||null,
     cinematography:d.cinematography||null,synopsis:d.synopsis||null,tags:d.tags||null,
     photos:{create:d.photoUrls.map((url:string,order:number)=>({thumbnail:url,full:url,order}))},
-  }});
+  };
+  if(bulk){
+    if(kind!=='movie'||!d.poster)return false;
+    return !!await bulkWrite('movie',async tx=>{
+      if(await tx.movie.findFirst({where:{contentType,OR:[
+        {tmdbId:id},{year:d.year,OR:[{title:{in:names,mode:'insensitive'}},{originalTitle:{in:names,mode:'insensitive'}}]}
+      ]},select:{id:true}}))return 0;
+      await tx.movie.create({data:{...data,slug:(slugify(d.title)||'film')+'-'+id,budget:d.budget,boxOffice:d.boxOffice}});
+      return 1;
+    });
+  }
+  await prisma.movie.create({data});
   return true;
 }
 
