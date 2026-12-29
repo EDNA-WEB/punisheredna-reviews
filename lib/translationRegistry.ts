@@ -1109,3 +1109,12 @@ export const TRANSLATION_REGISTRY: TranslationEntry[] = [
   { key: 'news2.vcera', group: 'Novinky (nový vzhľad)', sk: "včera" },
   { key: 'news2.ziadne', group: 'Novinky (nový vzhľad)', sk: "Zatiaľ žiadne novinky." }
 ];
+
+// Retain historical translations in storage but omit retired features from all dictionaries.
+export const activeTranslations = {
+  NOT: [
+    {key:{startsWith:'membership.'}},
+    {key:{startsWith:'home2.gold_'}},
+    {key:{in:['sutaz.podmienka_clenstvo','profil.golden_aktivni','osoba.jen_pro_cleny','boxoffice.len_golden','boxoffice.zistit_viac']}}
+  ]
+};

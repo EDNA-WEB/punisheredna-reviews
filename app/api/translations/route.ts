@@ -5,7 +5,7 @@ import { memoForget } from '@/lib/memoCache';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { TRANSLATION_REGISTRY } from '@/lib/translationRegistry';
+import { TRANSLATION_REGISTRY, activeTranslations } from '@/lib/translationRegistry';
 
 async function requireAdmin() {
   const session = await getServerSession(authOptions);
@@ -29,7 +29,7 @@ export async function GET() {
     )
   );
 
-  const all = await prisma.translationString.findMany({ orderBy: [{ group: 'asc' }, { key: 'asc' }] });
+  const all = await prisma.translationString.findMany({ where:activeTranslations, orderBy: [{ group: 'asc' }, { key: 'asc' }] });
   revalidateTag('translations', 'max');
   memoForget('dict:');
   return NextResponse.json(all);

@@ -6,7 +6,7 @@ import TranslationEditor from '@/components/TranslationEditor';
 import SeedLoginTranslationsButton from '@/components/SeedLoginTranslationsButton';
 import SeedFooterTranslationsButton from '@/components/SeedFooterTranslationsButton';
 import SeedSteamAuthTranslationsButton from '@/components/SeedSteamAuthTranslationsButton';
-import { TRANSLATION_REGISTRY } from '@/lib/translationRegistry';
+import { TRANSLATION_REGISTRY, activeTranslations } from '@/lib/translationRegistry';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 
 export const dynamic = 'force-dynamic';
@@ -26,7 +26,7 @@ export default async function AdminTranslationsPage() {
     )
   );
 
-  const rows = await prisma.translationString.findMany({ orderBy: [{ group: 'asc' }, { key: 'asc' }] });
+  const rows = await prisma.translationString.findMany({ where:activeTranslations, orderBy: [{ group: 'asc' }, { key: 'asc' }] });
 
   return (
     <div className="admin-page">

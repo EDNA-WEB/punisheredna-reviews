@@ -1,7 +1,7 @@
 import { prisma } from './prisma';
 import { getServerSession } from 'next-auth';
 import { authOptions } from './auth';
-import { TRANSLATION_REGISTRY } from './translationRegistry';
+import { TRANSLATION_REGISTRY, activeTranslations } from './translationRegistry';
 import { REGISTRY_CS } from './translationRegistryCs';
 import { cookies } from 'next/headers';
 import { unstable_cache } from 'next/cache';
@@ -16,8 +16,8 @@ export const DEFAULT_LANGUAGE = 'cs';
 // zdieľaná cache (1 h). Uloženie prekladu v administrácii cache hneď zahodí
 // (revalidateTag('translations') v app/api/translations).
 const getTranslationRows = unstable_cache(
-  () => prisma.translationString.findMany({ select: { key: true, sk: true, en: true, cs: true } }),
-  ['translation-rows'],
+  () => prisma.translationString.findMany({ where:activeTranslations, select: { key: true, sk: true, en: true, cs: true } }),
+  ['translation-rows-v2'],
   { revalidate: 3600, tags: ['translations'] }
 );
 
