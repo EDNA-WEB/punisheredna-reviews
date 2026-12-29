@@ -1,6 +1,7 @@
-import BoxOfficeArchive from '@/components/kf/BoxOfficeArchive';
-export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Box Office' };
-export default async function BoxOfficePage(props: { searchParams: Promise<{ tab?: string }> }) {
-  return <BoxOfficeArchive {...props}/>;
+import BoxOffice from '../box-preview/BoxOffice';
+export const dynamic='force-dynamic';
+export const metadata={title:'Box Office'};
+export default async function Page({searchParams}:{searchParams:Promise<{tab?:string;detail?:string}>}){
+ const {tab,detail}=await searchParams;
+ return <BoxOffice tab={tab} detail={detail}/>;
 }

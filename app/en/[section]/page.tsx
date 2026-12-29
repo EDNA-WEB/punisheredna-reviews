@@ -13,7 +13,7 @@ import {Suspense} from 'react';
 import Premieres from '@/components/kf/Premieres';
 import TrailerArchive from '@/components/kf/TrailerArchive';
 import RankingArchive from '@/components/kf/RankingArchive';
-import BoxOfficeArchive from '@/components/kf/BoxOfficeArchive';
+import BoxOffice from '@/app/box-preview/BoxOffice';
 import Catalogue from '@/components/kf/Catalogue';
 import s from '../edition.module.css';
 import Browse,{labels} from '../Browse';
@@ -35,7 +35,7 @@ export default async function Listing({params,searchParams}:Props){
  if(section==='cinema'||section==='streaming')return <Premieres en kind={section==='cinema'?'kino':'vod'} mode={sp.year&&!sp.month?'year':'month'} sp={sp}/>;
  if(section==='trailers')return <TrailerArchive en searchParams={searchParams}/>;
  if(section==='rankings')return <RankingArchive en searchParams={searchParams}/>;
- if(section==='box-office')return <BoxOfficeArchive en searchParams={searchParams}/>;
+ if(section==='box-office')return <BoxOffice en {...await searchParams}/>;
  if(section==='news')return <NewsArchive en searchParams={searchParams}/>;
  return <div className={s.wrap}><div className={s.inner}><Browse section={section} q={typeof q==='string'?q:''} page={page}/></div></div>;
 }

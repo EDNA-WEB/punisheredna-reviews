@@ -1,3 +1,4 @@
+import SeriesChapter from '@/components/kf/SeriesChapter';
 import {headers} from 'next/headers';
 import {englishSeason} from '@/lib/englishSeason';
 import { ONLINE_WATCHING_ENABLED } from '@/lib/onlineFeature';
@@ -45,7 +46,7 @@ export async function generateMetadata(props: { params: Promise<{ slug: string; 
   const { params } = { ...props, params: await props.params };
   const movie = await prisma.movie.findUnique({ where: { slug: params.slug }, select: { title: true, poster: true } });
   if (!movie) return {};
-  const title = `${movie.title} — Séria ${params.number}`;
+  const title = `${movie.title} — Série ${params.number}`;
   const description = `Hodnocení, recenze a epizody série ${params.number} seriálu ${movie.title} na KrálFilmu.cz.`;
   return {
     title,
@@ -66,7 +67,7 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
     where: { slug: params.slug },
     include: {
       photos: { where: { episodeId: null }, orderBy: { order: 'asc' }, select: { id: true, thumbnail: true } },
-      trivia: { orderBy: { order: 'asc' } },
+      seasons: {orderBy:{number:'asc'},select:{number:true}}, trivia: { orderBy: { order: 'asc' } },
       premiereDates: { select: { distributor: true }, orderBy: { createdAt: 'asc' }, take: 1 }
     }
   });
@@ -247,115 +248,16 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
     );
   }
 
-  return (
-    <div className="grid md:grid-cols-[1fr_260px] gap-8 mb-8">
-      <div className="min-w-0">
-        <div className="sm:hidden mb-5 border border-line rounded-xl">
-          <div className="bg-surface px-4 py-3 rounded-t-xl">
-            <div className="flex items-center gap-2 flex-wrap">
-              <Link
-                href={base}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink border border-line rounded-full px-3 py-1.5 hover:border-accent hover:text-accent transition-colors"
-              >
-                <IconChevronLeft className="w-3.5 h-3.5" />
-                {movie.title}
-              </Link>
-              <div className="flex items-center gap-1.5 ml-auto">
-                {prevSeason ? (
-                  <Link
-                    href={`${seasonPath}${prevSeason.number}`}
-                    aria-label={en?"Previous season":"Předchozí série"}
-                    className="w-8 h-8 rounded-full border border-line flex items-center justify-center text-ink hover:border-accent hover:text-accent transition-colors"
-                  >
-                    <IconChevronLeft className="w-4 h-4" />
-                  </Link>
-                ) : (
-                  <span className="w-8 h-8 rounded-full border border-line flex items-center justify-center text-line">
-                    <IconChevronLeft className="w-4 h-4" />
-                  </span>
-                )}
-                {nextSeason ? (
-                  <Link
-                    href={`${seasonPath}${nextSeason.number}`}
-                    aria-label={en?"Next season":"Nasledujúca séria"}
-                    className="w-8 h-8 rounded-full border border-line flex items-center justify-center text-ink hover:border-accent hover:text-accent transition-colors"
-                  >
-                    <IconChevronRight className="w-4 h-4" />
-                  </Link>
-                ) : (
-                  <span className="w-8 h-8 rounded-full border border-line flex items-center justify-center text-line">
-                    <IconChevronRight className="w-4 h-4" />
-                  </span>
-                )}
-              </div>
-            </div>
-            <h1 className="font-display font-extrabold text-2xl text-ink leading-tight mt-2">{en?'Season':'Séria'} {season.number}</h1>
-            {movie.originalTitle && movie.originalTitle !== movie.title && (
-              <div className="flex items-center gap-1.5 mt-1">
-                <FlagCZ />
-                <span className="text-base font-semibold text-ink">{movie.title}</span>
-              </div>
-            )}
-          </div>
-
-          <div className="p-4">
-            <div className={`relative flex gap-3 mb-3 w-full min-w-0 overflow-hidden ${!primaryVideo ? 'justify-center' : ''}`}>
-              <div className={`relative flex-none rounded-xl overflow-hidden shadow-xl border border-line aspect-[2/3] bg-surface ${primaryVideo ? 'w-32' : 'w-44'}`}>
-                {movie.poster && <img src={movie.poster} alt={movie.title} className="absolute inset-0 w-full h-full object-cover" />}
-                {viewerId && season.episodes.length > 0 && (
-                  <div className="absolute top-2 right-2">
-                    <WatchedEyeToggle apiBase={`/api/seasons/${season.id}`} initialWatched={allEpisodesWatched} />
-                  </div>
-                )}
-              </div>
-              {primaryVideo && (
-                <div className="relative flex-1 min-w-0 rounded-xl overflow-hidden border border-line bg-black aspect-video">
-                  <YouTubeSubtitlePlayer videoId={primaryVideo.youtubeId} subtitles={primaryVideo.subtitles} fill />
-                </div>
-              )}
-            </div>
-
-            {genres.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 mb-3">
-                {genres.map((g) => (
-                  <span key={g} className="text-xs font-semibold text-ink bg-surface border border-line px-2.5 py-1 rounded-full">
-                    {valueLabel(g)}
-                  </span>
-                ))}
-              </div>
-            )}
-
-            <div className="text-sm text-muted mb-3">{[valueListLabel(movie.countries), season.year].filter(Boolean).join(' · ')}</div>
-
-            {!season.released && (
-              <div className="inline-block bg-surface border border-line text-ink text-xs font-semibold px-3 py-1.5 rounded-full mb-3">
-                {season.releaseDate ? `${en?'Release':'Vyjde'} ${season.releaseDate.toLocaleDateString(en?'en-GB':'cs-CZ', { day: 'numeric', month: 'long', year: 'numeric' })}` : (en?"Not released yet":"Ještě nevyšla")}
-              </div>
-            )}
-
-            <div className="space-y-1 text-sm border border-line rounded-xl p-3 bg-surface">
-              {movie.director && (
-                <div><span className="text-muted">{en?"Director · ":"Réžia: "}</span><span className="text-ink font-medium"><PersonNameList names={movie.director.split(',').map((x) => x.trim())} slugByName={slugByName} /></span></div>
-              )}
-              {movie.screenplay && (
-                <div><span className="text-muted">{en?"Screenplay · ":"Scenár: "}</span><span className="text-ink font-medium"><PersonNameList names={movie.screenplay.split(',').map((x) => x.trim())} slugByName={slugByName} /></span></div>
-              )}
-              {movie.cinematography && (
-                <div><span className="text-muted">{en?"Cinematography · ":"Kamera: "}</span><span className="text-ink font-medium"><PersonNameList names={movie.cinematography.split(',').map((x) => x.trim())} slugByName={slugByName} /></span></div>
-              )}
-              {movie.music && (
-                <div><span className="text-muted">{en?"Music · ":"Hudba: "}</span><span className="text-ink font-medium"><PersonNameList names={movie.music.split(',').map((x) => x.trim())} slugByName={slugByName} /></span></div>
-              )}
-              {cast.length > 0 && (
-                <div><span className="text-muted">{en?"Cast · ":"Hrajú: "}</span><span className="text-ink font-medium"><PersonNameList names={cast} slugByName={slugByName} /></span></div>
-              )}
-            </div>
-          </div>
-
-          <div className="px-4 pb-4">
-            <SeasonEpisodeQuickActionsBar
+ return <>
+ <SeriesChapter en={en} series={movie.title} root={base} seasonPath={seasonPath} episodePath={episodePath} season={season.number}
+ seasons={movie.seasons.map(x=>x.number)} tmdb={movie.tmdbId} picture={season.photos[0]?.full||movie.photos[0]?.thumbnail||season.episodes[0]?.onlineImage||null} poster={movie.poster}
+ title={(en?"Season ":"Série ")+season.number} year={season.year} summary={season.synopsis} released={season.released} date={season.releaseDate} rating={percent} votes={season.ratings.length}
+ prev={prevSeason?seasonPath+prevSeason.number:null} next={nextSeason?seasonPath+nextSeason.number:null}
+ entries={season.episodes.map(e=>({number:e.number,title:e.title,onlineImage:e.onlineImage,releaseDate:e.releaseDate,score:computePercent(e.ratings),seen:watchedEpisodeIds.has(e.id)}))}
+ watched={viewerId&&season.episodes.length>0?                    <WatchedEyeToggle apiBase={`/api/seasons/${season.id}`} initialWatched={allEpisodesWatched} />:null}
+ actions={            <SeasonEpisodeQuickActionsBar
               reviewApiBase={`/api/seasons/${season.id}`}
-              reviewTitle={`${movie.title} — ${en?'Season':'Séria'} ${season.number}`}
+              reviewTitle={`${movie.title} — ${en?'Season':'Série'} ${season.number}`}
               myReviewId={myReview?.id || null}
               myReviewBody={myReview?.body || ''}
               myReviewRating={myRatingForActions}
@@ -365,94 +267,9 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
               initialInWatchlist={isInWatchlist}
               initialInFavorites={isInFavorites}
               isLoggedIn={!!viewerId}
-            />
-          </div>
-        </div>
-
-        {/* Mobil — hodnotenie + graf, hneď pod hlavičkou (rovnaký vzor ako pri profile filmu) */}
-        <div className="sm:hidden mb-5 border border-line rounded-xl overflow-hidden">
-          <div className="text-center py-6 px-4" style={scoreColorStyle(percent)}>
-            <div className="font-display font-extrabold text-4xl leading-none">{percent === null ? '—' : `${percent}%`}</div>
-            <div className="text-xs opacity-90 mt-1">{season.ratings.length} hlasov</div>
-          </div>
-          {season.ratings.length > 0 && (
-            <div className="px-4 pt-4 pb-2 border-b border-line bg-card">
-              <RatingDistributionChart values={season.ratings.map((r) => r.value)} label={en?"Rating distribution":"Rozložení hodnocení"} />
-            </div>
-          )}
-          <div className="p-4 bg-card">
-            <div className="text-xs font-bold uppercase tracking-wide text-muted mb-2">{en?"My rating":"Moje hodnocení"}</div>
-            {!season.released ? (
-              <p className="text-sm text-muted">{en?"Ratings and reviews open after the premiere.":"Série ještě neměla premiéru — hodnotit a psát recenze lze až po jejím vydání."}</p>
-            ) : viewerId ? (
-              <EntityRatingWidget apiBase={`/api/seasons/${season.id}`} initialValue={myRating} suggestedValue={suggestedRating} />
-            ) : (
-              <p className="text-sm text-muted">
-                <Link href={en?'/en/login':'/login'} className="text-accent font-semibold hover:underline">{en?"Sign in":"Přihlas se"}</Link> {en?'to rate this season.':'a ohodnoť sériu.'}
-              </p>
-            )}
-          </div>
-        </div>
-
-        <div className="hidden sm:block mb-4 border border-line rounded-xl p-4">
-          <div className="flex gap-5 items-start">
-          <div className="relative w-32 sm:w-40 flex-none rounded-xl overflow-hidden shadow-xl border border-line aspect-[2/3] bg-surface">
-            <div
-              className="w-full h-full bg-surface bg-cover bg-center"
-              style={movie.poster ? { backgroundImage: `url('${movie.poster}')` } : undefined}
-            />
-            {viewerId && season.episodes.length > 0 && (
-              <div className="absolute top-2 right-2">
-                <WatchedEyeToggle apiBase={`/api/seasons/${season.id}`} initialWatched={allEpisodesWatched} />
-              </div>
-            )}
-          </div>
-          <div className="min-w-0 pt-1 flex-1">
-            <div className="flex items-center gap-2 flex-wrap">
-              <Link
-                href={base}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink border border-line rounded-full px-3 py-1.5 hover:border-accent hover:text-accent transition-colors"
-              >
-                <IconChevronLeft className="w-3.5 h-3.5" />
-                {movie.title}
-              </Link>
-
-              <div className="flex items-center gap-1.5 ml-auto">
-                {prevSeason ? (
-                  <Link
-                    href={`${seasonPath}${prevSeason.number}`}
-                    title={`${en?'Season':'Séria'} ${prevSeason.number}${prevSeason.year ? ` · ${prevSeason.year}` : ''}`}
-                    aria-label={en?"Previous season":"Předchozí série"}
-                    className="w-8 h-8 rounded-full border border-line flex items-center justify-center text-ink hover:border-accent hover:text-accent transition-colors"
-                  >
-                    <IconChevronLeft className="w-4 h-4" />
-                  </Link>
-                ) : (
-                  <span className="w-8 h-8 rounded-full border border-line flex items-center justify-center text-line">
-                    <IconChevronLeft className="w-4 h-4" />
-                  </span>
-                )}
-                {nextSeason ? (
-                  <Link
-                    href={`${seasonPath}${nextSeason.number}`}
-                    title={`${en?'Season':'Séria'} ${nextSeason.number}${nextSeason.year ? ` · ${nextSeason.year}` : ''}`}
-                    aria-label={en?"Next season":"Nasledujúca séria"}
-                    className="w-8 h-8 rounded-full border border-line flex items-center justify-center text-ink hover:border-accent hover:text-accent transition-colors"
-                  >
-                    <IconChevronRight className="w-4 h-4" />
-                  </Link>
-                ) : (
-                  <span className="w-8 h-8 rounded-full border border-line flex items-center justify-center text-line">
-                    <IconChevronRight className="w-4 h-4" />
-                  </span>
-                )}
-              </div>
-            </div>
-            <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-ink leading-tight mt-3">
-              {movie.title} — {en?'Season':'Séria'} {season.number}
-            </h1>
-
-            {genres.length > 0 && (
+            />}
+ trailer={primaryVideo?                  <YouTubeSubtitlePlayer videoId={primaryVideo.youtubeId} subtitles={primaryVideo.subtitles} fill />:null}
+ credits={<>            {genres.length > 0 && (
               <div className="flex flex-wrap gap-1.5 my-3">
                 {genres.map((g) => (
                   <span key={g} className="text-xs font-semibold text-ink bg-surface border border-line px-2.5 py-1 rounded-full">
@@ -472,43 +289,43 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
 
             <div className="space-y-1 text-sm">
               {movie.director && (
-                <div><span className="text-muted">{en?"Director · ":"Réžia: "}</span><span className="text-ink font-medium"><PersonNameList names={movie.director.split(',').map((x) => x.trim())} slugByName={slugByName} /></span></div>
+                <div><span className="text-muted">{en?"Director · ":"Režie: "}</span><span className="text-ink font-medium"><PersonNameList names={movie.director.split(',').map((x) => x.trim())} slugByName={slugByName} /></span></div>
               )}
               {movie.screenplay && (
-                <div><span className="text-muted">{en?"Screenplay · ":"Scenár: "}</span><span className="text-ink font-medium"><PersonNameList names={movie.screenplay.split(',').map((x) => x.trim())} slugByName={slugByName} /></span></div>
+                <div><span className="text-muted">{en?"Screenplay · ":"Scénář: "}</span><span className="text-ink font-medium"><PersonNameList names={movie.screenplay.split(',').map((x) => x.trim())} slugByName={slugByName} /></span></div>
               )}
               {cast.length > 0 && (
-                <div><span className="text-muted">{en?"Cast · ":"Hrajú: "}</span><span className="text-ink font-medium"><PersonNameList names={cast} slugByName={slugByName} /></span></div>
+                <div><span className="text-muted">{en?"Cast · ":"Hrají: "}</span><span className="text-ink font-medium"><PersonNameList names={cast} slugByName={slugByName} /></span></div>
               )}
+            </div></>}
+ rate={<>          {season.ratings.length > 0 && (
+            <div className="px-4 pt-4 pb-2 border-b border-line bg-card">
+              <RatingDistributionChart values={season.ratings.map((r) => r.value)} label={en?"Rating distribution":"Rozložení hodnocení"} />
             </div>
-          </div>
-          </div>
-
-          <div className="w-full">
-            <SeasonEpisodeQuickActionsBar
-              reviewApiBase={`/api/seasons/${season.id}`}
-              reviewTitle={`${movie.title} — ${en?'Season':'Séria'} ${season.number}`}
-              myReviewId={myReview?.id || null}
-              myReviewBody={myReview?.body || ''}
-              myReviewRating={myRatingForActions}
-              movieId={movie.id}
-              movieTitle={movie.title}
-              movieYear={movie.year}
-              initialInWatchlist={isInWatchlist}
-              initialInFavorites={isInFavorites}
-              isLoggedIn={!!viewerId}
-            />
-          </div>
+          )}            <div className="text-xs font-bold uppercase tracking-wide text-muted mb-2">{en?"My rating":"Moje hodnocení"}</div>
+            {!season.released ? (
+              <p className="text-sm text-muted">{en?"Ratings and reviews open after the premiere.":"Série ještě neměla premiéru — hodnotit a psát recenze lze až po jejím vydání."}</p>
+            ) : viewerId ? (
+              <EntityRatingWidget apiBase={`/api/seasons/${season.id}`} initialValue={myRating} suggestedValue={suggestedRating} />
+            ) : (
+              <p className="text-sm text-muted">
+                <Link href={en?'/en/login':'/login'} className="text-accent font-semibold hover:underline">{en?"Sign in":"Přihlas se"}</Link> {en?'to rate this season.':'a ohodnoť sérii.'}
+              </p>
+            )}</>}
+ side={<>        <div className="mt-4">
+          <TagsBox tags={movieTags} />
         </div>
 
-        {season.synopsis && (
-          <div className="mb-5">
-            <h3 className="font-display font-bold text-lg text-ink mb-2">{en?"Overview":"Obsah"}</h3>
-            <p className="text-[15px] text-ink leading-relaxed whitespace-pre-wrap">{season.synopsis}</p>
-          </div>
-        )}
+        <div className="mt-4">
+          <AirDateBox date={season.releaseDate} distributor={distributorName} />
+        </div>
 
-        <MovieTabsSection
+        {viewerId && (
+          <div className="mt-4">
+            <SeasonNoteBox seasonId={season.id} initialBody={mySeasonNote?.body || ''} />
+          </div>
+        )}</>}>
+         <MovieTabsSection
           primaryTabs={[
             {
               key: 'prehlad',
@@ -531,32 +348,6 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
                     </div>
                   </div>
 
-                  <div>
-                    <div className="flex items-center justify-between bg-surface border border-line rounded-t-xl px-4 py-2.5">
-                      <span className="text-sm font-bold text-ink">{en?"Episodes":"Epizódy"} ({season.episodes.length})</span>
-                      <MovieGoToTabButton tabKey="epizody" />
-                    </div>
-                    <div className="border border-t-0 border-line rounded-b-xl divide-y divide-line">
-                      {season.episodes.slice(0, 5).map((e) => {
-                        const epPercent = computePercent(e.ratings);
-                        const code = `S${String(season.number).padStart(2, '0')}E${String(e.number).padStart(2, '0')}`;
-                        return (
-                          <Link
-                            key={e.id}
-                            href={`${seasonPath}${season.number}${episodePath}${e.number}`}
-                            className="flex items-center gap-2.5 px-4 py-3 hover:bg-surface transition-colors min-w-0"
-                          >
-                            <span
-                              className="w-2.5 h-2.5 rounded-[3px] flex-none"
-                              style={{ backgroundColor: !season.released ? '#D9D9D9' : epPercent !== null ? scoreColorStyle(epPercent).backgroundColor : '#E8E7E5' }}
-                            />
-                            <span className="text-sm font-semibold text-ink truncate min-w-0">{e.title || `${en?'Episode':'Epizóda'} ${e.number}`}</span>
-                            <span className="text-xs text-muted flex-none">({code})</span>
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  </div>
                 </div>
               )
             },
@@ -612,7 +403,7 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
             },
             {
               key: 'epizody',
-              label: (en?"Episodes":"Epizódy"),
+              label: (en?"Episodes":"Epizody"),
               content: (
                 <div className="border border-line rounded-xl overflow-hidden divide-y divide-line">
                   {season.episodes.map((e) => {
@@ -628,7 +419,7 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
                           className="w-2.5 h-2.5 rounded-[3px] flex-none"
                           style={{ backgroundColor: !season.released ? '#D9D9D9' : epPercent !== null ? scoreColorStyle(epPercent).backgroundColor : '#E8E7E5' }}
                         />
-                        <span className="text-sm font-semibold text-ink truncate min-w-0">{e.title || `${en?'Episode':'Epizóda'} ${e.number}`}</span>
+                        <span className="text-sm font-semibold text-ink truncate min-w-0">{e.title || `${en?'Episode':'Epizoda'} ${e.number}`}</span>
                         <span className="text-xs text-muted flex-none">({code})</span>
                         {season.released && epPercent !== null && <span className="text-xs text-muted ml-auto flex-none">{epPercent}%</span>}
                       </Link>
@@ -639,7 +430,7 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
             },
             {
               key: 'videa',
-              label: (en?"Videos":"Videá"),
+              label: (en?"Videos":"Videa"),
               desktopOnly: true,
               content:
                 totalVideosCount > 0 ? (
@@ -651,7 +442,7 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
             {
               key: 'galeria',
               desktopOnly: true,
-              label: (en?"Gallery":"Galéria"),
+              label: (en?"Gallery":"Galerie"),
               content:
                 movie.photos.length > 0 ? (
                   <MovieGallery movieId={movie.id} photos={season.photos} noHeading />
@@ -694,7 +485,7 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
           moreTabs={[
             {
               key: 'hraju',
-              label: (en?"Cast":"Hrajú"),
+              label: (en?"Cast":"Hrají"),
               content:
                 castDetails.length > 0 ? (
                   <div className="divide-y divide-line border-t border-line">
@@ -744,7 +535,7 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
             },
             {
               key: 'diskusia',
-              label: (en?"Discussion":"Diskusia"),
+              label: (en?"Discussion":"Diskuze"),
               content: (
                 <MovieDiscussionSection
                   movieId={movie.id}
@@ -757,51 +548,7 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
             }
           ]}
         />
-
-        <div className="sm:hidden mt-5">
-          <TagsBox tags={movieTags} />
-        </div>
-        <div className="sm:hidden mt-4">
-          <AirDateBox date={season.releaseDate} distributor={distributorName} />
-        </div>
-      </div>
-
-      <div>
-        <div className="hidden sm:block border border-line rounded-xl overflow-hidden">
-          <div className="text-center py-6 px-4" style={scoreColorStyle(percent)}>
-            <div className="font-display font-extrabold text-4xl leading-none">{percent === null ? '—' : `${percent}%`}</div>
-            <div className="text-xs opacity-90 mt-1">{season.ratings.length} hlasov</div>
-          </div>
-          <div className="p-4 bg-card">
-            <div className="text-xs font-bold uppercase tracking-wide text-muted mb-2">{en?"My rating":"Moje hodnocení"}</div>
-            {!season.released ? (
-              <p className="text-sm text-muted">{en?"Ratings and reviews open after the premiere.":"Série ještě neměla premiéru — hodnotit a psát recenze lze až po jejím vydání."}</p>
-            ) : viewerId ? (
-              <EntityRatingWidget apiBase={`/api/seasons/${season.id}`} initialValue={myRating} suggestedValue={suggestedRating} />
-            ) : (
-              <p className="text-sm text-muted">
-                <Link href={en?'/en/login':'/login'} className="text-accent font-semibold hover:underline">{en?"Sign in":"Přihlas se"}</Link> {en?'to rate this season.':'a ohodnoť sériu.'}
-              </p>
-            )}
-          </div>
-        </div>
-
-        <div className="hidden sm:block mt-4">
-          <TagsBox tags={movieTags} />
-        </div>
-
-        <div className="hidden sm:block mt-4">
-          <AirDateBox date={season.releaseDate} distributor={distributorName} />
-        </div>
-
-        {viewerId && (
-          <div className="mt-4">
-            <SeasonNoteBox seasonId={season.id} initialBody={mySeasonNote?.body || ''} />
-          </div>
-        )}
-      </div>
-
-      {isAdmin && <AdminQuickEditButton movieId={movie.id} />}
-    </div>
-  );
+ </SeriesChapter>
+ {isAdmin&&<AdminQuickEditButton movieId={movie.id}/>}
+ </>
 }
