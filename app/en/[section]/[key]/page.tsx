@@ -1,3 +1,4 @@
+import {titleCast} from '@/lib/titleCast';
 import {tmdbGetLiveBoxOffice} from '@/lib/tmdb';
 import {getServerSession} from 'next-auth';
 import {authOptions} from '@/lib/auth';
@@ -32,7 +33,7 @@ const load=cache(async(section:string,slug:string)=>{
  return {type:'person' as const,title:p.name,image:p.photo,summary:d?.biography||'',info:d?.place_of_birth||p.birthPlace,cs:'/osobnost/'+slug,label:'People',video:''};
  }
  if(section!=='movie')notFound();
- const m=await prisma.movie.findFirst({where:{slug,approved:true,...movieVisibleFilter()},select:{id:true,seasons:{select:{number:true,episodeCount:true,year:true},orderBy:{number:'asc'}},releaseDate:true,screenplay:true,genres:true,distributor:true,ageRating:true,tmdbVoteAverage:true,tmdbVoteCount:true,budget:true,boxOffice:true,domesticBoxOffice:true,internationalBoxOffice:true,ratings:{where:{seasonId:null,episodeId:null},select:{value:true,userId:true}},photos:{where:{episodeId:null},orderBy:{order:'asc'},select:{thumbnail:true,full:true}},premiereDates:{select:{type:true,releaseDate:true},orderBy:{releaseDate:'asc'}},tmdbId:true,title:true,originalTitle:true,contentType:true,poster:true,year:true,runtimeMinutes:true,director:true}});
+ const m=await prisma.movie.findFirst({where:{slug,approved:true,...movieVisibleFilter()},select:{id:true,cast:true,seasons:{select:{number:true,episodeCount:true,year:true},orderBy:{number:'asc'}},releaseDate:true,screenplay:true,genres:true,distributor:true,ageRating:true,tmdbVoteAverage:true,tmdbVoteCount:true,budget:true,boxOffice:true,domesticBoxOffice:true,internationalBoxOffice:true,ratings:{where:{seasonId:null,episodeId:null},select:{value:true,userId:true}},photos:{where:{episodeId:null},orderBy:{order:'asc'},select:{thumbnail:true,full:true}},premiereDates:{select:{type:true,releaseDate:true},orderBy:{releaseDate:'asc'}},tmdbId:true,title:true,originalTitle:true,contentType:true,poster:true,year:true,runtimeMinutes:true,director:true}});
  if(!m)notFound();
  const tv=m.contentType==='Seriál',d=await details(m.tmdbId,tv?'tv':'movie');
  const video=d?.videos?.results?.find((v:any)=>v.site==='YouTube'&&v.type==='Trailer'&&/^[\w-]{11}$/.test(v.key))?.key;
@@ -65,11 +66,10 @@ export default async function Profile({params}:Props){
  const budget=live?.budget??m.budget;
  const gross=live?.boxOffice??m.boxOffice;
  const ret=theatrical?returnStatus(Number(gross),Number(budget)):null;
- const cast=(d?.credits?.cast||[]).slice(0,9);
- const people=cast.length?await prisma.person.findMany({where:{approved:true,tmdbId:{in:cast.map((c:any)=>c.id)}},select:{tmdbId:true,slug:true}}):[];
+ const cast=await titleCast(m.tmdbId,m.contentType==='Seriál',(m.cast||'').split(',').map(s=>s.trim()).filter(Boolean),true,d?.credits?.cast);
  const credits=[['Director',m.director],['Screenplay',m.screenplay],['Countries',d?.production_countries?.map((country:any)=>country.name).join(', ')],['Distributor',m.distributor],['Budget',theatrical&&budget?moneyEN(Number(budget)):null],['Worldwide gross',theatrical&&gross?moneyEN(Number(gross)):null],['Age rating',m.ageRating],['Production',d?.production_companies?.slice(0,3).map((c:any)=>c.name).join(', ')],['Release date',d?.release_date||d?.first_air_date]].filter(pair=>pair[1]).map(([label,value])=>({label,value}));
  return <KfFilm en f={{watchSlug:m.tmdbId?key:undefined,full:m.photos.map(ph=>ph.full||ph.thumbnail),finance:theatrical&&m.contentType!=='Seriál'?{slug:key,budget:Number(budget||0),world:Number(gross||0),domestic:Number(m.domesticBoxOffice||0),intl:Number(m.internationalBoxOffice||0)}:undefined,title:p.title,originalTitle:m.originalTitle,kind:p.label,year:m.year,runtime:m.runtimeMinutes?m.runtimeMinutes+' min':null,genres:d?.genres?.map((g:any)=>g.name)||(m.genres||'').split(',').map(g=>englishGenre(g.trim())).filter(Boolean),poster:p.image,backdrop:m.photos[0]?.thumbnail|| (d?.backdrop_path?'https://image.tmdb.org/t/p/w1280'+d.backdrop_path:null),synopsis:p.summary,facts:[...credits.filter(c=>['Director','Countries'].includes(c.label)),...(date?[{label:'Premiere',value:date.toLocaleDateString('en-GB')}]:[]),...(m.runtimeMinutes?[{label:'Runtime',value:m.runtimeMinutes+' min'}]:[])],credits,percent:computeBlendedPercent(m.ratings,m.tmdbVoteAverage,m.tmdbVoteCount),ratingCount:m.ratings.length,ret,retLine:ret?'Budget '+moneyEN(Number(budget))+' · Gross '+moneyEN(Number(gross)):null,
- cast:cast.map((c:any)=>{const person=people.find(x=>x.tmdbId===c.id);return {name:c.name,photo:c.profile_path?'https://image.tmdb.org/t/p/w185'+c.profile_path:null,meta:c.character,href:person?'/en/person/'+person.slug:null}}),
+ cast,
  gallery:m.photos.length?m.photos.map(i=>i.thumbnail||i.full):(d?.images?.backdrops||[]).slice(0,9).map((b:any)=>'https://image.tmdb.org/t/p/w500'+b.file_path),news:related.filter(n=>editions.has(n.slug)).map(n=>{const e=editions.get(n.slug);return {title:e?.title||n.title+' (CS)',href:e?'/en/news/'+e.slug:'/news/'+n.slug,image:n.coverImage,date:(n.publishAt||n.createdAt).toLocaleDateString('en-GB')}}),
  seasons:m.seasons.map(season=>({href:'/en/movie/'+key+'/season/'+season.number,label:'Season '+season.number,meta:[season.year,season.episodeCount+' episodes'].filter(Boolean).join(' · ')}))}}
  actions={<>{p.video&&<TrailerButton youtubeId={p.video} title={p.title}/>}{viewerId?<WatchlistButton en movieId={movieId} initialInWatchlist={!!watch}/>:<a className="kf-btn gd" href={'/en/login?callbackUrl='+encodeURIComponent('/en/movie/'+key)}>Watchlist</a>}</>}

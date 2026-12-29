@@ -1,3 +1,4 @@
+import CastPhoto from './CastPhoto';
 import Streaming from '@/components/ed/Streaming';
 import Link from 'next/link';
 import type React from 'react';
@@ -26,7 +27,7 @@ export type KfFilmData = {
   ratingCount: number;
   ret: ReturnStatus | null;
   retLine: string | null;
-  cast: { name: string; photo: string | null; href: string | null; meta: string | null }[];
+  cast: { backup?:string|null; name: string; photo: string | null; href: string | null; meta: string | null }[];
   gallery: string[];
   news: { href: string; title: string; image: string | null; date: string }[];
   seasons: { href: string; label: string; meta: string }[];
@@ -79,7 +80,7 @@ export default async function KfFilm({ f, actions, rate, discussion, admin,en=fa
    {!!f.seasons.length&&<section className={s.section}><h2>{t('Série a epizody','Seasons and episodes')}</h2><div className="kf-chips">{f.seasons.map(x=><Link key={x.href} href={x.href}>{x.label} {x.meta}</Link>)}</div></section>}
    {!!f.cast.length&&<section id="cast" className={s.section}><h2>{t('Obsazení','Cast')}</h2>
     <div className={s.cast}>{f.cast.map((c,i)=>{
-      const inner=<>{c.photo?<img alt="" src={c.photo} loading="lazy"/>:<span>{c.name[0]}</span>}<b>{c.name}</b>{c.meta&&<small>{c.meta}</small>}</>;
+      const inner=<><CastPhoto key={c.photo||c.name} name={c.name} photo={c.photo} backup={c.backup}/><b>{c.name}</b>{c.meta&&<small>{c.meta}</small>}</>;
       return c.href?<Link key={i} href={c.href}>{inner}</Link>:<div key={i}>{inner}</div>
     })}</div>
    </section>}

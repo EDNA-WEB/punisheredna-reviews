@@ -56,7 +56,7 @@ import MovieRatersLists from '@/components/MovieRatersLists';
 import RatingDistributionChart from '@/components/RatingDistributionChart';
 import { getDictionary, getUserLanguage } from '@/lib/i18n';
 import { computePercent, computeBlendedPercent, scoreColorStyle } from '@/lib/rating';
-import { getCastDetails } from '@/lib/castDetails';
+import {titleCast} from '@/lib/titleCast';
 import PersonNameList from '@/components/PersonNameList';
 import StarRating from '@/components/StarRating';
 import MovieRatingWidget from '@/components/MovieRatingWidget';
@@ -300,9 +300,7 @@ export default async function MoviePage(props: { params: Promise<{ slug: string 
   const slugByName = new Map(people.map((p) => [p.name, p.slug]));
   const embed = movie.trailerUrl ? youtubeVideoId(movie.trailerUrl) : null;
 
-  // Pre každého herca: profilová fotka, miesto pôvodu a top 3 najlepšie hodnotené filmy,
-  // v ktorých na našom webe hral (dopĺňa sa to automaticky, ako pribúdajú nové filmy).
-  const castDetails = await getCastDetails(cast);
+  const castDetails = await titleCast(movie.tmdbId,movie.contentType==='Seriál',cast);
 
   const [discussionComments, isFollowingDiscussion] = await Promise.all([
     prisma.comment.findMany({
@@ -518,7 +516,7 @@ export default async function MoviePage(props: { params: Promise<{ slug: string 
     ratingCount: movie.ratings.length,
     ret,
     retLine: ret && budgetLabel && boxLabel ? `Rozpočet ${budgetLabel} · tržby ${boxLabel}` : null,
-    cast: castDetails.slice(0, 9).map((c) => ({ name: c.name, photo: c.photo, href: c.slug ? `/osobnost/${c.slug}` : null, meta: null })),
+    cast: castDetails,
     gallery: movie.photos.map((ph) => bigImg(ph.thumbnail, 480)||ph.full),
     news: relatedNews.slice(0, 4).map((n) => ({ href: `/news/${n.slug}`, title: n.title, image: bigImg(n.coverImage, 200), date: new Date(n.createdAt).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric' }) })),
     seasons: movie.contentType === 'Seriál' ? seasons.map((se) => ({ href: `/movie/${movie.slug}/sezona/${se.number}`, label: `${se.number}. série`, meta: [se.year, `${se.episodeCount} epizod`].filter(Boolean).join(' · ') })) : []
