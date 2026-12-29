@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getMobileUser } from '@/lib/mobileAuth';
 import { readingTime } from '@/lib/markdown';
-import { publishedNewsFilterForMember } from '@/lib/publishedFilter';
+import { publishedNewsFilter } from '@/lib/publishedFilter';
 import { loadArticleMovie, loadAuthorStats, loadMostRead, loadRelated, plainImg } from '@/lib/articleData';
 
 export const dynamic = 'force-dynamic';
@@ -17,11 +17,8 @@ export async function GET(req: Request) {
 
     const me = await getMobileUser(req);
 
-    // Bezpečnosť: koncepty a naplánované články vidí len admin, editor alebo
-    // autor; ostatní len zverejnené (neplatiaci s 10-hodinovým oneskorením).
     const privileged = !!me && (me.role === 'ADMIN' || (me as any).isEditor);
-    const isMember = !!me && !!me.membershipUntil && new Date(me.membershipUntil) > new Date();
-    const visibility = privileged ? {} : me ? { OR: [{ authorId: me.id }, publishedNewsFilterForMember(isMember)] } : publishedNewsFilterForMember(false);
+    const visibility = privileged ? {} : me ? { OR: [{ authorId: me.id }, publishedNewsFilter()] } : publishedNewsFilter();
     const news = await prisma.newsPost.findFirst({
       where: { slug, ...visibility },
       include: {
@@ -60,7 +57,6 @@ export async function GET(req: Request) {
     }
 
     // Doplnky pre nové zobrazenie článku (rovnaké údaje ako web — lib/articleData.ts)
-    const seesEarly = privileged || isMember;
     const [movieData, mostRead, related, authorStats, followRow] = await Promise.all([
       loadArticleMovie(news.movieId, {
         viewerId: me?.id || null,
@@ -68,8 +64,8 @@ export async function GET(req: Request) {
         img: plainImg,
         labels: { premiere: 'Premiéra', director: 'Režie', runtime: 'Délka', country: 'Země', type: 'Typ' }
       }),
-      loadMostRead('news', news.id, plainImg, 'Novinka', seesEarly),
-      loadRelated('news', news.id, news.tags, plainImg, 'Novinka', seesEarly),
+      loadMostRead('news', news.id, plainImg, 'Novinka'),
+      loadRelated('news', news.id, news.tags, plainImg, 'Novinka'),
       loadAuthorStats(news.author.id, { reviews: 'Recenze', articles: 'Články' }),
       me && me.id !== news.author.id
         ? prisma.follow.findUnique({ where: { followerId_followingId: { followerId: me.id, followingId: news.author.id } }, select: { id: true } })

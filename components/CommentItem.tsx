@@ -17,7 +17,7 @@ type CommentData = {
   createdAt: string;
   updatedAt?: string;
   userId: string;
-  user: { name: string; role: string; avatar?: string | null; membershipUntil?: string | Date | null };
+  user: { name: string; role: string; avatar?: string | null };
   likes: { userId: string; value: number }[];
   reactions?: { emoji: string; count: number }[];
   myReaction?: string | null;
@@ -29,7 +29,6 @@ export default function CommentItem({
   target,
   viewerId,
   isAdmin,
-  isMember = false,
   depth = 0,
   articleAuthorId,
   bestId
@@ -38,7 +37,6 @@ export default function CommentItem({
   target: { reviewId?: string; newsId?: string; movieId?: string };
   viewerId?: string;
   isAdmin: boolean;
-  isMember?: boolean;
   depth?: number;
   // Nové zobrazenie článku: odznak AUTOR pri autorovi článku a NAJLEPŠÍ pri najobľúbenejšom komentári.
   articleAuthorId?: string;
@@ -187,7 +185,7 @@ export default function CommentItem({
             commentId={comment.id}
             initialReactions={comment.reactions || []}
             myReaction={comment.myReaction || null}
-            isMember={isMember}
+            canReact={!!viewerId}
           />
 
           {replying && (
@@ -201,7 +199,7 @@ export default function CommentItem({
       {comment.replies && comment.replies.length > 0 && (
         <div className="space-y-0 mb-4">
           {comment.replies.map((r) => (
-            <CommentItem key={r.id} comment={r} target={target} viewerId={viewerId} isAdmin={isAdmin} isMember={isMember} depth={depth + 1} articleAuthorId={articleAuthorId} />
+            <CommentItem key={r.id} comment={r} target={target} viewerId={viewerId} isAdmin={isAdmin} depth={depth + 1} articleAuthorId={articleAuthorId} />
           ))}
         </div>
       )}

@@ -73,17 +73,15 @@ export async function processOnlineNotifications() {
     if (!ids.length) continue;
     const users = await prisma.user.findMany({
       where: { id: { in: ids }, ...ACTIVE, emailOnline: true },
-      select: { id: true, email: true, role: true, membershipUntil: true }
+      select: { id: true, email: true, role: true }
     });
     const meta = [movie.year, (movie.genres || '').split(',').slice(0, 2).map((g) => g.trim()).filter(Boolean).join(', '), movie.hasDubbing ? 'CZ dabing' : movie.hasSubtitles ? 'CZ titulky' : '']
       .filter(Boolean)
       .join(' · ');
     const url = `${siteUrl()}/movie/${movie.slug}`;
-    const now = new Date();
     const emails = users.map((u) => {
       const un = withUnsub(u.id, 'online');
-      const canPlay = u.role === 'ADMIN' || (!!u.membershipUntil && u.membershipUntil > now);
-      return { to: u.email, unsubscribeUrl: un.api, ...onlineTemplate({ title: movie.title, meta, poster: movie.poster, url }, canPlay, un.page) };
+      return { to: u.email, unsubscribeUrl: un.api, ...onlineTemplate({ title: movie.title, meta, poster: movie.poster, url }, un.page) };
     });
     sent += await sendMany(emails);
   }

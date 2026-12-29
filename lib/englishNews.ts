@@ -28,7 +28,7 @@ export async function editorEN(n:Source){
  const [row]=await prisma.$queryRaw<{draft:English;source:string;slug:string|null}[]>`SELECT draft,source,slug FROM "EnglishNews" WHERE id=${n.id}`;
  return row?{...row.draft,live:false,stale:row.source!==digest(n),publicSlug:row.slug}:undefined;
 }
-export async function editions(slug='',id='',limit=40,offset=0,member=false){
+export async function editions(slug='',id='',limit=40,offset=0){
  await ready();
  const cutoff=new Date();
  return prisma.$queryRaw<{id:string;cs:string;en:English;cover:string|null;author:string;date:Date;movie:string|null}[]>`

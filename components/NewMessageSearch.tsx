@@ -6,7 +6,7 @@ import { IconUser } from './Icons';
 import CriticBadge from './CriticBadge';
 import { useT } from './TranslationProvider';
 
-type UserResult = { id: string; name: string; avatar: string | null; role: string; membershipUntil?: string | null };
+type UserResult = { id: string; name: string; avatar: string | null; role: string };
 
 export default function NewMessageSearch() {
   const t = useT();

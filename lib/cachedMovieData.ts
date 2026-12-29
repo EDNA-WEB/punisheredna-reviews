@@ -1,7 +1,7 @@
 import { languageRank } from './studioTrailers';
 import { unstable_cache } from 'next/cache';
 import { prisma } from './prisma';
-import { publishedNewsFilterForMember, movieVisibleFilter } from './publishedFilter';
+import { publishedNewsFilter, movieVisibleFilter } from './publishedFilter';
 import { getVerifiedCriticIds } from './criticStatus';
 
 // Tieto dáta sú rovnaké pre KAŽDÉHO návštevníka daného filmu — nefiltrujú sa
@@ -38,7 +38,7 @@ export const getCachedMovieBySlug = unstable_cache(
         reviews: {
           where: { seasonId: null, episodeId: null },
           include: {
-            author: { select: { id: true, name: true, avatar: true, role: true, membershipUntil: true } },
+            author: { select: { id: true, name: true, avatar: true, role: true } },
             likes: true,
             comments: {
               where: { parentId: null },
@@ -106,10 +106,10 @@ export const getCachedMovieVideos = unstable_cache(
 );
 
 export const getCachedRelatedNews = unstable_cache(
-  async (searchTerms: string[], isMember: boolean) => {
+  async (searchTerms: string[]) => {
     if (searchTerms.length === 0) return [];
     return prisma.newsPost.findMany({
-      where: { AND: [{ OR: searchTerms.map((term) => ({ title: { contains: term, mode: 'insensitive' as const } })) }, publishedNewsFilterForMember(isMember)] },
+      where: { AND: [{ OR: searchTerms.map((term) => ({ title: { contains: term, mode: 'insensitive' as const } })) }, publishedNewsFilter()] },
       orderBy: { createdAt: 'desc' },
       take: 4,
       select: { id: true, title: true, slug: true, summary: true, coverImage: true, createdAt: true }
@@ -162,18 +162,18 @@ export const getCachedMovieCatalog = unstable_cache(
     nowShowingFilter: boolean;
     minLength: number | null;
     maxLength: number | null;
-    isMember: boolean;
+
   }) => {
     const {
       actorFilter, directorFilter, screenplayFilter, cinematographyFilter, musicFilter,
-      tagFilter, countryFilter, typesFilter, nowShowingFilter, minLength, maxLength, isMember
+      tagFilter, countryFilter, typesFilter, nowShowingFilter, minLength, maxLength
     } = dbFilters;
 
     return prisma.movie.findMany({
       orderBy: { createdAt: 'desc' },
       where: {
         approved: true,
-        ...movieVisibleFilter(isMember),
+        ...movieVisibleFilter(),
         ...(actorFilter ? { cast: { contains: actorFilter, mode: 'insensitive' } } : {}),
         ...(directorFilter ? { director: { contains: directorFilter, mode: 'insensitive' } } : {}),
         ...(screenplayFilter ? { screenplay: { contains: screenplayFilter, mode: 'insensitive' } } : {}),
@@ -265,14 +265,14 @@ export const getCachedHomepageData = unstable_cache(
             _count: { select: { subtitles: true } }
           }
         }),
-        prisma.newsPost.findMany({ where: publishedNewsFilterForMember(false), orderBy: { createdAt: 'desc' }, take: 5 }),
+        prisma.newsPost.findMany({ where: publishedNewsFilter(), orderBy: { createdAt: 'desc' }, take: 5 }),
         prisma.review.findMany({
           where: { movie: { approved: true }, seasonId: null, episodeId: null },
           orderBy: { createdAt: 'desc' },
           take: 8,
           include: {
             movie: { include: { ratings: { where: { seasonId: null, episodeId: null } } } },
-            author: { select: { id: true, name: true, avatar: true, membershipUntil: true } }
+            author: { select: { id: true, name: true, avatar: true } }
           }
         }),
         prisma.movie.findMany({
@@ -334,7 +334,7 @@ export const getCachedHomepageData = unstable_cache(
           take: 8,
           include: {
             movie: { include: { ratings: { where: { seasonId: null, episodeId: null } } } },
-            author: { select: { id: true, name: true, avatar: true, membershipUntil: true } }
+            author: { select: { id: true, name: true, avatar: true } }
           }
         })
       : [];

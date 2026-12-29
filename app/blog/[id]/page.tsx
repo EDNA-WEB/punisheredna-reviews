@@ -37,8 +37,6 @@ export default async function BlogPostPage(props: { params: Promise<{ id: string
   const session = await getServerSession(authOptions);
   const viewerId = (session?.user as any)?.id;
   const isAdmin = (session?.user as any)?.role === 'ADMIN';
-  const viewer = viewerId ? await prisma.user.findUnique({ where: { id: viewerId }, select: { membershipUntil: true } }) : null;
-  const isMember = !!(viewer?.membershipUntil && viewer.membershipUntil > new Date());
 
   const post = await prisma.blogPost.findUnique({
     where: { id: params.id },
@@ -47,10 +45,10 @@ export default async function BlogPostPage(props: { params: Promise<{ id: string
   if (!post) return notFound();
 
   const isOwn = post.authorId === viewerId;
-  const draftBlocked = post.isDraft && !isMember;
+  const draftBlocked = post.isDraft;
   const unpublishedAndNotDraft = !post.isDraft && !post.published;
   if (!isOwn && !isAdmin && (draftBlocked || unpublishedAndNotDraft)) {
-    // Rozpísané (koncept) vidí navyše aj Golden Ticket člen (skorý prístup).
+
     // Neschválené súkromné články (nie koncept, len ešte neschválené na hlavnú stránku) vidí len autor a administrátor.
     return notFound();
   }

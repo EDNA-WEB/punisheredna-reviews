@@ -20,7 +20,7 @@ export default async function TopVisitedUsersList() {
 
   const users = await prisma.user.findMany({
     where: { id: { in: visits.map((v) => v.profileOwnerId) }, banned: false },
-    select: { id: true, name: true, avatar: true, role: true, membershipUntil: true }
+    select: { id: true, name: true, avatar: true, role: true }
   });
   const userById = new Map(users.map((u) => [u.id, u]));
 

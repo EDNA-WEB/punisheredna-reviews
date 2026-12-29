@@ -1,7 +1,7 @@
 import { prisma } from './prisma';
 import { computeBlendedPercent } from './rating';
 import { sharpImage } from './imageQuality';
-import { publishedNewsFilterForMember } from './publishedFilter';
+import { publishedNewsFilter } from './publishedFilter';
 import { findFrequentCollaborators } from './collaborators';
 import { careerStats, creatorJob, filmographyYears, genreShare, visibleFanFilter } from './personData';
 import type { FilmographyCategory } from './personFilmography';
@@ -15,7 +15,6 @@ export async function loadPersonExtras(opts: {
   person: { id: string; name: string; role: 'ACTOR' | 'CREATOR'; birthDate: Date | null; deathDate: Date | null };
   categories: FilmographyCategory[] | null;
   viewerId: string | null;
-  viewerIsMember: boolean;
 }) {
   const { person, categories, viewerId } = opts;
   const movieSelect = {
@@ -79,7 +78,7 @@ export async function loadPersonExtras(opts: {
   const [news, collaborators, fanRows, mutualRows, mutualCount] = await Promise.all([
     movieIds.length
       ? prisma.newsPost.findMany({
-          where: { movieId: { in: movieIds }, ...publishedNewsFilterForMember(opts.viewerIsMember) },
+          where: { movieId: { in: movieIds }, ...publishedNewsFilter() },
           orderBy: { createdAt: 'desc' },
           take: 6,
           select: { title: true, slug: true, coverImage: true, movie: { select: { title: true } } }

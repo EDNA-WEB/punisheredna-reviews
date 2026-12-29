@@ -68,7 +68,6 @@ export default async function SharedNewsPage(props: Props) {
   });
   if (!news || news.isDraft || (news.publishAt && news.publishAt > new Date())) redirect('/login');
 
-  // Zdieľaná novinka je viditeľná OKAMŽITE po zverejnení (bez 10 h lehoty pre nečlenov).
 
   await trackShareVisit('news', news.id, tag); // anonymná analytika (lib/visitorAnalytics.ts)
 

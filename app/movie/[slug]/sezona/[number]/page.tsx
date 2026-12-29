@@ -59,9 +59,6 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
   const en=(await headers()).get('x-pathname')?.startsWith('/en/')||false;
   const session = await getServerSession(authOptions);
   const viewerId = (session?.user as any)?.id;
-  const viewer = viewerId ? await prisma.user.findUnique({ where: { id: viewerId }, select: { membershipUntil: true } }) : null;
-  const settings = await prisma.settings.findUnique({ where: { id: 'singleton' }, select: { onlineFreeForAll: true } });
-  const isMember = settings?.onlineFreeForAll || !!(viewer?.membershipUntil && viewer.membershipUntil > new Date());
   const isAdmin = (session?.user as any)?.role === 'ADMIN';
   const isTv = await detectTvMode();
 
@@ -90,7 +87,7 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
         where: { episodeId: null },
         orderBy: { createdAt: 'desc' },
         include: {
-          author: { select: { id: true, name: true, avatar: true, role: true, membershipUntil: true } },
+          author: { select: { id: true, name: true, avatar: true, role: true } },
           likes: true,
           comments: {
             where: { parentId: null },
@@ -668,21 +665,7 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
               key: 'online',
               desktopOnly: true,
               label: 'Online',
-              content: !viewerId && !settings?.onlineFreeForAll ? (
-                <p className="text-sm text-muted">
-                  {en?'To watch, please ':'Pro sledování filmů se musíš '}<Link href={en?'/en/login':'/login'} className="text-accent font-semibold hover:underline">{en?"Sign in":"Přihlas se"}</Link>.
-                </p>
-              ) : !isMember ? (
-                <div className="border border-line rounded-xl p-5 bg-surface flex items-center gap-4">
-                  <img src="/golden-ticket-badge.svg" alt="" width={36} height={36} className="flex-none" />
-                  <div>
-                    <p className="text-sm font-semibold text-ink">{en?"Online viewing is available to Golden Ticket members only.":"Online sledování je dostupné jen pro Golden Ticket členy."}</p>
-                    <Link href="/nastavenia/clenstvo" className="text-accent text-sm font-semibold hover:underline">
-                      {en?"Learn about membership →":"Zjistit více o členství →"}
-                    </Link>
-                  </div>
-                </div>
-              ) : !movie.watchUrl && !season.episodes.some((e) => e.onlineUrl) ? (
+              content: !movie.watchUrl && !season.episodes.some((e) => e.onlineUrl) ? (
                 <p className="text-sm text-muted">{en?"No streaming link available.":"K tomuto seriálu zatím není nastavená možnost sledování online."}</p>
               ) : (
                 <OnlineEpisodeBrowser

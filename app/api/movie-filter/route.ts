@@ -15,8 +15,6 @@ export async function GET(req: Request) {
     const { searchParams } = new URL(req.url);
     const spec = parseFilter(searchParams);
     const viewer = await filterViewer(req);
-    // Len pre prihlásených (web aj appka) — rovnako ako zvyšok webu
-    if (!viewer.userId) return NextResponse.json({ error: 'Musíš být přihlášen.' }, { status: 401 });
     const pageSize = clampInt(searchParams.get('pageSize'), 24, 0, 60);
 
     const random = searchParams.get('random') === '1';

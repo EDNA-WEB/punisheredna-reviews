@@ -18,7 +18,7 @@ export default async function FavoritesPage() {
   const following = await prisma.follow.findMany({
     where: { followerId: viewerId },
     include: {
-      following: { select: { id: true, name: true, avatar: true, role: true, membershipUntil: true } }
+      following: { select: { id: true, name: true, avatar: true, role: true } }
     },
     orderBy: { createdAt: 'desc' }
   });

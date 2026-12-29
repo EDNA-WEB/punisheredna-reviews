@@ -21,7 +21,7 @@ export async function loadProfileExtras(opts: {
 
   const owner = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, deleted: true, favoritesVisibility: true, membershipUntil: true, createdAt: true, banned: true, _count: { select: { followedBy: true } } }
+    select: { id: true, deleted: true, favoritesVisibility: true, createdAt: true, banned: true, _count: { select: { followedBy: true } } }
   });
   if (!owner || owner.deleted) return null;
 
@@ -85,13 +85,10 @@ export async function loadProfileExtras(opts: {
     if (names.length) mutual = { names: names.slice(0, 3), total: names.length };
   }
 
-  const membershipActive = !!(owner.membershipUntil && owner.membershipUntil > new Date());
 
   return {
     online: getOnlineStatus(lastActivity?.createdAt || null),
     memberSince: owner.createdAt,
-    golden: membershipActive,
-    goldenDaysLeft: isOwn && membershipActive && owner.membershipUntil ? Math.max(1, Math.ceil((owner.membershipUntil.getTime() - Date.now()) / 86_400_000)) : null,
     banned: owner.banned,
     canSeeFavorites: showFavorites,
     backdrop: top3[0]?.poster || sharp(latestRated?.movie.poster, 300),

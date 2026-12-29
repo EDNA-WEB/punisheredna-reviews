@@ -21,7 +21,7 @@ export default async function CriticReviewsPage(props: { searchParams: Promise<{
           take: PAGE_SIZE,
           include: {
             movie: { include: { ratings: { where: { seasonId: null, episodeId: null } } } },
-            author: { select: { id: true, name: true, avatar: true, membershipUntil: true } }
+            author: { select: { id: true, name: true, avatar: true } }
           }
         }),
         prisma.review.count({ where: { authorId: { in: verifiedCriticIds }, seasonId: null, episodeId: null } })

@@ -11,7 +11,7 @@ export type DashboardData = Awaited<ReturnType<typeof loadDashboard>>;
 const DAY = 24 * 60 * 60 * 1000;
 
 type KpiRow = {
-  users: bigint; users_new: bigint; users_prev: bigint; active_today: bigint; members: bigint;
+  users: bigint; users_new: bigint; users_prev: bigint; active_today: bigint;
   movies: bigint; movies_new: bigint; movies_prev: bigint; pending_movies: bigint;
   reviews: bigint; reviews_new: bigint; reviews_prev: bigint;
   news: bigint; news_new: bigint; news_prev: bigint;
@@ -37,8 +37,7 @@ async function loadDashboard() {
         (SELECT COUNT(*) FILTER (WHERE NOT "deleted") AS users,
                 COUNT(*) FILTER (WHERE NOT "deleted" AND "createdAt" >= ${d7}) AS users_new,
                 COUNT(*) FILTER (WHERE NOT "deleted" AND "createdAt" >= ${d14} AND "createdAt" < ${d7}) AS users_prev,
-                COUNT(*) FILTER (WHERE NOT "deleted" AND "lastActiveAt" >= ${d1}) AS active_today,
-                COUNT(*) FILTER (WHERE "membershipUntil" > ${now}) AS members
+                COUNT(*) FILTER (WHERE NOT "deleted" AND "lastActiveAt" >= ${d1}) AS active_today
          FROM "User") u,
         (SELECT COUNT(*) FILTER (WHERE "approved") AS movies,
                 COUNT(*) FILTER (WHERE "approved" AND "createdAt" >= ${d7}) AS movies_new,
@@ -111,7 +110,6 @@ async function loadDashboard() {
       ratings: { total: n(k.ratings), new7: n(k.ratings_new), prev7: n(k.ratings_prev) },
       news: { total: n(k.news), new7: n(k.news_new), prev7: n(k.news_prev) },
       activeToday: n(k.active_today),
-      members: n(k.members)
     },
     queue: {
       pendingMovies: n(k.pending_movies),

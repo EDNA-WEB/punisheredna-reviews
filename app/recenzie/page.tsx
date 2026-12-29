@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { isActiveMember } from '@/lib/membership';
 import MovieCard from '@/components/MovieCard';
 import SortDropdown from '@/components/SortDropdown';
 import GenreDropdown from '@/components/GenreDropdown';
@@ -50,7 +49,6 @@ export default async function MoviesPage(props: { searchParams: Promise<SearchPa
   const session = await getServerSession(authOptions);
   const userId = (session?.user as any)?.id || null;
   const isAdmin = (session?.user as any)?.role === 'ADMIN';
-  const isMember = isAdmin || (await isActiveMember(userId));
 
   // Spoločné jadro filtra (rovnaké ako /recenzie/filter a appka) — filtruje
   // CELÝ katalóg v pamäti servera, bez ďalších dopytov do databázy. Rozumie
@@ -63,12 +61,11 @@ export default async function MoviesPage(props: { searchParams: Promise<SearchPa
   spec.page = page;
   const hasAdvancedFilter = activeFilterCount({ ...spec, genres: genreFilter && !searchParams?.genres ? [] : spec.genres }) > 0;
 
-  const [r, options] = await Promise.all([runFilter(spec, { userId, isMember, pageSize: PAGE_SIZE }), getFilterOptions()]);
+  const [r, options] = await Promise.all([runFilter(spec, { userId, pageSize: PAGE_SIZE }), getFilterOptions()]);
   const allGenres = Object.keys(options.genres).sort();
   const filtered = { length: r.total };
   const effectivePage = r.page;
   const visibleTotalPages = r.pages;
-  const hitFreeLimit = r.limited && effectivePage >= visibleTotalPages;
   const watchedMovieIds = r.userSets.seen;
   const paged = r.items.map((m) => ({ ...m, genreList: m.genres }));
 
@@ -146,17 +143,6 @@ export default async function MoviesPage(props: { searchParams: Promise<SearchPa
           {visibleTotalPages > 1 && (
             <div className="mt-10">
               <Pagination page={effectivePage} totalPages={visibleTotalPages} basePath={basePath} />
-            </div>
-          )}
-          {hitFreeLimit && (
-            <div className="mt-6 border border-line rounded-xl p-5 bg-card flex items-start gap-4">
-              <img src="/golden-ticket-badge.svg" alt="" width={36} height={36} className="flex-none" />
-              <div>
-                <p className="text-sm font-semibold text-ink mb-1">Ďalšie stránky sú dostupné len pre Golden Ticket členov.</p>
-                <Link href="/nastavenia/clenstvo" className="text-accent text-sm font-semibold hover:underline">
-                  Zjistit více o členství →
-                </Link>
-              </div>
             </div>
           )}
         </>

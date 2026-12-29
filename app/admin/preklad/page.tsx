@@ -3,7 +3,6 @@ import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { redirect } from 'next/navigation';
 import TranslationEditor from '@/components/TranslationEditor';
-import SeedMembershipTranslationsButton from '@/components/SeedMembershipTranslationsButton';
 import SeedLoginTranslationsButton from '@/components/SeedLoginTranslationsButton';
 import SeedFooterTranslationsButton from '@/components/SeedFooterTranslationsButton';
 import SeedSteamAuthTranslationsButton from '@/components/SeedSteamAuthTranslationsButton';
@@ -35,7 +34,6 @@ export default async function AdminTranslationsPage() {
       <p className="text-muted mb-6 max-w-2xl">
         Základní texty webu (navigace, tlačítka, popisky) — ne obsah recenzí ani článků, ten se nepřekládá. Čeština je hlavní jazyk webu a její výchozí znění je přímo v kódu; tady ho můžeš upravit a doplnit slovenský a anglický překlad.
       </p>
-      <SeedMembershipTranslationsButton />
       <SeedLoginTranslationsButton />
       <SeedFooterTranslationsButton />
       <SeedSteamAuthTranslationsButton />

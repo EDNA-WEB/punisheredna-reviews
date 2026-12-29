@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma';
-import { publishedNewsFilterForMember } from '@/lib/publishedFilter';
+import { publishedNewsFilter } from '@/lib/publishedFilter';
 import { personJsonLd } from '@/lib/jsonLd';
 import type { Metadata } from 'next';
 import { getServerSession } from 'next-auth';
@@ -19,7 +19,6 @@ import { tmdbGetPersonImages, tmdbGetPersonPopularity, tmdbGetPersonExternalIds 
 import { getCountryFlagUrl } from '@/lib/countryFlags';
 import { findFrequentCollaborators } from '@/lib/collaborators';
 import { buildCareerMilestones } from '@/lib/careerMilestones';
-import { isActiveMember } from '@/lib/membership';
 import CareerTimelineModal from '@/components/CareerTimelineModal';
 import { getDictionary, getUserLanguage } from '@/lib/i18n';
 
@@ -46,7 +45,6 @@ export default async function PersonPage(props: { params: Promise<{ slug: string
   const session = await getServerSession(authOptions);
   const viewerId = (session?.user as any)?.id;
   const isAdmin = (session?.user as any)?.role === 'ADMIN';
-  const isMember = isAdmin || (await isActiveMember(viewerId));
 
   const dict = await getDictionary(await getUserLanguage());
   const t = (key: string, fallback?: string) => dict[key] || fallback || key;
@@ -86,7 +84,7 @@ export default async function PersonPage(props: { params: Promise<{ slug: string
   const [relatedNews, filmographyCategories, photos, popularity, externalLinks, frequentCollaborators, careerMilestones] = await Promise.all([
     movieIds.length
       ? prisma.newsPost.findMany({
-          where: { movieId: { in: movieIds }, ...publishedNewsFilterForMember(isMember) },
+          where: { movieId: { in: movieIds }, ...publishedNewsFilter() },
           orderBy: { createdAt: 'desc' },
           take: 6,
           select: { title: true, slug: true, coverImage: true, movie: { select: { title: true } } }

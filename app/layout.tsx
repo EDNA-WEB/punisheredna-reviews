@@ -26,7 +26,6 @@ import ServiceWorkerRegister from '@/components/ServiceWorkerRegister';
 import TvModeToggle from '@/components/TvModeToggle';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { isActiveMember } from '@/lib/membership';
 
 import { safeJsonLd } from '@/lib/jsonLd';
 
@@ -109,10 +108,6 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const theme = (await cookies()).get('theme')?.value === 'dark' ? 'dark' : '';
 
-  // Steam téma už nie je manuálne prepínateľná cez "?theme=steam" (to by
-  // obchádzalo exkluzivitu) — je to teraz automaticky nová podoba TMAVÉHO
-  // režimu pre Golden Ticket členov. Neplatiaci v tmavom režime vidia
-  // pôvodnú, jednoduchú čiernu tému.
   const session = await getServerSession(authOptions);
   if ((session?.user as any)?.id === ownerId) await rememberOwnerNetwork().catch(()=>{});
   // Web je verejný: neprihlásený vidí celý web s navigáciou. Len prihlásenie,
@@ -120,13 +115,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const currentPath = (await headers()).get('x-pathname') || '';
   const guestShell = !session && GUEST_SHELL_PATHS.some((p) => currentPath === p || currentPath.startsWith(p + '/'));
   const isAdmin = (session?.user as any)?.role === 'ADMIN';
-  // Vypočítané NEZÁVISLE od aktuálneho theme cookie — potrebné aj v svetlom
-  // režime, aby prepínacie tlačidlo na klientovi vedelo OKAMŽITE (bez čakania
-  // na obnovenie zo servera), či má pri prepnutí na tmavý režim rovno pridať
-  // aj Steam paletu, namiesto krátkeho bliknutia obyčajnej čiernej.
-  const hasSteamEligibility = isAdmin || (await isActiveMember((session?.user as any)?.id));
-  const isMember = theme === 'dark' && hasSteamEligibility;
-  const themeVariant = isMember ? 'theme-steam' : '';
+  const themeVariant = theme === 'dark' ? 'theme-steam' : '';
 
   const international = currentPath==='/en'||currentPath.startsWith('/en/');
   const country=(await headers()).get('x-vercel-ip-country')||'';
@@ -139,7 +128,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html
       lang={language}
       className={`${theme} ${themeVariant} ${isTv ? 'tv-mode' : ''}`.trim()}
-      data-steam-eligible={hasSteamEligibility ? 'true' : 'false'}
     >
       <head>
         {/* Next.js generuje z "appleWebApp" v metadata len starší, Apple-špecifický

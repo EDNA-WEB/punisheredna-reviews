@@ -9,6 +9,6 @@ export async function GET(req: Request) {
   if (!user) return NextResponse.json({ error: 'Neplatné nebo vypršelé přihlášení.' }, { status: 401 });
 
   return NextResponse.json({
-    user: { id: user.id, name: user.name, role: user.role, avatar: user.avatar, membershipUntil: user.membershipUntil }
+    user: { id: user.id, name: user.name, role: user.role, avatar: user.avatar }
   });
 }

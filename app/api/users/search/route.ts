@@ -20,7 +20,7 @@ export async function GET(req: Request) {
   const users = await prisma.user.findMany({
     where: { name: { contains: q, mode: 'insensitive' }, id: { not: myId }, banned: false },
     take: 8,
-    select: { id: true, name: true, avatar: true, role: true, membershipUntil: true }
+    select: { id: true, name: true, avatar: true, role: true }
   });
 
   return NextResponse.json(users);

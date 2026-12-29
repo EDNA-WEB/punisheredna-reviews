@@ -47,7 +47,6 @@ const getCatalogAggregates = unstable_cache(
   { revalidate: 900, tags: ['movie-filter'] }
 );
 export const PAGE_SIZE = 24;
-export const MAX_FREE_PAGE = 5; // neplatiaci: max. 5 stránok (ako doteraz)
 
 export function fold(s: unknown): string {
   return String(s ?? '')
@@ -445,9 +444,8 @@ export async function getUserSets(userId: string | null): Promise<UserSets> {
 
 type Skip = { types?: boolean; genres?: boolean; countries?: boolean; services?: boolean };
 
-function matches(m: CatalogMovie, f: FilterSpec, u: UserSets, nowMs: number, isMember: boolean, skip: Skip = {}) {
-  // Neplatiaci vidia nový titul až 2 h po pridaní (ako doteraz)
-  if (!isMember && m.createdAt > nowMs - 2 * 60 * 60 * 1000) return false;
+function matches(m: CatalogMovie, f: FilterSpec, u: UserSets, nowMs: number, skip: Skip = {}) {
+
 
   if (f.q.length >= 2) {
     const words = fold(f.q).split(/\s+/).filter(Boolean);
@@ -608,7 +606,7 @@ export type FilterResult = {
   total: number;
   page: number;
   pages: number;
-  limited: boolean; // neplatiaci narazil na limit stránok
+  limited: boolean;
   similarTo: { id: string; title: string; year: string | null } | null;
   didYouMean: Array<{ title: string; slug: string; year: string | null }>;
   items: CatalogMovie[];
@@ -622,7 +620,7 @@ export type FilterResult = {
 
 export async function runFilter(
   f: FilterSpec,
-  opts: { userId: string | null; isMember: boolean; pageSize?: number; withFacets?: boolean; random?: boolean }
+  opts: { userId: string | null; pageSize?: number; withFacets?: boolean; random?: boolean }
 ): Promise<FilterResult & { userSets: UserSets }> {
   const catalog = await getFilterCatalog();
   const needsUser = f.hideSeen || f.onlySeen || f.onlyWatchlist || !!opts.userId;
@@ -631,13 +629,13 @@ export async function runFilter(
 
   // „Podobné ako…“ — nájdi cieľový film (podľa id alebo slugu)
   const target = f.similar ? catalog.find((m) => m.id === f.similar || m.slug === f.similar) || null : null;
-  const result = catalog.filter((m) => matches(m, f, userSets, now, opts.isMember) && (!target || m.id !== target.id));
+  const result = catalog.filter((m) => matches(m, f, userSets, now) && (!target || m.id !== target.id));
 
   let facets: FilterResult['facets'] = { types: {}, genres: {}, countries: {}, services: {} };
   if (opts.withFacets) {
     // Počty pri voľbách: koľko výsledkov by bolo, keby som zvolil túto možnosť
     // (pri danej skupine sa jej vlastný výber neberie do úvahy).
-    const without = (skip: Skip) => catalog.filter((m) => matches(m, f, userSets, now, opts.isMember, skip));
+    const without = (skip: Skip) => catalog.filter((m) => matches(m, f, userSets, now, skip));
     facets = {
       types: countBy(f.types.length ? without({ types: true }) : result, (m) => [m.contentType]),
       genres: countBy(f.genres.length ? without({ genres: true }) : result, (m) => m.genres),
@@ -676,15 +674,14 @@ export async function runFilter(
   }
   const pageSize = opts.pageSize ?? PAGE_SIZE;
   const pages = Math.max(1, Math.ceil(sorted.length / Math.max(1, pageSize)));
-  const maxPage = opts.isMember ? pages : Math.min(pages, MAX_FREE_PAGE);
-  const page = Math.min(f.page, maxPage);
+  const page = Math.min(f.page, pages);
   const items = pageSize > 0 ? sorted.slice((page - 1) * pageSize, page * pageSize) : [];
 
   return {
     total: sorted.length,
     page,
-    pages: maxPage,
-    limited: !opts.isMember && pages > MAX_FREE_PAGE,
+    pages,
+    limited: false,
     items,
     facets,
     userSets,

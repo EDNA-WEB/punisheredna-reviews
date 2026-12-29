@@ -4,7 +4,6 @@ import { getMobileUser } from '@/lib/mobileAuth';
 import { tmdbGetPersonPopularity, tmdbGetPersonImages, tmdbGetPersonFilmography } from '@/lib/tmdb';
 import { prepareFilmographyCategories } from '@/lib/personFilmography';
 import { loadPersonExtras } from '@/lib/personExtras';
-import { isActiveMember } from '@/lib/membership';
 import { buildCareerMilestones } from '@/lib/careerMilestones';
 import { visibleFanFilter } from '@/lib/personData';
 
@@ -72,12 +71,10 @@ export async function GET(req: Request) {
 
     // Doplnky pre nový vzhľad profilu v appke (staršia appka ich ignoruje)
     const categories = person.tmdbId ? await prepareFilmographyCategories(person.tmdbId, person.role).catch(() => null) : null;
-    const viewerIsMember = !!me && (me.role === 'ADMIN' || (await isActiveMember(me.id)));
     const extras = await loadPersonExtras({
       person: { id: person.id, name: person.name, role: person.role, birthDate: person.birthDate, deathDate: person.deathDate },
       categories,
       viewerId: me?.id || null,
-      viewerIsMember
     }).catch((e) => {
       console.error('[personExtras]', e);
       return null;

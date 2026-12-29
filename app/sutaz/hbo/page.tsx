@@ -22,7 +22,6 @@ export default async function HboContestPage() {
           <h2 className="font-display font-bold text-lg mb-1">{t('sutaz.ako_sa_zapojit')}</h2>
           <p className="text-sm">{t('sutaz.podmienky_uvod')}</p>
           <ul className="text-sm list-disc pl-5 mt-2 space-y-1">
-            <li>{t('sutaz.podmienka_clenstvo')}</li>
             <li>{t('sutaz.podmienka_registracia')}</li>
             <li>{t('sutaz.podmienka_recenzie')}</li>
           </ul>

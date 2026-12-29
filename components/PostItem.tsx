@@ -15,7 +15,7 @@ export default function PostItem({
   likeCount,
   dislikeCount
 }: {
-  en?:boolean;post: { id: string; body: string; createdAt: string; authorId: string; author: { name: string; avatar: string | null; role: string; membershipUntil?: string | Date | null } };
+  en?:boolean;post: { id: string; body: string; createdAt: string; authorId: string; author: { name: string; avatar: string | null; role: string } };
   canDelete: boolean;
   viewerId?: string;
   myValue: number;

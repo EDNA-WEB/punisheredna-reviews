@@ -30,7 +30,6 @@ export async function GET(req: Request) {
       picture: user.avatar || null,
       id: user.id,
       role: user.role,
-      membershipUntil: user.membershipUntil || null,
       isEditor: (user as any).isEditor || false,
       twoFactor: !!(user as any).twoFactorEnabledAt,
       loginExpiresAt: Date.now() + MAX_AGE * 1000,

@@ -56,7 +56,6 @@ import MovieRatersLists from '@/components/MovieRatersLists';
 import RatingDistributionChart from '@/components/RatingDistributionChart';
 import { getDictionary, getUserLanguage } from '@/lib/i18n';
 import { computePercent, computeBlendedPercent, scoreColorStyle } from '@/lib/rating';
-import { isActiveMember } from '@/lib/membership';
 import { getCastDetails } from '@/lib/castDetails';
 import PersonNameList from '@/components/PersonNameList';
 import StarRating from '@/components/StarRating';
@@ -115,13 +114,11 @@ export default async function MoviePage(props: { params: Promise<{ slug: string 
   // Táto stránka je najnavštevovanejšia a výpočtovo najnáročnejšia na webe
   // (20 dopytov do databázy pri jednom zobrazení), takže aj takéto zrýchlenie
   // sa tu prejaví citeľne — a nič sa pritom nemení na tom, ČO sa reálne deje.
-  const [viewer, settings, dict, movie] = await Promise.all([
-    viewerId ? prisma.user.findUnique({ where: { id: viewerId }, select: { membershipUntil: true } }) : Promise.resolve(null),
-    prisma.settings.findUnique({ where: { id: 'singleton' }, select: { onlineFreeForAll: true, boxOfficeRankedTotal: true } }),
+  const [settings, dict, movie] = await Promise.all([
+    prisma.settings.findUnique({ where: { id: 'singleton' }, select: { boxOfficeRankedTotal: true } }),
     getUserLanguage().then((lang) => getDictionary(lang)),
     getCachedMovieBySlug(params.slug)
   ]);
-  const isMember = settings?.onlineFreeForAll || !!(viewer?.membershipUntil && viewer.membershipUntil > new Date());
   const t = (key: string) => dict[key] || key;
 
   if (!movie) return notFound();
@@ -197,7 +194,7 @@ export default async function MoviePage(props: { params: Promise<{ slug: string 
     viewerId
       ? prisma.movieListItem.findFirst({ where: { movieId: movie.id, list: { authorId: viewerId, title: 'Obľúbené' } } })
       : Promise.resolve(null),
-    getCachedRelatedNews(searchTerms, true),
+    getCachedRelatedNews(searchTerms),
     getCachedMovieTrivia(movie.id),
     movie.contentType === 'Seriál' ? getCachedMovieSeasons(movie.id) : Promise.resolve([]),
     viewerId
@@ -400,22 +397,7 @@ export default async function MoviePage(props: { params: Promise<{ slug: string 
   const hasOnline = ONLINE_WATCHING_ENABLED && (!!movie.watchUrl || seasons.some((s) => s.episodes.some((e) => e.onlineUrl)));
   const onlineContent = (
       <>
-        {!viewerId && !settings?.onlineFreeForAll ? (
-          <p className="text-sm text-muted">
-            {t('movie.online_prihlasenie')}{' '}
-            <Link href="/login" className="text-accent font-semibold hover:underline">{t('movie.prihlas_sa')}</Link>.
-          </p>
-        ) : !isMember ? (
-          <div className="border border-line rounded-xl p-5 bg-surface flex items-center gap-4">
-            <img src="/golden-ticket-badge.svg" alt="" width={36} height={36} className="flex-none" />
-            <div>
-              <p className="text-sm font-semibold text-ink">Online sledování je dostupné jen pro Golden Ticket členy.</p>
-              <Link href="/nastavenia/clenstvo" className="text-accent text-sm font-semibold hover:underline">
-                Zjistit více o členství →
-              </Link>
-            </div>
-          </div>
-        ) : movie.contentType === 'Seriál' && seasons.length > 0 && (movie.watchUrl || seasons.some((s) => s.episodes.some((e) => e.onlineUrl))) ? (
+        {movie.contentType === 'Seriál' && seasons.length > 0 && (movie.watchUrl || seasons.some((s) => s.episodes.some((e) => e.onlineUrl))) ? (
           <OnlineEpisodeBrowser
             seasons={seasons.map((s) => ({
               number: s.number,

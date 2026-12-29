@@ -3,9 +3,6 @@
 import { useEffect, useState } from 'react';
 import { IconPlay } from './Icons';
 
-// Veľké tlačidlo „Přehrát online“ priamo na profile filmu (ako v appke).
-// Po kliknutí sa otvorí okno s prehrávaním — pri seriáli výber epizódy,
-// pri filme náhľad s prehrávaním, nečlenom informácia o členstve.
 export default function OnlinePlayButton({
   label,
   title,

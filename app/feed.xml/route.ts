@@ -1,6 +1,6 @@
 import { newsIdsByDate, byIds } from '@/lib/newsOrder';
 import { prisma } from '@/lib/prisma';
-import { publishedNewsFilterForMember } from '@/lib/publishedFilter';
+import { publishedNewsFilter } from '@/lib/publishedFilter';
 import { excerpt } from '@/lib/markdown';
 
 import { siteUrl } from '@/lib/publicSite';
@@ -10,7 +10,7 @@ function escapeXml(s: string) {
 }
 
 export async function GET() {
-  const ids = await newsIdsByDate(publishedNewsFilterForMember(false), 0, 30);
+  const ids = await newsIdsByDate(publishedNewsFilter(), 0, 30);
   const news = byIds(await prisma.newsPost.findMany({ where: { id: { in: ids } }, include: { author: { select: { name: true } } } }), ids);
 
   const items = news

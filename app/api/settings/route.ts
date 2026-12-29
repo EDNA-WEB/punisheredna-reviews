@@ -18,12 +18,10 @@ export async function GET() {
     instagramUrl: settings?.instagramUrl || null,
     tiktokUrl: settings?.tiktokUrl || null,
     youtubeUrl: settings?.youtubeUrl || null,
-    buyMeACoffeeUrl: settings?.buyMeACoffeeUrl || null,
     privacyModalText: settings?.privacyModalText || null,
     privacyCategories: settings?.privacyCategories || null,
     cookiesPolicyText: settings?.cookiesPolicyText || null,
     registrationsEnabled: true, // registrácie sú vždy otvorené (prepínač bol odstránený)
-    onlineFreeForAll: settings?.onlineFreeForAll ?? false
   });
 }
 
@@ -34,9 +32,9 @@ export async function PATCH(req: Request) {
   }
 
   const body = await req.json();
-  const { wallpaper, mobileWallpaper, mobileLogo, appStoreUrl, googlePlayUrl, facebookUrl, instagramUrl, tiktokUrl, youtubeUrl, buyMeACoffeeUrl, privacyModalText, privacyCategories, cookiesPolicyText, onlineFreeForAll } = body;
+  const { wallpaper, mobileWallpaper, mobileLogo, appStoreUrl, googlePlayUrl, facebookUrl, instagramUrl, tiktokUrl, youtubeUrl, privacyModalText, privacyCategories, cookiesPolicyText } = body;
 
-  for (const url of [appStoreUrl, googlePlayUrl, facebookUrl, instagramUrl, tiktokUrl, youtubeUrl, buyMeACoffeeUrl]) {
+  for (const url of [appStoreUrl, googlePlayUrl, facebookUrl, instagramUrl, tiktokUrl, youtubeUrl]) {
     const urlError = validateSafeUrl(url);
     if (urlError) return NextResponse.json({ error: urlError }, { status: 400 });
   }
@@ -95,11 +93,9 @@ export async function PATCH(req: Request) {
   if ('instagramUrl' in body) data.instagramUrl = instagramUrl || null;
   if ('tiktokUrl' in body) data.tiktokUrl = tiktokUrl || null;
   if ('youtubeUrl' in body) data.youtubeUrl = youtubeUrl || null;
-  if ('buyMeACoffeeUrl' in body) data.buyMeACoffeeUrl = buyMeACoffeeUrl || null;
   if ('privacyModalText' in body) data.privacyModalText = privacyModalText || null;
   if ('privacyCategories' in body) data.privacyCategories = privacyCategories || null;
   if ('cookiesPolicyText' in body) data.cookiesPolicyText = cookiesPolicyText || null;
-  if ('onlineFreeForAll' in body) data.onlineFreeForAll = !!onlineFreeForAll;
 
   const settings = await prisma.settings.upsert({
     where: { id: 'singleton' },
@@ -111,5 +107,5 @@ export async function PATCH(req: Request) {
   if (oldMobileWallpaper && oldMobileWallpaper !== settings.mobileWallpaper) await deleteImageByUrl(oldMobileWallpaper);
   if (oldMobileLogo && oldMobileLogo !== settings.mobileLogo) await deleteImageByUrl(oldMobileLogo);
 
-  return NextResponse.json(settings);
+  return NextResponse.json({ok:true});
 }

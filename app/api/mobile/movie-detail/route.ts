@@ -9,7 +9,6 @@ import {
 } from '@/lib/cachedMovieData';
 import { computeBlendedPercent, scoreColorStyle } from '@/lib/rating';
 import { youtubeVideoId } from '@/lib/markdown';
-import { isActiveMember } from '@/lib/membership';
 import { getCountryFlagUrl } from '@/lib/countryFlags';
 import { logActivity } from '@/lib/logActivity';
 import { ONLINE_WATCHING_ENABLED } from '@/lib/onlineFeature';
@@ -55,14 +54,6 @@ export async function GET(req: Request) {
       return NextResponse.json({ error: 'Film se nenašel.' }, { status: 404 });
     }
 
-    // Golden Ticket pravidlo ako na webe — nový titul vidia ostatní až po 2 h.
-    if (!isAdmin && !(await isActiveMember(viewerId))) {
-      const visibleAt = new Date(new Date(movie.createdAt).getTime() + 2 * 60 * 60 * 1000);
-      if (visibleAt > new Date()) {
-        const minutesLeft = Math.max(1, Math.ceil((visibleAt.getTime() - Date.now()) / 60000));
-        return NextResponse.json({ error: `Tento titul bude dostupný přibližně za ${minutesLeft} min.`, locked: true }, { status: 403 });
-      }
-    }
 
     const releaseDate = movie.releaseDate ? new Date(movie.releaseDate) : null;
     const isUpcoming = !!(releaseDate && releaseDate > new Date());
@@ -180,8 +171,6 @@ export async function GET(req: Request) {
           ? `https://img.youtube.com/vi/${heroVideoId}/hqdefault.jpg`
           : movie.photos[0]?.thumbnail || movie.poster || null,
         heroVideoId,
-        // Tlačidlo "Přehrát online" — samotný odkaz sa sem NEposiela (dostane
-        // ho len člen cez /api/mobile/movie-online), len informácia, že existuje.
         hasOnline: ONLINE_WATCHING_ENABLED && (!!movie.watchUrl || (seasons as any[]).some((s) => (s.episodes || []).some((e: any) => e.onlineUrl))),
         hasSubtitles: movie.hasSubtitles,
         hasDubbing: movie.hasDubbing,

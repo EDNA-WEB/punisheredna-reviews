@@ -1,16 +1,16 @@
 import { newsIdsByDate, byIds } from '@/lib/newsOrder';
 import { prisma } from '@/lib/prisma';
-import { publishedNewsFilterForMember } from '@/lib/publishedFilter';
+import { publishedNewsFilter } from '@/lib/publishedFilter';
 import { readingTime } from '@/lib/markdown';
 import { sharpImage } from '@/lib/imageQuality';
 
 // ---------------------------------------------------------------------------
 // Spravodajský portál KrálFilmu.cz — údaje pre úvodnú stránku a hlavičku.
 // Web je čisto spravodajský: všetci návštevníci vidia zverejnené zprávy
-// hneď (bez náskoku pre členov).
+// hneď.
 // ---------------------------------------------------------------------------
 
-export const newsVisible = () => publishedNewsFilterForMember(true);
+export const newsVisible = () => publishedNewsFilter();
 const img = (url: string | null, w: number) => (url ? sharpImage(url, w) || url : null);
 
 export type PortalItem = {

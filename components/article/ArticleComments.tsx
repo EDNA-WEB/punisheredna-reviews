@@ -14,7 +14,6 @@ export default function ArticleComments({
   target,
   viewerId,
   isAdmin,
-  isMember,
   articleAuthorId
 }: {
   comments: C[];
@@ -22,7 +21,6 @@ export default function ArticleComments({
   target: { newsId: string };
   viewerId?: string;
   isAdmin: boolean;
-  isMember: boolean;
   articleAuthorId: string;
 }) {
   const t = useT();
@@ -78,7 +76,6 @@ export default function ArticleComments({
               target={target}
               viewerId={viewerId}
               isAdmin={isAdmin}
-              isMember={isMember}
               articleAuthorId={articleAuthorId}
               bestId={bestId}
             />

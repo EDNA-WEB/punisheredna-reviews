@@ -2,7 +2,7 @@ import {publishedEditions,publicEnglishIds} from '@/lib/publishedEditions';
 import { newsIdsByDate, byIds } from '@/lib/newsOrder';
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
-import { publishedNewsFilterForMember } from '@/lib/publishedFilter';
+import { publishedNewsFilter } from '@/lib/publishedFilter';
 import { readingTime } from '@/lib/markdown';
 import { sharpImage } from '@/lib/imageQuality';
 
@@ -19,7 +19,7 @@ export default async function NewsArchive(props: { searchParams: Promise<{ page?
   const en=!!props.en;
   const sp = await props.searchParams;
   const tag = sp?.tag?.trim() || null;
-  const filter = { ...(en?{id:{in:await publicEnglishIds()}}:{}), ...publishedNewsFilterForMember(true), ...(tag ? { tags: { has: tag } } : {}) };
+  const filter = { ...(en?{id:{in:await publicEnglishIds()}}:{}), ...publishedNewsFilter(), ...(tag ? { tags: { has: tag } } : {}) };
 
   const total = await prisma.newsPost.count({ where: filter });
   const totalPages = Math.max(1, 1 + Math.ceil(Math.max(0, total - FIRST_PAGE) / PAGE_SIZE));

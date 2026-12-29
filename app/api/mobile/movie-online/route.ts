@@ -2,15 +2,10 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getMobileUser } from '@/lib/mobileAuth';
 import { getCachedMovieBySlug, getCachedMovieSeasons } from '@/lib/cachedMovieData';
-import { isActiveMember } from '@/lib/membership';
 import { ONLINE_WATCHING_ENABLED } from '@/lib/onlineFeature';
 
 export const dynamic = 'force-dynamic';
 
-// Online sledovanie pre appku — rovnaké pravidlá ako záložka "Online" na
-// webe (app/movie/[slug]/page.tsx): odkaz vidí len Golden Ticket člen, alebo
-// všetci, ak je v nastaveniach zapnuté "onlineFreeForAll". Nečlen dostane
-// len informáciu, že online verzia existuje — samotné odkazy nie.
 export async function GET(req: Request) {
   // Online sledovanie je vypnuté (lib/onlineFeature.ts).
   if (!ONLINE_WATCHING_ENABLED) return NextResponse.json({ error: 'Nenalezeno.' }, { status: 404 });
@@ -28,21 +23,11 @@ export async function GET(req: Request) {
     }
     if (!slug) return NextResponse.json({ error: 'Film se nenašel.' }, { status: 404 });
 
-    const [movie, settings] = await Promise.all([
-      getCachedMovieBySlug(slug),
-      prisma.settings.findUnique({ where: { id: 'singleton' }, select: { onlineFreeForAll: true } })
-    ]);
+    const movie=await getCachedMovieBySlug(slug);
     if (!movie || (!movie.approved && movie.submittedById !== me.id && !isAdmin)) {
       return NextResponse.json({ error: 'Film se nenašel.' }, { status: 404 });
     }
 
-    const isMember = !!settings?.onlineFreeForAll || !!(me.membershipUntil && me.membershipUntil > new Date());
-
-    // Golden Ticket pravidlo viditeľnosti nového titulu (rovnako ako profil filmu).
-    if (!isAdmin && !(await isActiveMember(me.id))) {
-      const visibleAt = new Date(new Date(movie.createdAt).getTime() + 2 * 60 * 60 * 1000);
-      if (visibleAt > new Date()) return NextResponse.json({ error: 'Tento titul zatím není dostupný.' }, { status: 403 });
-    }
 
     const isSeries = movie.contentType === 'Seriál';
     const [seasons, watchedRows] = await Promise.all([
@@ -72,9 +57,9 @@ export async function GET(req: Request) {
         hasSubtitles: movie.hasSubtitles,
         hasDubbing: movie.hasDubbing,
         available,
-        access: isMember ? 'member' : 'locked',
+        access: 'free',
         mode,
-        watchUrl: isMember ? movie.watchUrl || null : null,
+        watchUrl: movie.watchUrl || null,
         seasons:
           mode === 'episodes'
             ? (seasons as any[]).map((s) => ({
@@ -87,7 +72,7 @@ export async function GET(req: Request) {
                   title: e.title,
                   onlineImage: e.onlineImage,
                   // Epizóda bez vlastného odkazu použije odkaz celého seriálu (ako web).
-                  onlineUrl: isMember ? e.onlineUrl || movie.watchUrl || null : null,
+                  onlineUrl: e.onlineUrl || movie.watchUrl || null,
                   watched: watched.has(e.id)
                 }))
               }))

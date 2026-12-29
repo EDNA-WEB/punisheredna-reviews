@@ -29,7 +29,6 @@ export default async function Catalogue({ kind, base, sp }: { kind: 'Film' | 'Se
   const take = Math.min(300, Math.max(STEP, Number(sp.n) || STEP));
 
   const where: any = { approved: true, contentType: isSeries ? 'Seriál' : { not: 'Seriál' } };
-  if(en)where.createdAt={lte:new Date(Date.now()-7200000)};
   if(term)where.OR=['title','originalTitle'].map(field=>({[field]:{contains:term,mode:'insensitive'}}));
   if (zanr) where.genres = { contains: zanr };
   if (rok) where.year = { startsWith: rok };

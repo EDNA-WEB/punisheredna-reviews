@@ -9,7 +9,7 @@ import { adminIpAllowed } from './adminIp';
 import { loginAttemptAllowed, registerFailedLogin, clearFailedLogins } from './loginGuard';
 import { verifySecondFactor, twoFactorRequiredFor } from './twoFactor';
 
-type FreshUserState = { role: any; banned: boolean; deleted: boolean; membershipUntil: Date | null; isEditor: boolean; passwordChangedAt: Date | null; twoFactorEnabledAt: Date | null } | null;
+type FreshUserState = { role: any; banned: boolean; deleted: boolean; isEditor: boolean; passwordChangedAt: Date | null; twoFactorEnabledAt: Date | null } | null;
 const FRESH_TTL_MS = 30_000;
 const freshCache: Map<string, { at: number; value: FreshUserState }> =
   (globalThis as any).__authFreshCache || ((globalThis as any).__authFreshCache = new Map());
@@ -19,7 +19,7 @@ async function getFreshUserState(userId: string): Promise<FreshUserState> {
   if (hit && Date.now() - hit.at < FRESH_TTL_MS) return hit.value;
   const value = await prisma.user.findUnique({
     where: { id: userId },
-    select: { role: true, banned: true, deleted: true, membershipUntil: true, isEditor: true, passwordChangedAt: true, twoFactorEnabledAt: true }
+    select: { role: true, banned: true, deleted: true, isEditor: true, passwordChangedAt: true, twoFactorEnabledAt: true }
   });
   freshCache.set(userId, { at: Date.now(), value });
   if (freshCache.size > 5000) freshCache.clear(); // poistka proti rastu pamäte
@@ -74,7 +74,6 @@ export const authOptions: NextAuthOptions = {
             email: user.email,
             name: user.name,
             role: user.role,
-            membershipUntil: user.membershipUntil,
             isEditor: user.isEditor,
             twoFactor: !!user.twoFactorEnabledAt,
             rememberMe: true
@@ -136,7 +135,6 @@ export const authOptions: NextAuthOptions = {
           email: user.email,
           name: user.name,
           role: user.role,
-          membershipUntil: user.membershipUntil,
           isEditor: user.isEditor,
           twoFactor: !!user.twoFactorEnabledAt,
           rememberMe: credentials.rememberMe === 'true'
@@ -149,7 +147,6 @@ export const authOptions: NextAuthOptions = {
       if (user) {
         token.id = (user as any).id;
         token.role = (user as any).role;
-        token.membershipUntil = (user as any).membershipUntil || null;
         token.isEditor = (user as any).isEditor || false;
         token.twoFactor = !!(user as any).twoFactor;
         token.authAt = Date.now();
@@ -162,10 +159,6 @@ export const authOptions: NextAuthOptions = {
         // prihlásenia ukladáme zvlášť a kontrolujeme ho nižšie.
         token.loginExpiresAt = Date.now() + rememberDays * 24 * 60 * 60 * 1000;
       } else if (token.id) {
-        // Obnov rolu, stav zablokovania a členstvo z databázy pri každom overení,
-        // nech sa zmena (napr. odobratie admin práv, zablokovanie, alebo uplatnenie
-        // nového kódu členstva) prejaví okamžite, nie až po opätovnom prihlásení.
-        //
         // Výkon: toto sa volá pri KAŽDOM overení prihlásenia (každá stránka aj
         // API), takže bez cache to bol jeden dopyt do databázy navyše pri
         // každej požiadavke. Výsledok si preto pamätáme 30 s — zablokovanie či
@@ -180,7 +173,6 @@ export const authOptions: NextAuthOptions = {
           token.invalid = true;
         } else {
           token.role = fresh.role;
-          token.membershipUntil = fresh.membershipUntil;
           token.isEditor = fresh.isEditor;
           token.twoFactor = !!fresh.twoFactorEnabledAt;
           token.invalid = false;
@@ -201,7 +193,6 @@ export const authOptions: NextAuthOptions = {
       if (session.user) {
         (session.user as any).id = token.id;
         (session.user as any).role = token.role;
-        (session.user as any).membershipUntil = token.membershipUntil || null;
         (session.user as any).isEditor = token.isEditor || false;
         // Admin a redaktor bez zapnutého dvojfaktorového overenia nemá zvláštne
         // práva, kým si ho nenastaví (Nastavenia → Zabezpečení).

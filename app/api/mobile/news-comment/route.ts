@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { getMobileUser } from '@/lib/mobileAuth';
 import { checkRateLimit, looksLikeSpam } from '@/lib/antiSpam';
 import { logActivity } from '@/lib/logActivity';
-import { publishedNewsFilterForMember } from '@/lib/publishedFilter';
+import { publishedNewsFilter } from '@/lib/publishedFilter';
 
 import { hasInjectedObject } from '@/lib/inputGuard';
 export const dynamic = 'force-dynamic';
@@ -30,9 +30,8 @@ export async function POST(req: Request) {
 
     // Komentovať sa dá len článok, ktorý tento používateľ smie vidieť.
     const privileged = user.role === 'ADMIN' || user.isEditor;
-    const isMember = !!user.membershipUntil && user.membershipUntil > new Date();
     const news = await prisma.newsPost.findFirst({
-      where: { id: String(newsId), ...(privileged ? {} : { OR: [{ authorId: user.id }, publishedNewsFilterForMember(isMember)] }) },
+      where: { id: String(newsId), ...(privileged ? {} : { OR: [{ authorId: user.id }, publishedNewsFilter()] }) },
       select: { slug: true, title: true, authorId: true }
     });
     if (!news) return NextResponse.json({ error: 'Článek se nenašel.' }, { status: 404 });

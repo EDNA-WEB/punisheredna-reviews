@@ -2,8 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { publishedNewsFilterForMember } from '@/lib/publishedFilter';
-import { isActiveMember } from '@/lib/membership';
+import { publishedNewsFilter } from '@/lib/publishedFilter';
 import { logActivity } from '@/lib/logActivity';
 import { checkRateLimit, looksLikeSpam } from '@/lib/antiSpam';
 
@@ -51,7 +50,7 @@ export async function POST(req: Request) {
       const news = await prisma.newsPost.findFirst({
         where: privileged
           ? { id: newsId }
-          : { id: newsId, OR: [{ authorId: userId }, publishedNewsFilterForMember(await isActiveMember(userId))] },
+          : { id: newsId, OR: [{ authorId: userId }, publishedNewsFilter()] },
         select: { slug: true }
       });
       if (!news) return NextResponse.json({ error: 'Novinka se nenašla.' }, { status: 404 });

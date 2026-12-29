@@ -1,6 +1,6 @@
 import { prisma } from './prisma';
 import { checkRateLimit } from './antiSpam';
-import { publishedNewsFilterForMember } from './publishedFilter';
+import { publishedNewsFilter } from './publishedFilter';
 
 // Zdieľaná logika reakcií (páči sa / nepáči sa) — používa ju web
 // (app/api/likes) aj appka (app/api/mobile/reaction), nech sa pravidlá
@@ -42,7 +42,7 @@ export async function resolveReactionTarget(targetKey: any) {
   }
   if (targetKey.newsId) {
     // Reagovať sa dá len na zverejnenú novinku (nie koncept či naplánovanú).
-    const news = await prisma.newsPost.findFirst({ where: { id: targetKey.newsId, ...publishedNewsFilterForMember(true) } });
+    const news = await prisma.newsPost.findFirst({ where: { id: targetKey.newsId, ...publishedNewsFilter() } });
     if (!news) return null;
     return { ownerId: news.authorId, link: `/news/${news.slug}`, kind: 'novinku' };
   }

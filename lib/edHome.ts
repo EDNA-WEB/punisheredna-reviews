@@ -53,7 +53,7 @@ export async function loadEdHome(englishIds?:string[]): Promise<EdHomeData> {
       }).then((rows) => byIds(rows, ids)))
       .catch(() => []),
     homeTrailers(12).catch(error => { console.error('[home trailers]', error); return []; }),
-    getUpcomingPremieres(24, true).catch(() => []),
+    getUpcomingPremieres(24).catch(() => []),
     getTop10(null).catch(() => ({ items: [], updatedAt: null })),
     getWeekendBoxOffice().catch(() => null),
     ...[168,24,720].map(hours=>loadMostReadNews(hours,5,englishIds).catch(()=>[]))

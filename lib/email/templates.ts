@@ -105,7 +105,6 @@ export function newsTemplate(n: { title: string; summary: string; coverImage: st
 // 4. Film z Chci vidět / Oblíbených je online
 export function onlineTemplate(
   m: { title: string; meta: string; poster: string | null; url: string },
-  canPlay: boolean,
   unsubscribeUrl: string
 ) {
   const poster =
@@ -120,7 +119,7 @@ export function onlineTemplate(
         h1('Je online') +
         p('film nebo seriál z tvého seznamu <b>Chci vidět</b> či <b>Oblíbených</b> se dá sledovat online.') +
         `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-top:16px;border:1px solid #e3e6eb;border-radius:12px"><tr><td style="padding:12px"><table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr>${poster}<td valign="middle"><div style="font-weight:800;font-size:17px">${esc(m.title)}</div><div style="color:#7a7f89;font-size:13px;margin-top:4px">${esc(m.meta)}</div></td></tr></table></td></tr></table>`,
-      cta: { label: canPlay ? 'Přehrát online' : 'Zobrazit film', url: m.url },
+      cta: { label: 'Přehrát online', url: m.url },
       footer: { unsubscribeUrl }
     }),
     text: `${m.title} je online: ${m.url}\n\nOdhlásit odběr: ${unsubscribeUrl}`

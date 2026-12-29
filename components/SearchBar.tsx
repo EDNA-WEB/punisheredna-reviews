@@ -11,7 +11,7 @@ import { useT } from './TranslationProvider';
 type MovieResult = { id: string; title: string; slug: string; year: string | null; poster: string | null; percent: number | null; ratingCount: number };
 type EpisodeResult = { id: string; title: string | null; number: number; seasonNumber: number; movieTitle: string; movieSlug: string; poster: string | null };
 type PersonResult = { id: string; name: string; slug: string; photo: string | null; role: string; subRole: string | null; birthYear: number | null };
-type UserResult = { id: string; name: string; avatar: string | null; role: string; membershipUntil?: string | null };
+type UserResult = { id: string; name: string; avatar: string | null; role: string };
 
 export default function SearchBar({ variant = 'desktop' }: { variant?: 'desktop' | 'on-accent' }) {
   const t = useT();

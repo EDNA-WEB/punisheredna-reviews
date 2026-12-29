@@ -3,7 +3,7 @@ import { prisma } from './prisma';
 import { computeBlendedPercent } from './rating';
 import { sharpImage } from './imageQuality';
 import { readingTime, youtubeVideoId } from './markdown';
-import { publishedNewsFilterForMember, movieVisibleFilter } from './publishedFilter';
+import { publishedNewsFilter, movieVisibleFilter } from './publishedFilter';
 
 // ---------------------------------------------------------------------------
 // Údaje pre novú hlavnú stránku (web app/page.tsx aj appka /api/mobile/home).
@@ -82,9 +82,9 @@ export type HeroTrailer = {
   };
 };
 
-export async function getHeroTrailers(isMember: boolean, viewerId: string | null): Promise<HeroTrailer[]> {
+export async function getHeroTrailers(viewerId: string | null): Promise<HeroTrailer[]> {
   const candidates = await prisma.movieVideo.findMany({
-    where: { category: 'trailer', featuredOnHome: true, episodeId: null, seasonId: null, movie: { approved: true, ...movieVisibleFilter(isMember) } },
+    where: { category: 'trailer', featuredOnHome: true, episodeId: null, seasonId: null, movie: { approved: true, ...movieVisibleFilter() } },
     orderBy: { createdAt: 'desc' },
     take: 20,
     select: {
@@ -187,7 +187,7 @@ export async function getHeroTrailers(isMember: boolean, viewerId: string | null
 // ---------- V kinech brzy ----------
 export type HomePremiere = { id: string; slug: string; title: string; poster: string | null; genre: string | null; date: string };
 
-export async function getUpcomingPremieres(limit = 8, isMember = false): Promise<HomePremiere[]> {
+export async function getUpcomingPremieres(limit = 8): Promise<HomePremiere[]> {
   const rows = await prisma.moviePremiereDate.findMany({
     where: { releaseDate: { gte: new Date(new Date().setHours(0, 0, 0, 0)) }, type: 'KINO', country: 'CZ',
       OR: [
@@ -196,7 +196,7 @@ export async function getUpcomingPremieres(limit = 8, isMember = false): Promise
           {releaseDate:{gte:new Date('2028-01-01')}},
           {movie:{premiereDates:{none:{id:{startsWith:'ufd27-'},country:'CZ',type:'KINO'}}}}
         ],
-      movie: { approved: true, contentType: 'Film', ...movieVisibleFilter(isMember) } },
+      movie: { approved: true, contentType: 'Film', ...movieVisibleFilter() } },
     orderBy: { releaseDate: 'asc' },
     take: 60,
     select: { releaseDate: true, movie: { select: { id: true, title: true, slug: true, poster: true, genres: true } } }
@@ -225,9 +225,9 @@ export type HomeNews = {
   author: { name: string; avatar: string | null } | null;
 };
 
-export async function getHomeNews(isMember: boolean, take = 3): Promise<HomeNews[]> {
+export async function getHomeNews(take = 3): Promise<HomeNews[]> {
   const rows = await prisma.newsPost.findMany({
-    where: publishedNewsFilterForMember(isMember),
+    where: publishedNewsFilter(),
     orderBy: { createdAt: 'desc' },
     take,
     select: {
@@ -256,9 +256,9 @@ export async function getHomeNews(isMember: boolean, take = 3): Promise<HomeNews
 }
 
 // ---------- Najsledovanejšie seriály ----------
-export async function getPopularSeries(isMemberFilter: object, take = 5) {
+export async function getPopularSeries(visibilityFilter: object, take = 5) {
   const rows = await prisma.movie.findMany({
-    where: { approved: true, contentType: 'Seriál', ...isMemberFilter },
+    where: { approved: true, contentType: 'Seriál', ...visibilityFilter },
     orderBy: { ratings: { _count: 'desc' } },
     take,
     select: {
@@ -298,7 +298,7 @@ export async function getTopPeople(role: 'ACTOR' | 'CREATOR', take = 10) {
 }
 
 // ---------- Najsledovanejšie videá (48 h) ----------
-export async function getTopVideos(take = 3, isMember = false) {
+export async function getTopVideos(take = 3) {
   const since = new Date(Date.now() - 48 * 3600 * 1000);
   const views = await prisma.trailerView.groupBy({
     by: ['movieVideoId'],
@@ -310,7 +310,7 @@ export async function getTopVideos(take = 3, isMember = false) {
   const ids = views.map((v) => v.movieVideoId).filter((x): x is string => !!x);
   if (!ids.length) return [];
   const videos = await prisma.movieVideo.findMany({
-    where: { id: { in: ids }, movie: { approved: true, ...movieVisibleFilter(isMember) } },
+    where: { id: { in: ids }, movie: { approved: true, ...movieVisibleFilter() } },
     select: { id: true, title: true, url: true, previewImage: true, movie: { select: { slug: true, title: true, poster: true } } }
   });
   const by = new Map(videos.map((v) => [v.id, v]));
@@ -343,7 +343,7 @@ export async function getTopProfiles(take = 4) {
   if (!visits.length) return [];
   const users = await prisma.user.findMany({
     where: { id: { in: visits.map((v) => v.profileOwnerId) }, banned: false, deleted: false },
-    select: { id: true, name: true, avatar: true, role: true, membershipUntil: true, _count: { select: { reviews: true, ratings: true } } }
+    select: { id: true, name: true, avatar: true, role: true, _count: { select: { reviews: true, ratings: true } } }
   });
   const by = new Map(users.map((u) => [u.id, u]));
   const now = Date.now();
@@ -356,7 +356,6 @@ export async function getTopProfiles(take = 4) {
       name: u.name,
       avatar: img(u.avatar, 38),
       critic: u.role === 'ADMIN',
-      golden: !!(u.membershipUntil && new Date(u.membershipUntil).getTime() > now),
       reviews: u._count.reviews,
       ratings: u._count.ratings
     }));

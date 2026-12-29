@@ -84,12 +84,12 @@ export default function CommentReactions({
   commentId,
   initialReactions,
   myReaction: initialMyReaction,
-  isMember
+  canReact
 }: {
   commentId: string;
   initialReactions: ReactionCount[];
   myReaction: string | null;
-  isMember: boolean;
+  canReact: boolean;
 }) {
   const [reactions, setReactions] = useState(initialReactions);
   const [myReaction, setMyReaction] = useState(initialMyReaction);
@@ -139,7 +139,7 @@ export default function CommentReactions({
 
   return (
     <div className="relative flex items-center gap-2 mt-1" ref={pickerRef}>
-      {isMember ? (
+      {canReact && (
         <button
           type="button"
           onClick={() => setPickerOpen((o) => !o)}
@@ -147,8 +147,6 @@ export default function CommentReactions({
         >
           {myReaction ? REACTIONS.find((r) => r.key === myReaction)?.label : 'Reagovat'}
         </button>
-      ) : (
-        <span className="text-xs text-muted italic">Reakcie sú pre Golden Ticket členov</span>
       )}
 
       {totalCount > 0 && (

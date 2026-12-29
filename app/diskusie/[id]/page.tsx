@@ -21,9 +21,9 @@ export default async function ThreadPage(props: { params: Promise<{ id: string }
   const thread = await prisma.thread.findUnique({
     where: { id: params.id },
     include: {
-      author: { select: { id: true, name: true, avatar: true, role: true, membershipUntil: true } },
+      author: { select: { id: true, name: true, avatar: true, role: true } },
       movie: { select: { title: true, slug: true } },
-      posts: { orderBy: { createdAt: 'asc' }, include: { author: { select: { name: true, avatar: true, role: true, membershipUntil: true } }, likes: true } }
+      posts: { orderBy: { createdAt: 'asc' }, include: { author: { select: { name: true, avatar: true, role: true } }, likes: true } }
     }
   });
 

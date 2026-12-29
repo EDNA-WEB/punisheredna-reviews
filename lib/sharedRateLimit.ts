@@ -32,7 +32,7 @@ export async function hitSharedLimit(
     return Number(rows[0]?.count ?? 0) <= max;
   } catch (err) {
     console.error('[sharedRateLimit]', err);
-    // Citlivé miesta (obnovovacie kódy, členské kódy) radšej odmietnu, než by pustili hádanie bez limitu.
+    // Citlivé miesta (obnovovacie kódy) radšej odmietnu, než by pustili hádanie bez limitu.
     return !opts.failClosed;
   }
 }

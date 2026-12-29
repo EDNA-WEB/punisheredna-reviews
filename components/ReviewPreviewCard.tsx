@@ -7,7 +7,7 @@ import { excerpt } from '@/lib/markdown';
 type Props = {
   slug: string;
   body: string;
-  author: { id: string; name: string; avatar: string | null; membershipUntil?: string | Date | null };
+  author: { id: string; name: string; avatar: string | null };
   rating: number;
   movieTitle: string;
   movieYear: string | null;
@@ -16,7 +16,6 @@ type Props = {
 };
 
 export default function ReviewPreviewCard({ slug, body, author, rating, movieTitle, movieYear, moviePoster, showCriticBadge }: Props) {
-  const isMember = author.membershipUntil && new Date(author.membershipUntil) > new Date();
   return (
     <div className="border border-line shadow-[0_1px_2px_rgba(16,17,20,0.05)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.35)] rounded-xl p-3.5 bg-card h-full">
       <Link href={`/profile/${author.id}`} className="flex items-center gap-2 mb-3 hover:text-accent">

@@ -5,11 +5,10 @@ import { ApUser } from '../article/ArticleIcons';
 // Úvodná karta nového profilu (rovnaký štýl ako úvod článku).
 export type ProfileHeroProps = {
   user: { id: string; name: string; avatar: string | null; bio: string | null; tagline: string | null };
-  badges: { critic: boolean; editor: boolean; golden: boolean; banned: boolean };
+  badges: { critic: boolean; editor: boolean; banned: boolean };
   online: 'online' | 'recent' | 'offline';
   memberSince: string;
   place: string | null;
-  goldenNote: string | null;
   backdrop: string | null;
   top3: { slug: string; title: string; poster: string | null }[];
   stats: { value: string; label: string; mobileHidden?: boolean }[];
@@ -33,7 +32,7 @@ export default function ProfileHero(p: ProfileHeroProps) {
         <div className="flex flex-col sm:flex-row gap-6 sm:gap-7 items-center sm:items-center text-center sm:text-left min-w-0">
           {/* avatar */}
           <div className="relative flex-none">
-            <div className={`pf-avatar-ring ${p.badges.golden ? 'is-gold' : ''}`}>
+            <div className="pf-avatar-ring">
               {p.user.avatar ? (
                 <img src={p.user.avatar} alt={p.user.name} className="pf-avatar" />
               ) : (
@@ -49,7 +48,6 @@ export default function ProfileHero(p: ProfileHeroProps) {
             <div className="flex flex-wrap justify-center sm:justify-start gap-2 mb-3">
               {p.badges.critic && <span className="pf-badge pf-badge-blue">{L.overeny_kritik}</span>}
               {p.badges.editor && <span className="pf-badge pf-badge-blue">{L.redaktor}</span>}
-              {p.badges.golden && <span className="pf-badge pf-badge-gold">GOLDEN TICKET</span>}
               {p.badges.banned && <span className="pf-badge pf-badge-red">{L.zablokovany}</span>}
               {p.online === 'online' && (
                 <span className="ap-chip ap-glass text-white !text-[11.5px] !py-[5px] !px-2.5">
@@ -78,7 +76,6 @@ export default function ProfileHero(p: ProfileHeroProps) {
                 </span>
               )}
             </div>
-            {p.goldenNote && <div className="text-[13px] font-semibold text-[#F5C542] mt-1.5">{p.goldenNote}</div>}
             {p.user.bio && <p className="text-[15px] leading-relaxed text-white/85 mt-3 max-w-[540px] line-clamp-3 mx-auto sm:mx-0">{p.user.bio}</p>}
             <div className="flex justify-center sm:justify-start">
               <ProfileActions userId={p.user.id} isOwn={p.isOwn} canInteract={p.canInteract} initialFollowing={p.isFollowing} />

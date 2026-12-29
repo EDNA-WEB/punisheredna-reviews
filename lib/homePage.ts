@@ -38,8 +38,8 @@ export type HomeReviewData = {
   author: { id: string; name: string; avatar: string | null; critic: boolean };
 };
 
-export async function loadHomePage({ viewerId, isMember, personalizationAllowed }: { viewerId: string | null; isMember: boolean; personalizationAllowed: boolean }) {
-  const visible = movieVisibleFilter(isMember);
+export async function loadHomePage({ viewerId, personalizationAllowed }: { viewerId: string | null; personalizationAllowed: boolean }) {
+  const visible = movieVisibleFilter();
   const [
     pulse,
     trailers,
@@ -63,16 +63,16 @@ export async function loadHomePage({ viewerId, isMember, personalizationAllowed 
     recentlyViewed
   ] = await Promise.all([
     getHomePulse().catch(() => ({ ratingsToday: 0, reviewsToday: 0, newMoviesWeek: 0, online: 0 })),
-    getHeroTrailers(isMember, viewerId).catch((e) => {
+    getHeroTrailers(viewerId).catch((e) => {
       console.error('[home trailers]', e);
       return [];
     }),
-    getUpcomingPremieres(8, isMember).catch(() => []),
+    getUpcomingPremieres(8).catch(() => []),
     getTop10(viewerId),
     getFanFavorites(viewerId),
     viewerId ? getRecommendationsForUser(viewerId).catch(() => ({ movies: [], topGenres: [] as string[] })) : Promise.resolve({ movies: [], topGenres: [] as string[] }),
-    getHomeNews(isMember, 3).catch(() => []),
-    loadMostRead('news', '', plainImg, '', isMember).catch(() => []),
+    getHomeNews(3).catch(() => []),
+    loadMostRead('news', '', plainImg, '').catch(() => []),
     getPopularSeries(visible, 5).catch(() => []),
     getWeekendBoxOffice().catch(() => null),
     prisma.review.findMany({ where: { movie: { approved: true }, seasonId: null, episodeId: null }, orderBy: { createdAt: 'desc' }, take: 4, select: REVIEW_SELECT }),
@@ -87,7 +87,7 @@ export async function loadHomePage({ viewerId, isMember, personalizationAllowed 
       take: 20,
       select: { id: true, name: true, slug: true, photo: true, birthDate: true, deathDate: true }
     }),
-    getTopVideos(3, isMember).catch(() => []),
+    getTopVideos(3).catch(() => []),
     getTopProfiles(4).catch(() => []),
     getRecentlyViewedSafe(viewerId)
   ]);

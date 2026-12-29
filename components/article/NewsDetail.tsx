@@ -27,8 +27,6 @@ export default async function NewsDetail({slug,en,expectedId}:{slug:string;en?:E
   const session = await getServerSession(authOptions);
   const viewerId = (session?.user as any)?.id;
   const isAdmin = (session?.user as any)?.role === 'ADMIN';
-  const viewer = viewerId ? await prisma.user.findUnique({ where: { id: viewerId }, select: { membershipUntil: true } }) : null;
-  const isMember = !!(viewer?.membershipUntil && viewer.membershipUntil > new Date());
 
   const original = await prisma.newsPost.findUnique({
     where: { slug },
@@ -39,12 +37,12 @@ export default async function NewsDetail({slug,en,expectedId}:{slug:string;en?:E
         where: { parentId: null },
         orderBy: { createdAt: 'asc' },
         include: {
-          user: { select: { name: true, role: true, avatar: true, membershipUntil: true } },
+          user: { select: { name: true, role: true, avatar: true } },
           likes: true,
           reactions: true,
           replies: {
             orderBy: { createdAt: 'asc' },
-            include: { user: { select: { name: true, role: true, avatar: true, membershipUntil: true } }, likes: true, reactions: true }
+            include: { user: { select: { name: true, role: true, avatar: true } }, likes: true, reactions: true }
           }
         }
       }
@@ -83,8 +81,8 @@ export default async function NewsDetail({slug,en,expectedId}:{slug:string;en?:E
         type: t('clanok.typ', 'Typ')
       }
     }),
-    loadMostRead('news', news.id, plainImg, kicker, true,englishIds),
-    loadRelated('news', news.id, news.tags, plainImg, kicker, true,linkedMovieId,englishIds),
+    loadMostRead('news', news.id, plainImg, kicker,englishIds),
+    loadRelated('news', news.id, news.tags, plainImg, kicker,linkedMovieId,englishIds),
     loadAuthorStats(news.author.id, { reviews: t('clanok.recenze', 'Recenze'), articles: t('clanok.clanky', 'Články') }),
     viewerId && viewerId !== news.author.id
       ? prisma.follow.findUnique({ where: { followerId_followingId: { followerId: viewerId, followingId: news.author.id } }, select: { id: true } })
@@ -181,7 +179,6 @@ export default async function NewsDetail({slug,en,expectedId}:{slug:string;en?:E
             target={{ newsId: news.id }}
             viewerId={viewerId}
             isAdmin={isAdmin}
-            isMember={isMember}
             articleAuthorId={news.author.id}
           />
         }

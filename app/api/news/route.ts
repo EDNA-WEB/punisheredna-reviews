@@ -6,20 +6,16 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { slugify } from '@/lib/slugify';
-import { publishedNewsFilterForMember } from '@/lib/publishedFilter';
+import { publishedNewsFilter } from '@/lib/publishedFilter';
 import { logAudit } from '@/lib/auditLog';
 import { uploadImage } from '@/lib/cloudinary';
-import { isActiveMember } from '@/lib/membership';
 
 import { getSessionOrMobile } from '@/lib/adminAuth'; // web aj natívna administrácia v appke
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const limit = clampInt(searchParams.get('limit'), 20, 1, 50);
-  const session = await getSessionOrMobile();
-  const isAdmin = (session?.user as any)?.role === 'ADMIN';
-  const isMember = isAdmin || (await isActiveMember((session?.user as any)?.id));
   const news = await prisma.newsPost.findMany({
-    where: publishedNewsFilterForMember(isMember),
+    where: publishedNewsFilter(),
     orderBy: { createdAt: 'desc' },
     take: limit,
     include: { author: { select: { name: true } } }

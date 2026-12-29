@@ -31,7 +31,6 @@ export default async function ProfilePage(props: { params: Promise<{ id: string 
       avatar: true,
       bio: true,
       favoritesVisibility: true,
-      membershipUntil: true,
       role: true,
       isEditor: true,
       banned: true,
@@ -119,7 +118,7 @@ export default async function ProfilePage(props: { params: Promise<{ id: string 
     prisma.follow.findMany({
       where: { followingId: user.id },
       orderBy: { createdAt: 'desc' },
-      include: { follower: { select: { id: true, name: true, avatar: true, role: true, membershipUntil: true } } }
+      include: { follower: { select: { id: true, name: true, avatar: true, role: true } } }
     }),
     viewerId ? prisma.follow.findUnique({ where: { followerId_followingId: { followerId: viewerId, followingId: user.id } } }) : null,
     prisma.like.aggregate({
@@ -193,11 +192,6 @@ export default async function ProfilePage(props: { params: Promise<{ id: string 
   const t = (k: string, f: string) => dict[k] || f;
   const nf = (n: number) => n.toLocaleString('cs-CZ');
 
-  const membershipActive = !!(user.membershipUntil && user.membershipUntil > new Date());
-  const goldenNote =
-    isOwn && membershipActive && user.membershipUntil
-      ? `${t('profil.golden_aktivni', 'Golden Ticket aktivní ještě')} ${Math.max(1, Math.ceil((user.membershipUntil.getTime() - Date.now()) / 86_400_000))} ${t('profil.dni', 'dní')} (${t('profil.do', 'do')} ${user.membershipUntil.toLocaleDateString('cs-CZ')})`
-      : null;
   const backdrop = top3[0]?.poster || sharp(latestRatings[0]?.movie.poster, 300) || sharp(user.avatar, 300);
 
   const sidebarLabels: Record<string, string> = {

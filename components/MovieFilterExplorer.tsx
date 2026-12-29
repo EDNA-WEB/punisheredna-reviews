@@ -457,7 +457,6 @@ export default function MovieFilterExplorer({ loggedIn }: { loggedIn: boolean })
   const [total, setTotal] = useState<number | null>(null);
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
-  const [limited, setLimited] = useState(false);
   const [activeCount, setActiveCount] = useState(0);
   const [similarTo, setSimilarTo] = useState<{ id: string; title: string; year: string | null } | null>(null);
   const [didYouMean, setDidYouMean] = useState<Array<{ title: string; slug: string; year: string | null }>>([]);
@@ -500,7 +499,6 @@ export default function MovieFilterExplorer({ loggedIn }: { loggedIn: boolean })
           setTotal(d.total ?? 0);
           setPage(d.page || 1);
           setPages(d.pages || 1);
-          setLimited(!!d.limited);
           setActiveCount(d.activeCount || 0);
           setSimilarTo(d.similarTo || null);
           setDidYouMean(d.didYouMean || []);
@@ -1064,17 +1062,6 @@ export default function MovieFilterExplorer({ loggedIn }: { loggedIn: boolean })
             {loadingMore && (
               <div className="flex justify-center py-6">
                 <span className="w-5 h-5 rounded-full border-2 border-accent border-t-transparent animate-spin" />
-              </div>
-            )}
-            {limited && page >= pages && (
-              <div className="mt-6 border border-line rounded-lg p-4 flex items-center gap-4">
-                <img src="/golden-ticket-badge.svg" alt="" width={32} height={32} className="flex-none" />
-                <div className="text-[13px]">
-                  <span className="text-ink font-semibold">Další výsledky jsou dostupné členům Golden Ticket. </span>
-                  <Link href="/nastavenia/clenstvo" className="text-accent font-semibold hover:underline">
-                    Zjistit více
-                  </Link>
-                </div>
               </div>
             )}
           </div>

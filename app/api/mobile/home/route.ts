@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
 import { getMobileUser } from '@/lib/mobileAuth';
-import { isActiveMember } from '@/lib/membership';
 import { loadHomePage } from '@/lib/homePage';
 
 export const dynamic = 'force-dynamic';
@@ -12,10 +11,9 @@ export async function GET(req: Request) {
   try {
     const me = await getMobileUser(req).catch(() => null);
     const viewerId = me?.id || null;
-    const isMember = !!me && (me.role === 'ADMIN' || (await isActiveMember(me.id)));
-    const data = await loadHomePage({ viewerId, isMember, personalizationAllowed: true });
+    const data = await loadHomePage({ viewerId, personalizationAllowed: true });
     return NextResponse.json(
-      { ...data, isMember, contest: { url: '/sutaz/hbo' } },
+      { ...data, contest: { url: '/sutaz/hbo' } },
       { headers: { 'Cache-Control': 'private, no-store' } }
     );
   } catch (error) {

@@ -20,7 +20,7 @@ import { adminIpAllowed } from './lib/adminIp';
 const PUBLIC_PATHS = ['/login', '/register', '/zabudnute-heslo', '/obnoveni-hesla', '/nove-heslo', '/odhlasit-odber', '/overit-email', '/qr-prihlasenie', '/pravidla', '/zasady-ochrany-udajov', '/cookies', '/sdilet', '/provozovatel'];
 // Osobné stránky — bez prihlásenia nemajú zmysel → presmerovanie na /login.
 const LOGIN_PATHS = ['/nastavenia', '/messages', '/aktivita', '/poznamky', '/watchlist', '/oblubeni', '/navstevnici', '/profile/edit'];
-// Zrušené sekcie (recenzie, blog, obchod, súťaž, Golden Ticket, Top 10) → presmerovanie.
+// Zrušené sekcie (recenzie, blog, obchod, súťaž, Top 10) → presmerovanie.
 const GONE: [string, string][] = [
   ['/recenzie', '/novinky'],
   ['/blog', '/novinky'],

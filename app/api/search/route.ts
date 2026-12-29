@@ -26,7 +26,7 @@ export async function GET(req: Request) {
       where: { name: { contains: q, mode: 'insensitive' }, banned: false, deleted: false },
       orderBy: { name: 'asc' },
       take: 5,
-      select: { id: true, name: true, avatar: true, role: true, membershipUntil: true }
+      select: { id: true, name: true, avatar: true, role: true }
     }),
     prisma.episode.findMany({
       where: { title: { contains: q, mode: 'insensitive' }, season: { movie: { approved: true } } },
