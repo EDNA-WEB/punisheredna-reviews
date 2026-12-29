@@ -16,6 +16,7 @@ export function operationalTables(){
 }
 
 const jobs={
+ series:['Import seriálů TMDB',20,60],
  care:['Kontrola databáze a epizod',20,60],
  trailers:['Trailery',20,50],catalog:['Filmy a seriály',1440,1800],cinema:['Premiéry v kinech',1440,1800],
  imdb:['IMDb',360,480],box:['Box Office USA',600,1440],stream:['Streamovací služby',20,60]

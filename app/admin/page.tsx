@@ -1,3 +1,4 @@
+import {libraryTotals} from '@/lib/libraryTotals';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getServerSession } from 'next-auth';
@@ -125,7 +126,7 @@ export default async function AdminDashboard() {
   if (!session) redirect('/login');
   if (role !== 'ADMIN') redirect('/admin/news'); // redaktor má prístup len k novinkám
 
-  const d = await getDashboardData();
+  const [d,counts] = await Promise.all([getDashboardData(),libraryTotals()]);
   const name = (session.user as any)?.name || '';
   const hour = new Date().getHours();
   const greeting = hour < 10 ? 'Dobré ráno' : hour < 18 ? 'Dobrý den' : 'Dobrý večer';
@@ -157,10 +158,15 @@ export default async function AdminDashboard() {
         </form>
       </section>
 
-      {/* Kľúčové čísla */}
+      <section style={{background:'#19152f',color:'white',padding:20,borderRadius:16,margin:'18px 0'}}>
+ <div style={{display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}><strong>Veřejná databáze</strong><Link href="/admin/automatizace">Stav importu →</Link></div>
+ <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(125px,1fr))',gap:16,marginTop:16}}>
+ {([['Filmy',counts.movies],['Seriály',counts.shows],['Série',counts.seasons],['Epizody',counts.episodes]] as const).map(([label,n])=><div key={label}>{label}<b style={{display:'block',fontSize:27,color:'#d4c2ff'}}>{fmt(n)}</b></div>)}</div>
+ <small>Schválené tituly a skutečně uložené série a epizody.</small></section>
+ {/* Kľúčové čísla */}
       <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <KpiCard label="Uživatelé" total={d.kpi.users.total} now={d.kpi.users.new7} prev={d.kpi.users.prev7} icon="users" color="#10b981" series={d.series.map((s) => s.users)} href="/admin/users" />
-        <KpiCard label="Filmy a seriály" total={d.kpi.movies.total} now={d.kpi.movies.new7} prev={d.kpi.movies.prev7} icon="film" color="#0ea5e9" href="/admin/movies" />
+        <KpiCard label="Všechny záznamy titulů" total={d.kpi.movies.total} now={d.kpi.movies.new7} prev={d.kpi.movies.prev7} icon="film" color="#0ea5e9" href="/admin/movies" />
         <KpiCard label="Novinky" total={d.kpi.news.total} now={d.kpi.news.new7} prev={d.kpi.news.prev7} icon="news" color="#6236d5" href="/admin/news" />
         <KpiCard label="Hodnocení" total={d.kpi.ratings.total} now={d.kpi.ratings.new7} prev={d.kpi.ratings.prev7} icon="chart" color="#6366f1" series={d.series.map((s) => s.ratings)} href="/admin/analytics" />
       </div>

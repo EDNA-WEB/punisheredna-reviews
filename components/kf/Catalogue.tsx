@@ -1,3 +1,5 @@
+import {libraryTotals} from '@/lib/libraryTotals';
+import {usableName} from '@/lib/seriesLanguage';
 import SeriesHub from './SeriesHub';
 import {englishGenre} from '@/lib/englishLabels';
 import Link from 'next/link';
@@ -37,12 +39,13 @@ export default async function Catalogue({ kind, base, sp }: { kind: 'Film' | 'Se
   if (stav === 'pripravujeme') where.releaseDate = { gt: now };
   if (stav === 'novinky') where.releaseDate = { lte: now, gte: new Date(now.getTime() - 365 * 86400000) };
 
-  const [total, rows] = await Promise.all([
+  const [counts,total, rows] = await Promise.all([
+    isSeries?libraryTotals():null,
     prisma.movie.count({ where }).catch(() => 0),
     prisma.movie
       .findMany({
         where,
-        orderBy: stav === 'pripravujeme' ? [{ releaseDate: 'asc' }] : [{ releaseDate: { sort: 'desc', nulls: 'last' } }, { createdAt: 'desc' }],
+        orderBy: isSeries&& !stav ? [{tmdbVoteCount:{sort:'desc',nulls:'last'}},{tmdbPopularity:{sort:'desc',nulls:'last'}}] : stav === 'pripravujeme' ? [{ releaseDate: 'asc' }] : [{ releaseDate: { sort: 'desc', nulls: 'last' } }, { createdAt: 'desc' }],
         take,
         select: { id: true, slug: true, originalTitle:true,title: true, poster: true, year: true, genres: true, releaseDate: true }
       })
@@ -82,6 +85,7 @@ export default async function Catalogue({ kind, base, sp }: { kind: 'Film' | 'Se
           <h1>{en?isSeries?'TV Shows':'Movies':isSeries ? 'Seriály' : 'Filmy'}</h1>
           <p>
             {en?total.toLocaleString('en-GB')+' titles in the KrálFilmu database':total.toLocaleString('cs-CZ')+' '+word+' v databázi KrálFilmu'+(zanr || rok || stav ? ' podle zvolených filtrů' : '')}.
+            {counts&&<> · {counts.seasons.toLocaleString(en?'en-GB':'cs-CZ')} {en?'seasons':'sérií'} · {counts.episodes.toLocaleString(en?'en-GB':'cs-CZ')} {en?'episodes':'epizod'}</>}
           </p>
         </div>
         {isSeries&&!term&&!stav&&!rok&&!zanr&&<SeriesHub en={en} view={sp.view}/>}
@@ -105,7 +109,7 @@ export default async function Catalogue({ kind, base, sp }: { kind: 'Film' | 'Se
                         {m.poster && <img src={img(m.poster, 342)!} alt="" loading="lazy" />}
                         {up && <span className="bd v">{new Date(m.releaseDate!).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric' })}</span>}
                       </div>
-                      <b>{en?m.originalTitle||m.title:m.title}</b>
+                      <b>{isSeries?usableName(en?m.originalTitle:m.title)||usableName(m.title)||usableName(m.originalTitle)||(en?'TV show':'Seriál'):en?m.originalTitle||m.title:m.title}</b>
                       <small>{[m.year, (m.genres || '').split(',').map((g) => genre(g.trim())).filter(Boolean)[0]].filter(Boolean).join(' · ')}</small>
                     </Link>
                   );

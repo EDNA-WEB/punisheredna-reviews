@@ -1,3 +1,4 @@
+import {usableName} from './seriesLanguage';
 import {youtubeVideoId} from './markdown';
 import {prisma} from './prisma';
 import {recordJob} from './jobHealth';
@@ -67,7 +68,7 @@ async function inspect(m:Title){
  if(air)await tx.season.updateMany({where:{id:season.id,releaseDate:null},data:{releaseDate:air}});
  if(released&&existing?.releaseDate?.getTime()===air?.getTime())await tx.season.updateMany({where:{id:season.id,released:false,releaseDate:air},data:{released:true}});
  await tx.season.updateMany({where:{id:season.id,episodeCount:{lt:eps.length}},data:{episodeCount:eps.length}});
- const created=await tx.episode.createMany({data:eps.map((e:any)=>({seasonId:season.id,number:e.episode_number,order:e.episode_number,title:e.name||null,synopsis:e.overview||null,releaseDate:date(e.air_date),onlineImage:image(e.still_path)})),skipDuplicates:true});
+ const created=await tx.episode.createMany({data:eps.map((e:any)=>({seasonId:season.id,number:e.episode_number,order:e.episode_number,title:usableName(e.name)||null,synopsis:usableName(e.overview)||null,releaseDate:date(e.air_date),onlineImage:image(e.still_path)})),skipDuplicates:true});
  count+=created.count;
  for(const e of (existing?.episodes||[]).filter(e=>!e.releaseDate).slice(0,30)){
  const d=date(eps.find((x:any)=>x.episode_number===e.number)?.air_date);
