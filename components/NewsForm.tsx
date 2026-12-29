@@ -1,5 +1,7 @@
 'use client';
 
+import DataBody from './data/DataBody';
+import {linked,dataIndex} from '@/lib/dataEdition';
 import {emptyEnglish,type English} from '@/lib/edition';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -19,12 +21,12 @@ type MovieOption = { id: string; title: string; year: string | null };
 type Tab = 'text' | 'foto' | 'zarazeni' | 'publikovani';
 
 export default function NewsForm({ initial, authorName,editorId,draftOnly=false }: { editorId:string;draftOnly?:boolean;initial?: Initial; authorName?: string | null }) {
-  const [en,change]=useState<English>(initial?.en||emptyEnglish);
+  const [rawEn,change]=useState<English>(initial?.en||emptyEnglish);
   const [enPublic,setEnPublic]=useState(initial?.en?.publicSlug||'');
   const [enStatus,statusEN]=useState('');
   const [englishTab,switchEN]=useState(false);
   const [version,bump]=useState(0);
-  const englishData=Object.values(en).some(Boolean)?en:undefined;
+
   const [generation,resetEditor]=useState(0);
   const [imported,setImported]=useState(false);
   const router = useRouter();
@@ -35,6 +37,8 @@ export default function NewsForm({ initial, authorName,editorId,draftOnly=false 
   const [summary, setSummary] = useState(initial?.summary || '');
   const [cover, setCover] = useState(initial?.coverImage || '');
   const [body, setBody] = useState(initial?.body || '');
+  const en={...rawEn,body:linked(body,rawEn.body)};
+  const englishData=Object.values(en).some(Boolean)?en:undefined;
   const [movieId, setMovieId] = useState(initial?.movieId || '');
   const [movieLabel, setMovieLabel] = useState(initial?.movieTitle || '');
   const [tags, setTags] = useState<string[]>(initial?.tags || []);
@@ -99,6 +103,7 @@ export default function NewsForm({ initial, authorName,editorId,draftOnly=false 
   async function submit(e: React.FormEvent, asDraft: boolean) {
     e.preventDefault();
     if(busy||loading||checking)return;
+    try{dataIndex(body);linked(body,rawEn.body,true)}catch(err){setError((err as Error).message);return}
     if(asDraft&&englishTab&&initial?.id&&!draftOnly){
       setLoading('draft');statusEN('');
       try{
@@ -214,8 +219,8 @@ export default function NewsForm({ initial, authorName,editorId,draftOnly=false 
               <input className="kf-ed-inp" id={'en-'+field} value={en[field]} onChange={e=>change({...en,[field]:e.target.value})}/>
             </div>)}
             <button type="button" disabled={busy||!body} onClick={()=>{if(!en.body||confirm('Replace the English body with Czech blocks?')){change({...en,body});bump(v=>v+1)}}}>Copy Czech blocks and images</button>
-            <div className="kf-ed-body">{englishTab&&<EditorialStudio key={version} busy={busy} onBusy={setBusy} value={en.body} onChange={body=>change(old=>({...old,body}))}/>}</div>
-            <details><summary>Preview English article</summary><h1>{en.title}</h1><p>{en.summary}</p><div dangerouslySetInnerHTML={{__html:mdToHtml(en.body)}}/></details>
+            <div className="kf-ed-body">{englishTab&&<EditorialStudio en key={version} busy={busy} onBusy={setBusy} value={en.body} onChange={body=>change(old=>({...old,body}))}/>}</div>
+            <details><summary>Preview English article</summary><h1>{en.title}</h1><p>{en.summary}</p><DataBody en html={mdToHtml(en.body)}/></details>
             {!draftOnly&&<label style={{display:'block',padding:'18px 0'}}><input type="checkbox" checked={en.live} onChange={e=>change({...en,live:e.target.checked})}/> Publish English on the next Czech publish or update</label>}
             <p>Draft saves never publish. Existing English articles stay online until the next English publication. Cover, film and schedule are shared.</p>
           </div>
@@ -324,7 +329,7 @@ export default function NewsForm({ initial, authorName,editorId,draftOnly=false 
                   <div className="by"><span className="av">{(authorName || 'R').slice(0, 1).toUpperCase()}</span><b>{authorName || 'Redakce'}</b><span className="rb">REDAKCE</span><small>{dateLabel} · {readingTime(body)} min čtení</small></div>
                 </div>
               </header>
-              <div className="kf-art-body kf-ed-pvbody" dangerouslySetInnerHTML={{ __html: html || '<p>Zatím nic nenapsáno…</p>' }} />
+              <DataBody className="kf-art-body kf-ed-pvbody" html={html||"<p>Zatím nic nenapsáno…</p>"}/>
             </div>
           </div>
         </section>

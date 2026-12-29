@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
+import sample from '@/lib/dataExample.json';
 import TmdbPicker from './TmdbPicker';
 import {splitStory,type English} from '@/lib/edition';
 import {type Story} from '@/lib/storyImport';
@@ -11,6 +12,15 @@ type Snapshot=Story & {en?:English;publishAt:string};
 export default function ImportPanel({current,apply,busy,onBusy,storageKey,slug,allowImport}:{
  current:Snapshot;apply:(data:Snapshot)=>void;busy:boolean;onBusy:(v:boolean)=>void;storageKey:string;slug?:string;allowImport:boolean
 }){
+ const [json,paste]=useState('');
+ function importText(){
+  try{
+   if(!json.trim().startsWith('{'))throw Error('Vložte JSON dokument.');
+   const {story,en}=splitStory(json);
+   if((current.title||current.body||current.en||current.tags.length||current.coverImage||current.summary)&&!confirm('Nahradit obsah formuláře? Na serveru se nic nezmění.'))return;
+   apply({...story,en,publishAt:''});paste('');setMessage('Načteno. Uložte koncept.');
+  }catch(e){setMessage(e instanceof SyntaxError?'Neplatný JSON · '+e.message:(e as Error).message)}
+ }
  const [message,setMessage]=useState('');
  const [status,setStatus]=useState('');
  const [history,setHistory]=useState<{at:string;data:Snapshot}[]>([]);
@@ -66,6 +76,10 @@ export default function ImportPanel({current,apply,busy,onBusy,storageKey,slug,a
  }
  return <div className={s.root}>
  {allowImport&&<details><summary>Import článku · JSON / Markdown</summary>
+ <textarea rows={json?10:3} aria-label="JSON článku" value={json} onChange={e=>paste(e.target.value)} placeholder="Vložte celý článek v JSON"/>
+ <div className={s.row}><button type="button" disabled={busy||!json} onClick={importText}>Načíst JSON článku</button>
+ <button type="button" onClick={()=>paste(JSON.stringify(sample,null,2))}>Vzor finanční analýzy CZ + EN</button>
+ <a href="/data-schema.txt" target="_blank">Schéma a CSV</a><a href="/data-demo" target="_blank">Ukázkový článek</a></div>
  <p>Vyberte článek společně s fotografiemi. Odkazujte na ně jménem souboru, například poster.jpg.</p>
  <input type="file" multiple accept=".md,.markdown,.json,image/*" disabled={busy} onChange={e=>{review([]);select({});cache.current.clear();choose(Array.from(e.target.files||[]));setMessage('')}} style={{maxWidth:'100%'}}/>
  {pending.map(name=><fieldset key={name} disabled={busy} className={s.asset}>

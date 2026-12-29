@@ -1,12 +1,14 @@
 'use client';
 import {useState,useRef} from 'react';
 import {blank,labels,serialize,splitBlocks,templates,grid,type Block,type Kind} from '@/lib/editorBlocks';
+import DataEditor from './data/DataEditor';
+import {example} from '@/lib/dataStory';
 import ArticleEditor from './ArticleEditor';
 import MediaShelf from './MediaShelf';
 import s from './Studio.module.css';
 
 type Item=Block & {keyId:number};
-export default function EditorialStudio({value,onChange,busy,onBusy}:{value:string;onChange:(raw:string)=>void;busy:boolean;onBusy:(v:boolean)=>void}){
+export default function EditorialStudio({value,onChange,busy,onBusy,en=false}:{en?:boolean;value:string;onChange:(raw:string)=>void;busy:boolean;onBusy:(v:boolean)=>void}){
  const counter=useRef(0);
  const item=(b:Block)=>({...b,keyId:counter.current++});
  const [blocks,set]=useState(()=>splitBlocks(value).map(item));
@@ -22,7 +24,7 @@ export default function EditorialStudio({value,onChange,busy,onBusy}:{value:stri
    commit(next);
  }
  function insert(index:number){
-   return <select value="" aria-label="Vložit blok" onChange={e=>add(index,[blank(e.target.value as Kind)])}>
+   return <select value="" aria-label="Vložit blok" onChange={e=>add(index,[e.target.value==='data'?blank('data',JSON.stringify(example('table',crypto.randomUUID()))):blank(e.target.value as Kind)])}>
      <option disabled value="">＋ Vložit blok</option>
      {Object.entries(labels).map(([k,v])=><option key={k} value={k}>{v}</option>)}
    </select>;
@@ -49,9 +51,10 @@ export default function EditorialStudio({value,onChange,busy,onBusy}:{value:stri
    <div className={s.row}><strong>{i+1} · {labels[b.kind]}</strong>
     <button type="button" aria-label="Nahoru" disabled={!i} onClick={()=>move(i-1)}>↑</button>
     <button type="button" aria-label="Dolů" disabled={i===blocks.length-1} onClick={()=>move(i+1)}>↓</button>
-    <button type="button" onClick={()=>add(i+1,[b])}>Kopie</button>
+    <button type="button" onClick={()=>add(i+1,[b.kind==='data'?{...b,text:JSON.stringify({...JSON.parse(b.text),id:crypto.randomUUID()})}:b])}>Kopie</button>
     <button type="button" onClick={()=>{remember({block:b,index:i});commit(blocks.filter(o=>o!==b))}}>Odebrat</button>
    </div>
+   {b.kind==='data'?<DataEditor raw={b.text} en={en} save={text=>change({text})}/>:<>
    {!['text','heading','question','photo'].includes(b.kind)&&<input aria-label="Popisek bloku" value={b.heading} placeholder={b.kind==='quote'?'Autor citace':'Nadpis bloku'} onChange={e=>change({heading:e.target.value})}/>}
    {(mediaOnly||['film','podium'].includes(b.kind))&&<MediaShelf images={b.images} multiple={['gallery','compare','podium'].includes(b.kind)} onChange={images=>change({images})} busy={busy} onBusy={onBusy}/>}
    {!mediaOnly&&<>{help[b.kind]&&<small>{help[b.kind]}</small>}
@@ -59,6 +62,7 @@ export default function EditorialStudio({value,onChange,busy,onBusy}:{value:stri
       placeholder={b.kind==='chart'?'Každý údaj na nový řádek, např. Česko;125,5':b.kind==='table'?'Vložte data z Excelu, první řádek tvoří záhlaví':b.kind==='text'?'Text článku · podporuje Markdown':labels[b.kind]}/>
     {b.kind==='table'&&<><div className={s.grid}>{data.map((r,y)=><div key={y}>{r.map((v,x)=><input key={x} aria-label={`Řádek ${y+1}, sloupec ${x+1}`} value={v} onChange={e=>{r[x]=e.target.value.replace(/;/g,',');write(data)}}/>)}</div>)}</div>
     <div className={s.row}><button type="button" onClick={()=>write([...data,data[0].map(()=>'')])}>＋ Řádek</button><button type="button" onClick={()=>write(data.map(r=>[...r,'']))}>＋ Sloupec</button></div></>}
+   </>}
    </>}
    {insert(i+1)}
   </section>;

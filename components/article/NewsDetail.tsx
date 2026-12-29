@@ -1,3 +1,4 @@
+import {linked} from '@/lib/dataEdition';
 import type {English} from '@/lib/edition';
 import {publishedEditions,publicEnglishIds} from '@/lib/publishedEditions';
 import {englishInterface} from '@/lib/englishInterface';
@@ -51,7 +52,7 @@ export default async function NewsDetail({slug,en,expectedId}:{slug:string;en?:E
 
   if(!original)return notFound();
   if(en&&(original.id!==expectedId||original.isDraft||(original.publishAt&&original.publishAt>new Date())))return notFound();
-  const news=en?{...original,title:en.title,summary:en.summary,body:en.body}:original;
+  const news=en?{...original,title:en.title,summary:en.summary,body:linked(original.body,en.body)}:original;
   if (news.publishAt && news.publishAt > new Date() && !isAdmin) return notFound();
   // Koncept vidí len administrátor, redaktor a autor — nie bežní členovia.
   const canSeeDraft = isAdmin || !!(session?.user as any)?.isEditor || (!!viewerId && news.author?.id === viewerId);

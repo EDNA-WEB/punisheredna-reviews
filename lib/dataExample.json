@@ -1,0 +1,223 @@
+{
+  "cs": {
+    "title": "Red Notice vs. Projekt Adam. Který film využil rozpočet lépe?",
+    "summary": "Dva hity Netflixu s Ryanem Reynoldsem ukazují, proč největší publikum ještě neznamená nejlepší návratnost.",
+    "blocks": [
+      {
+        "kind": "text",
+        "text": "Red Notice mělo za prvních 91 dní o 73,3 milionu zhlédnutí víc. Rozpočet byl podle zveřejněných odhadů vyšší o 84 milionů dolarů. Který film získal za každý dolar více pozornosti?"
+      },
+      {
+        "kind": "data",
+        "data": {
+          "id": "reach",
+          "view": "bar",
+          "title": "Prvních 91 dní na Netflixu",
+          "columns": [
+            {
+              "label": "Film",
+              "en": "Film"
+            },
+            {
+              "label": "Zhlédnutí",
+              "en": "Views",
+              "scale": "million"
+            }
+          ],
+          "rows": [
+            [
+              "Red Notice",
+              230900000
+            ],
+            [
+              "The Adam Project",
+              157600000
+            ]
+          ],
+          "source": "https://www.netflix.com/tudum/top10/most-popular/movies/english",
+          "note": "Netflix dělí celkový čas sledování délkou filmu. Jedna osoba může přispět více zhlédnutími.",
+          "en": {
+            "title": "First 91 days on Netflix",
+            "note": "Netflix divides total viewing hours by runtime. One person can account for multiple views."
+          }
+        }
+      },
+      {
+        "kind": "data",
+        "data": {
+          "id": "cost",
+          "view": "table",
+          "title": "Kolik stála výroba na jedno zhlédnutí?",
+          "columns": [
+            {
+              "label": "Film",
+              "en": "Film"
+            },
+            {
+              "label": "Výroba",
+              "en": "Production",
+              "currency": "USD",
+              "scale": "million"
+            },
+            {
+              "label": "USD / zhlédnutí",
+              "en": "USD / view",
+              "currency": "USD",
+              "highlight": true
+            }
+          ],
+          "rows": [
+            [
+              "Red Notice",
+              200000000,
+              0.87
+            ],
+            [
+              "The Adam Project",
+              116000000,
+              0.74
+            ]
+          ],
+          "source": "Netflix · Variety · Forbes",
+          "note": "Odhad výrobního rozpočtu dělený zhlédnutími, zaokrouhleno na centy.",
+          "en": {
+            "title": "Production cost per view",
+            "note": "Reported production budget divided by views, rounded to the nearest cent."
+          }
+        }
+      },
+      {
+        "kind": "text",
+        "text": "Projekt Adam vychází na jedno zhlédnutí přibližně o 15 % levněji. Znamená to zisk? Netflix nezveřejňuje, kolik předplatitelů si kvůli těmto filmům službu pořídilo nebo ponechalo."
+      },
+      {
+        "kind": "data",
+        "data": {
+          "id": "returns",
+          "view": "scenarios",
+          "title": "Co kdyby zhlédnutí přineslo 0,50 až 1,25 USD?",
+          "columns": [
+            {
+              "label": "Scénář",
+              "en": "Scenario"
+            },
+            {
+              "label": "Red Notice",
+              "sign": true,
+              "percent": true,
+              "digits": 1
+            },
+            {
+              "label": "The Adam Project",
+              "sign": true,
+              "percent": true,
+              "digits": 1
+            }
+          ],
+          "rows": [
+            [
+              "Pesimistický · 0,50 USD",
+              -42.275,
+              -32.068965517241374
+            ],
+            [
+              "Realistický · 0,85 USD",
+              -1.8675000000000108,
+              15.48275862068964
+            ],
+            [
+              "Optimistický · 1,25 USD",
+              44.3125,
+              69.82758620689656
+            ]
+          ],
+          "note": "Hypotetická návratnost = (zhlédnutí × příspěvek na zhlédnutí / výroba − 1) × 100 %. Předpoklady nezahrnují marketing ani režii. Prostřední scénář je ilustrativní.",
+          "en": {
+            "title": "What if each view contributed $0.50 to $1.25?",
+            "labels": [
+              "Downside · $0.50",
+              "Base case · $0.85",
+              "Upside · $1.25"
+            ],
+            "note": "Illustrative ROI = (views × contribution per view / production budget − 1) × 100%. Excludes marketing and overhead. The base case is a hypothetical assumption."
+          }
+        }
+      },
+      {
+        "kind": "data",
+        "data": {
+          "id": "bridge",
+          "view": "waterfall",
+          "title": "Projekt Adam v prostředním scénáři",
+          "columns": [
+            {
+              "label": "Položka",
+              "en": "Item"
+            },
+            {
+              "label": "Příspěvek",
+              "en": "Contribution",
+              "currency": "USD",
+              "scale": "million"
+            }
+          ],
+          "rows": [
+            [
+              "Modelová hodnota",
+              133960000
+            ],
+            [
+              "Výroba",
+              -116000000
+            ]
+          ],
+          "en": {
+            "title": "The Adam Project in the base case",
+            "labels": [
+              "Modelled value",
+              "Production"
+            ]
+          }
+        }
+      },
+      {
+        "kind": "text",
+        "text": "Ve středním scénáři by Projektu Adam po započtení výroby zbylo 17,96 milionu dolarů. Red Notice by chybělo 3,74 milionu. Skutečné výsledky obou filmů z těchto údajů určit nelze.\n\nZdroje · [Netflix](https://www.netflix.com/tudum/top10/most-popular/movies/english) · [Variety / Yahoo](https://www.yahoo.com/entertainment/red-notice-globe-trotting-netflix-160000474.html) · [Forbes](https://www.forbes.com/sites/scottmendelson/2022/03/15/ryan-reynolds-adam-project-represents-the-conundrum-of-netflix-blockbusters/)"
+      }
+    ]
+  },
+  "en": {
+    "title": "Red Notice vs. The Adam Project. Which made better use of its budget?",
+    "summary": "Two Ryan Reynolds films on Netflix show why the biggest audience may not deliver the best return.",
+    "blocks": [
+      {
+        "kind": "text",
+        "text": "Red Notice recorded 73.3 million more views in its first 91 days. Its reported production budget was $84 million higher. Which film bought more attention per dollar?"
+      },
+      {
+        "kind": "data",
+        "ref": "reach"
+      },
+      {
+        "kind": "data",
+        "ref": "cost"
+      },
+      {
+        "kind": "text",
+        "text": "The Adam Project cost roughly 15% less per view. Was it profitable? Netflix does not disclose how many subscribers signed up or stayed because of these films."
+      },
+      {
+        "kind": "data",
+        "ref": "returns"
+      },
+      {
+        "kind": "data",
+        "ref": "bridge"
+      },
+      {
+        "kind": "text",
+        "text": "The base case leaves The Adam Project $17.96 million above production costs, while Red Notice falls $3.74 million short. Actual profits cannot be inferred from these data.\n\nSources · [Netflix](https://www.netflix.com/tudum/top10/most-popular/movies/english) · [Variety / Yahoo](https://www.yahoo.com/entertainment/red-notice-globe-trotting-netflix-160000474.html) · [Forbes](https://www.forbes.com/sites/scottmendelson/2022/03/15/ryan-reynolds-adam-project-represents-the-conundrum-of-netflix-blockbusters/)"
+      }
+    ]
+  }
+}

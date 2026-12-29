@@ -1,3 +1,4 @@
+import DataBody from '../data/DataBody';
 import ReadBeacon from './ReadBeacon';
 import ReadingTools from './ReadingTools';
 import styles from './Reading.module.css';
@@ -275,7 +276,7 @@ export default async function ArticleView(p: ArticleViewProps) {
           <div className={styles.main}>
             {!ro && <ReadingTools en={p.en} key={p.sharePath || p.title} comments={p.commentCount} />}
             {p.perex && <p className="kf-art4-perex">{p.perex}</p>}
-            <div id="ap-text" className={`kf-art-body kf-art4-body ${styles.copy}`} dangerouslySetInnerHTML={{ __html: html }} />
+            <DataBody en={p.en} id="ap-text" className={`kf-art-body kf-art4-body ${styles.copy}`} html={html} />
 
             {p.readTarget?.type==='news'&&!ro&&<footer className="story-credit">
               {p.movie?.cast.some(c=>c.href)&&<p><b>{p.en?'Cast':'Obsazení'} · </b>{p.movie.cast.filter(c=>c.href).slice(0,5).map(c=><Link key={c.href} href={c.href!}>{c.name}</Link>)}</p>}

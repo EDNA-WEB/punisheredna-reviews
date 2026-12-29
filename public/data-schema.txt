@@ -1,0 +1,64 @@
+KRÁLFILMU  /  Data v1  /  UTF-8
+
+V editoru otevřete Import článku a vložte JSON. Formulář ověří celý dokument
+před nahrazením. Uložte koncept. Publikace je samostatný krok.
+Kompletní dvojjazyčný příklad je v editoru pod „Vzor finanční analýzy CZ + EN“.
+
+{"cs":{"title":"Vývoj","summary":"Srovnání","blocks":[
+ {"kind":"text","text":"Komentář v Markdownu."},
+ {"kind":"data","data":{"id":"sales","title":"Tržby","view":"table",
+ "columns":[{"label":"Film","en":"Film"},{"label":"2025","currency":"USD"},
+ {"label":"2026","currency":"USD"},{"label":"Rozdíl","en":"Change","difference":[1,2],"sign":true}],
+ "rows":[["A",100,125,null],["B",0,15,null],["C",null,10,null]],
+ "en":{"title":"Revenue","labels":["A","B","C"]}}}
+]},"en":{"title":"Trends","summary":"Comparison","blocks":[
+ {"kind":"text","text":"Commentary."},{"kind":"data","ref":"sales"}]}}
+
+Článek přijímá i samotný objekt cs. Povinné title a blocks, volitelné summary,
+coverImage, tags, movieId. Obrázky jako {"kind":"photo","images":[{"url":"https://…","alt":"…","source":"…"}]}.
+Každý datový blok má kind=data a objekt data. EN používá ref na unikátní
+české id. Čísla a překlady upravujte v české verzi. Samotný objekt data
+lze vložit do JSON pole bloku. Vzory všech typů najdete v nabídce Vložit vzor.
+
+data (povinné)
+ id       unikátní řetězec A-Z, a-z, 0-9, _ nebo -
+ view     table, column, bar, comparison, line, area, combo (poslední řada
+          je čára), donut (jedna nezáporná řada s kladným součtem),
+          waterfall (jedna řada změn od nuly), metric, trend, timeline,
+          duel (2 řádky), scenarios (3 řádky), ranking (podle první hodnoty),
+          roi (procenta zadejte jako čísla s percent=true).
+ title    text
+ columns  pole objektů. Sloupec 0 je vždy popisek. Na společné ose používejte
+          stejnou jednotku a měřítko. Pro odlišné jednotky použijte tabulku.
+ rows     pole stejně dlouhých polí jako columns. První buňka je text, ostatní
+          čísla v základní jednotce nebo null. 0 je skutečná nula.
+          Časové řady v chronologickém pořadí. Procenta v bodech (15 = 15 %).
+data (volitelné)
+ source, note   text, jako zdroj lze uvést URL
+ legend         boolean, výchozí true
+ highlight      index zvýrazněného řádku tabulky od 0
+ en             objekt s title, note, source, labels (pole překladů řádků)
+
+columns[] (povinný pouze label)
+ label, en      název a anglický překlad
+ unit, unitEn   vlastní přípona
+ digits         maximum desetinných míst 0–10
+ scale          million nebo billion, přepočítá z jednotek
+ currency       třípísmenný kód měny ISO 4217, např. USD
+ percent        boolean, nekombinujte s měnou
+ color          #RRGGBB
+ sign           boolean, zisk zeleně a ztráta červeně
+ align          left, right, center
+ highlight      boolean, tučný sloupec
+ aggregate      sum, mean (obojí přes vyplněné hodnoty), change (od prvního
+                do posledního řádku v původním pořadí)
+ difference     [index základu, index nové hodnoty] z předchozích číselných
+                sloupců. Do buňky vložte null. Vzorec 100 × (nová − základ)
+                / abs(základ). Nulový nebo neznámý základ vrátí pomlčku.
+
+CSV jednotlivého bloku přebírá zvolený view a id, ostatní nastavení nahrazuje.
+První řádek obsahuje názvy, první sloupec popisky. Oddělovač čárka, středník
+nebo tabulátor. Prázdné pole = null. Text s oddělovačem uzavřete do uvozovek.
+Film;Výroba;Tržby
+"A; druhá část";120,5;300
+B;0;

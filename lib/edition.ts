@@ -1,3 +1,4 @@
+import {linked} from './dataEdition';
 import {slugify} from './slugify';
 import {parseStory} from './storyImport';
 export const emptyEnglish={title:'',body:'',summary:'',slug:'',seoTitle:'',description:'',live:false};
@@ -16,5 +17,18 @@ export function english(input:any,draft:boolean,resolve?:(name:string)=>string):
 }
 export function splitStory(raw:string,resolve?:(name:string)=>string){
  const data=raw.trim().startsWith('{')?JSON.parse(raw):null;
- return {story:parseStory(data?.cs?JSON.stringify(data.cs):raw,resolve),en:english(data?.en,true,resolve)};
+ const story=parseStory(data?.cs?JSON.stringify(data.cs):raw,resolve);
+ const translation=data?.en;
+ if(Array.isArray(translation?.blocks)){
+  const sources=new Map<string,any>();
+  for(const b of (data.cs||data).blocks||[])if(b?.kind==='data'&&b.data)sources.set(b.data.id,b);
+  translation.blocks=translation.blocks.map((b:any)=>{
+    if(b?.kind!=='data'||!b.ref)return b;
+    if(!sources.has(b.ref))throw Error('Chybí datový blok '+b.ref);
+    return sources.get(b.ref);
+  });
+ }
+ const en=english(translation,true,resolve);
+ if(en)en.body=linked(story.body,en.body,true);
+ return {story,en};
 }

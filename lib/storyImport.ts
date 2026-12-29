@@ -1,3 +1,5 @@
+import {validate} from './dataStory';
+import {dataIndex} from './dataEdition';
 import {blank,labels,picture,ratios,serialize,type Block} from './editorBlocks';
 import {excerpt} from './markdown';
 export type Story={title:string;summary:string;body:string;tags:string[];coverImage:string;movieId:string};
@@ -36,7 +38,8 @@ export function parseStory(raw:string,resolve:(name:string)=>string=name=>{throw
  };
  const list=data.blocks??markdown(str(data.body)).blocks;
  if(!Array.isArray(list)||!list.length||list.length>500)throw Error('Je potřeba 1 až 500 bloků.');
- const blocks:Block[]=list.map(b=>{
+ const blocks:Block[]=list.map((b,index)=>{
+   if(b?.kind==="data"){try{return blank("data",JSON.stringify(validate(b.data??JSON.parse(b.text))))}catch(e){throw Error("Blok "+(index+1)+" · "+(e as Error).message)}}
    if(typeof b?.kind!=='string'||!Object.hasOwn(labels,b.kind))throw Error('Neznámý typ bloku.');
    if(b.images!==undefined&&(!Array.isArray(b.images)||b.images.length>40))throw Error('Neplatná galerie.');
    const images=(b.images||[]).map((p:any)=>{
@@ -48,7 +51,7 @@ export function parseStory(raw:string,resolve:(name:string)=>string=name=>{throw
    const text=str(b.text).replace(/(!\[[^\]]*\]\()([^)]+)\)/g,(_,start,url)=>start+media(url)+')');
    return {...blank(b.kind,text,str(b.heading)),images};
  });
- const body=serialize(blocks);
+ const body=serialize(blocks);dataIndex(body);
  if(!body.trim())throw Error('Chybí obsah.');
  const tags=(Array.isArray(data.tags)?data.tags:str(data.tags).split(',')).map(str).filter(Boolean);
  return {title,body,summary:str(data.summary)||excerpt(body,155),tags:Array.from(new Set<string>(tags)),movieId:str(data.movieId),

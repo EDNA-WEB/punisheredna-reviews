@@ -1,7 +1,8 @@
+import {validate} from './dataStory';
 export type Picture = {url:string;alt:string;caption:string;source:string;rights:string;ratio:string;x:number;y:number};
-export type Kind = 'text'|'heading'|'quote'|'info'|'photo'|'gallery'|'table'|'chart'|'question'|'rank'|'verdict'|'film'|'podium'|'wide'|'compare'|'columns'|'metric'|'timeline'|'pros';
+export type Kind = 'data'|'text'|'heading'|'quote'|'info'|'photo'|'gallery'|'table'|'chart'|'question'|'rank'|'verdict'|'film'|'podium'|'wide'|'compare'|'columns'|'metric'|'timeline'|'pros';
 export type Block = {kind:Kind; heading:string; text:string; images:Picture[]};
-export const labels:Record<Kind,string>={text:'Text',heading:'Mezititulek',photo:'Fotografie',gallery:'Galerie',quote:'Citace',info:'Infobox',table:'Tabulka',chart:'Graf',question:'Otázka',rank:'Pořadí',verdict:'Verdikt',film:'Filmová karta',podium:'TOP 3',wide:'Široká fotografie',compare:'Porovnání',columns:'Dva sloupce',metric:'Velké číslo',timeline:'Časová osa',pros:'Plusy a mínusy'};
+export const labels:Record<Kind,string>={data:'Datová analýza',text:'Text',heading:'Mezititulek',photo:'Fotografie',gallery:'Galerie',quote:'Citace',info:'Infobox',table:'Tabulka',chart:'Graf',question:'Otázka',rank:'Pořadí',verdict:'Verdikt',film:'Filmová karta',podium:'TOP 3',wide:'Široká fotografie',compare:'Porovnání',columns:'Dva sloupce',metric:'Velké číslo',timeline:'Časová osa',pros:'Plusy a mínusy'};
 export const blank=(kind:Kind,text='',heading=''):Block=>({kind,text,heading,images:[]});
 export const picture=(url:string):Picture=>({url,alt:'',caption:'',source:'',rights:'',ratio:'auto',x:50,y:50});
 export const ratios=['auto','16/9','4/3','1/1','2/3'];
@@ -41,6 +42,7 @@ export const serialize=(blocks:Block[])=>blocks.map((b,i)=>b.kind==='text'?(bloc
 export function plainBlocks(text:string) {
   return text.replace(/^\[\[kf:.*\]\]$/gm,line=>{
     const b=decode(line);
+    if(b?.kind==='data'){try{return validate(JSON.parse(b.text)).title}catch{return ''}}
     return b?[b.heading,b.text,...b.images.map(p=>p.caption)].join(' '):'';
   });
 }
@@ -53,6 +55,9 @@ export const templates:Record<string,()=>Block[]>={
 };
 export function grid(text:string){return text.split('\n').map(line=>line.split(/\t|;/));}
 export function renderBlock(b:Block,escape:(s:string)=>string){
+  if(b.kind==='data'){
+    try{const x=validate(JSON.parse(b.text));return '<div data-kf-chart="'+escape(JSON.stringify(x))+'"></div>'}catch{return ''}
+  }
   const h=b.heading?'<strong class="story-label">'+escape(b.heading)+'</strong>':'';
   const text=escape(b.text).replace(/\n/g,'<br>');
   const wrap=(v:string)=>'<div class="story-block story-'+b.kind+'">'+v+'</div>';
