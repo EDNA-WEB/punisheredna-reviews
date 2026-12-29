@@ -1,6 +1,6 @@
 import {prisma} from './prisma';
 import {cache} from 'react';
-export type ShowEntry={slug:string;title:string;originalTitle:string|null;poster:string|null;sn:number;ep:number;air:Date|null;seen:number;episodes:number};
+export type ShowEntry={external?:boolean;profile?:boolean;tmdbId?:number;slug:string;title:string;originalTitle:string|null;poster:string|null;sn:number;ep:number;air:Date|null;seen:number;episodes:number};
 export function dayStart(){
  return new Date(new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Prague'}).format(new Date())+'T00:00:00Z');
 }

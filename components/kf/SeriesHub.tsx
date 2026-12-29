@@ -1,8 +1,11 @@
+import {windowEpisodes} from '@/lib/airDates';
 import {getServerSession} from 'next-auth';
 import {authOptions} from '@/lib/auth';
 import {calendar,latestEpisodes,dayStart,inProgress,type ShowEntry} from '@/lib/episodeFeed';
 import s from './SeriesHub.module.css';
 export function episodeLink(m:ShowEntry,en:boolean){
+ if(m.external)return 'https://www.themoviedb.org/tv/'+m.tmdbId+'/season/'+m.sn+'/episode/'+m.ep;
+ if(m.profile)return (en?'/en/movie/':'/movie/')+m.slug;
  return (en?'/en/movie/':'/movie/')+m.slug+(en?'/season/':'/sezona/')+m.sn+(en?'/episode/':'/epizoda/')+m.ep;
 }
 export function episodeCode(m:ShowEntry){return 'S'+String(m.sn).padStart(2,'0')+'E'+String(m.ep).padStart(2,'0')}
@@ -14,13 +17,17 @@ export default async function SeriesHub({en,view}:{en:boolean;view?:string}){
  const options=[['soon',t('Kalendář','Calendar')],['past',t('Právě vyšlo','Just released')],['mine',t('Moje seriály','My shows')]];
  const selected=options.some(o=>o[0]===view)?view:'soon';
  const days=(m:ShowEntry)=>Math.floor((Number(m.air)-today)/day);
- const upcoming=schedule.filter(m=>days(m)>=0);
+ if(selected!=='mine'&&schedule.filter(m=>(days(m)<0)===(selected==='past')).length<12){
+  const extra=await windowEpisodes(selected==='past').catch(()=>[]);
+  for(const m of extra)if(!schedule.some(a=>a.slug===m.slug&&a.sn===m.sn&&a.ep===m.ep))schedule.push(m);
+ }
+ const upcoming=schedule.filter(m=>days(m)>=0).sort((a,b)=>days(a)-days(b));
  const past=schedule.filter(m=>days(m)<0).sort((a,b)=>days(b)-days(a));
  function cards(items:ShowEntry[],progress=false){
  return <div className={s.rail}>{items.map(m=><a href={episodeLink(m,en)} key={m.slug+'-'+episodeCode(m)}>
  {m.poster&&<img src={m.poster.replace('/original/','/w185/')} loading="lazy" alt=""/>}
  <div><small>{progress?t('Další díl','Up next'):days(m)===0?t('Dnes','Today'):days(m)===1?t('Zítra','Tomorrow'):days(m)>1?t('Za ','In ')+days(m)+t(days(m)<5?' dny':' dní',' days'):t('Vyšlo','Released')}</small>
- <b>{en&&m.originalTitle||m.title}</b><span>{episodeCode(m)} {m.air&&' · '+m.air.toLocaleDateString(en?'en-GB':'cs-CZ',{timeZone:'UTC',day:'numeric',month:'short'})}</span>
+ <b>{en&&m.originalTitle||m.title}{m.external?" ↗":""}</b><span>{episodeCode(m)} {m.air&&' · '+m.air.toLocaleDateString(en?'en-GB':'cs-CZ',{timeZone:'UTC',day:'numeric',month:'short'})}</span>
  {progress&&<><progress max={m.episodes} value={m.seen}/><span>{m.seen} / {m.episodes}</span></>}
  </div></a>)}</div>
  }
@@ -31,6 +38,6 @@ export default async function SeriesHub({en,view}:{en:boolean;view?:string}){
  <p>{t('Přidejte seriál do Chci vidět. Nové nezhlédnuté díly tu uvidíte sedm dní.','Add shows to your watchlist to see new unwatched episodes for seven days.')}</p></>:<>
  <h2>{selected==='past'?t('Posledních sedm dní','Last seven days'):t('Premiéry epizod','Episode premieres')}</h2>
  {(selected==='past'?past:upcoming).length?cards(selected==='past'?past:upcoming):<p>{t('V tomto období zatím nemáme potvrzená data premiér.','No confirmed air dates in this period yet.')}</p>}
- <p>{t('Původní premiéry · místní dostupnost se může lišit.','Original air dates · local availability may vary.')}</p>
+ <p>{t('TMDB · Původní premiéry · místní dostupnost se může lišit.','TMDB · Original air dates · local availability may vary.')}</p>
  </>}</section>
 }
