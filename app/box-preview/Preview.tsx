@@ -1,4 +1,5 @@
 'use client';
+import {Search,Compare} from './Explore';
 import Pulse,{type Artwork} from './Pulse';
 import {useState} from 'react';
 import s from './preview.module.css';
@@ -28,13 +29,20 @@ function Graph(){
 }
 export default function Preview({rows,years,date,back,detail,art}:{art:Artwork[];detail:boolean;rows:Item[];years:Item[][];date:string;back:string|null}){
  const [tab,choose]=useState(detail?3:0),[yr,year]=useState(0),[scenario,model]=useState(1);
+ const [pair,change]=useState([art[0].title,art[2].title]);
+ const [target,focus]=useState<{k:number;t:string}>({k:0,t:''});
+ function open(title:string){
+  change([title,pair.find(t=>t!==title)||art[1].title]);choose(4);
+  window.scrollTo({top:0});
+ }
  const items=tab===0?rows:years[tab===2?3:yr];
  const profit=715.206195*[.35,.45,.5][scenario]-190-[130,100,80][scenario];
  const duneStyle={backgroundImage:'linear-gradient(90deg,rgba(17,11,30,.97),rgba(22,12,31,.54) 52%,rgba(18,10,26,.06)),url("'+(back||'https://image.tmdb.org/t/p/w1280/xOMo8BRK7PfcJvTgQWNSrOhHX9c.jpg')+'")'};
  return <main className={s.page}>
  <div className={s.top}><h1>Box Office<span>.</span></h1><small>DESIGNOVÝ NÁVRH</small></div>
- <nav>{['Víkend','Celosvětově','Rekordy','Detail filmu'].map((v,i)=><button key={v}  aria-pressed={tab===i} onClick={()=>choose(i)}>{v}</button>)}</nav>
- {tab===0?<Pulse art={art} detail={()=>{choose(3);window.scrollTo(0,0)}}/>:tab!==3?<>
+ <nav>{['Víkend','Svět','Rekordy','Rozbor','Porovnat'].map((v,i)=><button key={v}  aria-pressed={tab===i} onClick={()=>choose(i)}>{v}</button>)}</nav>
+ <Search art={art} films={years.flat()} open={open}/>
+ {tab===4?<Compare art={art} pair={pair} change={change} jump={(k,t)=>{focus({k,t});choose(0);setTimeout(()=>document.getElementById('week-table')?.scrollIntoView(),100)}}/>:tab===0?<Pulse target={target} compare={open} art={art} detail={()=>{choose(3);window.scrollTo(0,0)}}/>:tab!==3?<>
  <div className={s.grid}><section><div className={s.heading}><h2>{['Víkendové tržby','Světové tržby','Nejvýdělečnější filmy'][tab]}</h2>{tab===1&&<select aria-label="Rok premiéry" value={yr} onChange={e=>year(+e.target.value)}>{[2026,2025,2024].map((n,i)=><option key={i} value={i}>{n}</option>)}</select>}</div>
  <p>{tab===0?'USA a Kanada · víkend do '+date:tab===1?'Podle roku premiéry · celkové tržby':'Celosvětově · bez úpravy o inflaci'}</p>
  <div className={s.labels}><span>#</span><span>Film</span><span>{tab?'Svět':'Víkend'}</span><span>{tab?'Rozpočet':'USA celkem'}</span></div>
@@ -49,6 +57,6 @@ export default function Preview({rows,years,date,back,detail,art}:{art:Artwork[]
  <div className={s.switcher}>{['Opatrný','Střední','Příznivý'].map((v,i)=><button key={v} aria-pressed={scenario===i} onClick={()=>model(i)}>{v}</button>)}</div>
  <div className={s.result}><strong style={{color:profit<0?'#b82e48':'#087557'}}>{profit>0?'+':''}{(100*profit/(190+[130,100,80][scenario])).toLocaleString('cs-CZ',{maximumFractionDigits:1})} %</strong> ROI</div>
  <p>Model počítá s podílem studia {[35,45,50][scenario]} % a marketingem {[130,100,80][scenario]} mil. $. Výsledek porovnává příjem z kin s výrobou a marketingem. Další příjmy a náklady nezahrnuje.</p><br/><b>Hranice rentability v modelu</b><div className={s.result}><strong>{cash((190+[130,100,80][scenario])*1000000/[.35,.45,.5][scenario])}</strong></div><p>Podíl studia z kin · {cash(715206195*[.35,.45,.5][scenario])}</p><p>Výroba a marketing · {cash(1000000*(190+[130,100,80][scenario]))}</p><p>Modelový rozdíl · {cash(profit*1000000)}</p><br/><b>Skutečný zisk není znám.</b></aside></div></>}
- {tab!==0&&<footer><a href="https://www.the-numbers.com/movie/Dune-(2020)">Duna · The Numbers ↗</a>　 /　 Duna 2　<a href="https://www.the-numbers.com/movie/Dune-Part-Two-(2024)">The Numbers ↗</a>　·　Fotografie TMDB</footer>}
+ {tab!==0&&tab!==4&&<footer><a href="https://www.the-numbers.com/movie/Dune-(2020)">Duna · The Numbers ↗</a>　 /　 Duna 2　<a href="https://www.the-numbers.com/movie/Dune-Part-Two-(2024)">The Numbers ↗</a>　·　Fotografie TMDB</footer>}
  </main>
 }
