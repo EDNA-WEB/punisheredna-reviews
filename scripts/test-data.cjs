@@ -22,3 +22,9 @@ assert.equal(format(null,{},false),'—');assert.equal(format(0,{},false),'0');
 assert.equal(localize(dataIndex(story.body).get('reach'),true).title,'First 91 days on Netflix');
 assert(!mdToHtml(story.body.replace('Red Notice','<script>')).includes('<script>'));
 console.log('Data imports, shared editions, 16 views, CSV, missing values and HTML OK');
+
+assert.match(format(123,{scale:'million'},false),/123/);
+assert.equal(format(200000000,{currency:'USD',scale:'million'},false),'200 mil. USD');
+const saved=splitStory(JSON.stringify({...story,en}));
+assert.deepEqual([...dataIndex(saved.story.body)],[...dataIndex(story.body)]);
+assert.deepEqual([...dataIndex(saved.en.body)],[...dataIndex(en.body)]);

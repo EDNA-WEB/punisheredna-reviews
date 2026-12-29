@@ -33,3 +33,14 @@
 .cards b,.time b{display:block;font-size:clamp(18px,4cqw,30px);letter-spacing:-.04em}
 .cards meter{width:100%}.time>div{border-left:3px solid #7951df;margin:6px 0}
 @container(max-width:390px){.figure td,.figure th{padding:8px;font-size:12px}.cards>div{padding:8px}}
+
+.figure .scenarios{grid-template-columns:repeat(3,minmax(0,1fr))}
+@container(max-width:490px){
+ .figure .scenarios{grid-template-columns:1fr}
+ .scenarios>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;padding:12px}
+ .scenarios strong{grid-column:1/-1}
+ .scenarios small{margin-top:0}
+}
+.figure .plot button{max-width:none}
+.figure th:first-child button{min-width:0}
+.figure .cards>div.tint{box-shadow:inset 0 0 0 2px #7951df}

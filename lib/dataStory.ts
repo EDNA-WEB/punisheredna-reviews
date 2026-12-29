@@ -60,7 +60,17 @@ export function localize(x:Chart,en:boolean){
 export function format(n:number|null,c:Col,en:boolean){
  if(n==null||!Number.isFinite(n))return '—';
  const scale=c.scale==='million'?1e6:c.scale==='billion'?1e9:1;
- return new Intl.NumberFormat(en?'en-US':'cs-CZ',{maximumFractionDigits:c.digits??2,...(c.currency?{style:'currency',currency:c.currency,minimumFractionDigits:0}:{})}).format(n/scale)+(c.percent||c.difference?' %':'')+(scale===1?'':scale===1e6?en?'M':' mil.':en?'B':' mld.')+(c.unit?' '+c.unit:'');
+ const value=n/scale;
+ const digits=c.digits??2;
+ const small=value!==0&&Math.abs(value)<0.5*10**(-digits);
+ const suffix=scale===1?'':scale===1e6?en?'M':' mil.':en?'B':' mld.';
+ const formatter=new Intl.NumberFormat(en?'en-US':'cs-CZ',{
+   ...(small?{maximumSignificantDigits:3}:{maximumFractionDigits:digits,minimumFractionDigits:0}),
+   ...(c.currency?{style:'currency',currency:c.currency}:{}),
+ });
+ const parts=formatter.formatToParts(value);
+ const number=!en&&c.currency&&suffix?parts.filter(p=>p.type!=='currency').map(p=>p.value).join('').trim()+suffix+' '+c.currency:formatter.format(value)+suffix;
+ return number+(c.percent||c.difference?' %':'')+(c.unit?' '+c.unit:'');
 }
 export function example(view:View,id='sample'):Chart{
  const two=view==='combo'||view==='comparison';

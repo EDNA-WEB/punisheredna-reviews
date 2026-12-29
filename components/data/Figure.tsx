@@ -37,18 +37,18 @@ export default function Figure({chart,en=false}:{chart:Chart;en?:boolean}){
   return {...r,start,end:sum};
  });
  const range=hi-lo||1,y=(n:number)=>160*(hi-n)/range;
- const width=Math.max(108,cols.length*58),mid=width/2;
+ const width=Math.max(112,cols.length*58,Math.min(172,Math.floor(520/rows.length))),mid=width/2;
  const details=(r:typeof current)=>r.label+' · '+cols.map((c,j)=>c.label+' '+fmt(r.values[j],c)).join(' · ');
  const events=(i:number)=>({onClick:()=>pick(i),onMouseEnter:()=>pick(i),onFocus:()=>pick(i)});
  const cards=['metric','trend','duel','scenarios','roi','timeline'].includes(view);
  const line=(j:number)=>view==='line'||view==='area'||view==='combo'&&j===cols.length-1;
  function plot(){
- if(cards)return <div className={view==='timeline'?s.time:s.cards}>{rows.map(r=><div key={r.i} className={highlight===r.i?s.tint:''}><strong>{r.label}</strong>{r.values.map((v,j)=><div key={j}><small>{cols[j].label}</small><b style={{color:cols[j].sign?undefined:color(j)}} className={cols[j].sign||view==='trend'||view==='roi'?sign(v):''}>{view==='trend'&&v?(v>0?'↗ ':'↘ '):''}{fmt(v,cols[j])}</b>{view==='roi'&&v!=null&&<meter min={Math.min(-100,lo)} max={Math.max(100,hi)} value={v} low={0} high={0} optimum={100}/>}</div>)}</div>)}</div>;
+ if(cards)return <div className={view==='timeline'?s.time:view==='scenarios'?s.cards+' '+s.scenarios:s.cards}>{rows.map(r=><div key={r.i} className={highlight===r.i?s.tint:''}><strong>{r.label}</strong>{r.values.map((v,j)=><div key={j}><small>{cols[j].label}</small><b style={{color:cols[j].sign?undefined:color(j)}} className={cols[j].sign||view==='trend'||view==='roi'?sign(v):''}>{view==='trend'&&v?(v>0?'↗ ':'↘ '):''}{fmt(v,cols[j])}</b>{view==='roi'&&v!=null&&<meter min={Math.min(-100,lo)} max={Math.max(100,hi)} value={v} low={0} high={0} optimum={100}/>}</div>)}</div>)}</div>;
  if(ring)return <div className={s.ring}><svg viewBox="0 0 120 120" aria-hidden="true">{points.map(r=><circle key={r.i} cx="60" cy="60" r="46" pathLength="100" transform="rotate(-90 60 60)" fill="none" stroke={color(r.i)} strokeWidth={current.i===r.i?20:15} strokeDasharray={100*(r.values[0]||0)/sum+' 100'} strokeDashoffset={-100*r.start/sum} {...events(r.i)}/>)}</svg><div>{rows.map(r=><button type="button" key={r.i} {...events(r.i)}><i style={{background:color(r.i)}}/>{r.label} · {fmt(r.values[0])}</button>)}</div></div>;
- if(horizontal)return <div>{(view==='ranking'?[...rows].sort((a,b)=>(b.values[0]??-Infinity)-(a.values[0]??-Infinity)):rows).map((r,i)=><button type="button" key={r.i} {...events(r.i)} className={s.bar}><strong>{view==='ranking'?(i+1)+'. ':''}{r.label}</strong>{r.values.map((v,j)=><span key={j}><span><i style={{left:100*(Math.min(0,v||0)-lo)/range+'%',width:100*Math.abs(v||0)/range+'%',background:color(j)}}/></span>{fmt(v,cols[j])}</span>)}</button>)}</div>;
+ if(horizontal)return <div>{(view==='ranking'?[...rows].sort((a,b)=>(b.values[0]??-Infinity)-(a.values[0]??-Infinity)):rows).map((r,i)=><button type="button" key={r.i} {...events(r.i)} className={s.bar+(highlight===r.i?' '+s.tint:'')}><strong>{view==='ranking'?(i+1)+'. ':''}{r.label}</strong>{r.values.map((v,j)=><span key={j}><span><i style={{left:100*(Math.min(0,v||0)-lo)/range+'%',width:100*Math.abs(v||0)/range+'%',background:color(j)}}/></span>{fmt(v,cols[j])}</span>)}</button>)}</div>;
  return <div className={s.scroll} tabIndex={0}><div className={s.plot}>
  <div className={s.axis}>{[hi,(hi+lo)/2,lo].map((n,i)=><span key={i}>{fmt(n)}</span>)}</div>
- {points.map((r,i)=><button type="button" key={i} style={{width}} {...events(i)} aria-label={details(r)} className={current.i===i?s.tint:''}>
+ {points.map((r,i)=><button type="button" key={i} style={{width}} {...events(i)} aria-label={details(r)} className={current.i===i||highlight===i?s.tint:''}>
  <svg width={width} height="160" viewBox={'0 0 '+width+' 160'} aria-hidden="true">
  {[0,80,160,y(0)].map((h,k)=><path key={k} d={'M0 '+h+'H'+width} stroke="currentColor" opacity={k===3 ? 0.5 : 0.15}/>)}
  {r.values.map((v,j)=>{
