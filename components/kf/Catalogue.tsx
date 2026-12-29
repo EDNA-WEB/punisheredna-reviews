@@ -84,7 +84,7 @@ export default async function Catalogue({ kind, base, sp }: { kind: 'Film' | 'Se
         <div className="kf-ph">
           <h1>{en?isSeries?'TV Shows':'Movies':isSeries ? 'Seriály' : 'Filmy'}</h1>
           <p>
-            {en?total.toLocaleString('en-GB')+' titles in the KrálFilmu database':total.toLocaleString('cs-CZ')+' '+word+' v databázi KrálFilmu'+(zanr || rok || stav ? ' podle zvolených filtrů' : '')}.
+            {en?total.toLocaleString('en-GB')+' titles in the KrálFilmu database':total.toLocaleString('cs-CZ')+' '+word+' v databázi KrálFilmu'+(zanr || rok || stav ? ' podle zvolených filtrů' : '')}{counts?'':'.'}
             {counts&&<> · {counts.seasons.toLocaleString(en?'en-GB':'cs-CZ')} {en?'seasons':'sérií'} · {counts.episodes.toLocaleString(en?'en-GB':'cs-CZ')} {en?'episodes':'epizod'}</>}
           </p>
         </div>

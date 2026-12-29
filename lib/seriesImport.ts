@@ -64,7 +64,7 @@ async function fillSeason(movieId:string,id:number,n:number){
  const translated=cs.episodes?.find((x:any)=>x.id===e.id);
  return {number:e.episode_number as number,title:episodeName(translated?.name,e.name,e.episode_number),synopsis:usableName(translated?.overview)||usableName(e.overview)||null,releaseDate:date(e.air_date),onlineImage:photo(e.still_path),order:e.episode_number as number};
  });
- if(!entries.length)return 0;
+ if(!entries.length)throw Error('Missing episode data');
  const air=date(en.air_date)||entries[0].releaseDate;
  const season=await prisma.season.upsert({where:{movieId_number:{movieId,number:n}},create:{movieId,number:n,order:n,episodeCount:entries.length,releaseDate:air,released:!!air&&+air<=Date.now(),year:air?.getUTCFullYear().toString(),synopsis:usableName(cs.overview)||usableName(en.overview)||null},update:{},select:{id:true,episodeCount:true}});
  const added=await prisma.episode.createMany({data:entries.map((e:any)=>({...e,seasonId:season.id})),skipDuplicates:true});
@@ -93,7 +93,10 @@ async function processTitle(w:Work,deadline:number){
  title:usableName(m.title)||localTitle(cs?.name,d.name)||undefined,originalTitle:usableName(m.originalTitle)||usableName(d.name)||undefined,
  genres:m.genres||names(d.genres),countries:m.countries||names(d.production_countries),cast:m.cast||names(d.aggregate_credits?.cast?.slice(0,12)),
  poster:m.poster||photo(d.poster_path),synopsis:m.synopsis||usableName(cs?.overview)||usableName(d.overview)||null,runtimeMinutes:m.runtimeMinutes||d.episode_run_time?.[0]||undefined,tmdbVoteAverage:d.vote_average,tmdbVoteCount:d.vote_count,tmdbPopularity:d.popularity}});
- if(!m.photos.length&&backdrop)await prisma.moviePhoto.create({data:{movieId:m.id,thumbnail:backdrop,full:backdrop,order:0}});
+ if(!m.photos.length){
+ const photos=[...new Set<string>([backdrop,...(d.images?.backdrops||[]).slice(0,8).map((b:any)=>photo(b.file_path,'w1280'))].filter(Boolean))];
+ if(photos.length)await prisma.moviePhoto.createMany({data:photos.map((full,order)=>({movieId:m.id,thumbnail:full.replace('/w1280/','/w500/'),full,order}))});
+ }
  }
  const pending=d.seasons.filter((s:any)=>s.season_number>w.cursor_no&&s.episode_count>0).sort((a:any,b:any)=>a.season_number-b.season_number);
  let cursor=w.cursor_no,count=0;
@@ -128,9 +131,9 @@ export async function growSeries(){
  if(first>=0){errors++;console.error('[series discovery]',result[first]);break}
  }
  if(step>=60&&state[0].last_day!==today){
- await seed(source(40),4200);
- await seed('discover/tv?sort_by=popularity.desc&include_adult=false&without_genres=10763,10766,10767,10764&first_air_date.gte='+new Date(start-day*45).toISOString().slice(0,10)+'&first_air_date.lte='+today,4250);
- await prisma.$executeRaw`UPDATE "KfTvState" SET last_day=${today} WHERE id=1`;
+ added+=await seed(source(40),4200);
+ added+=await seed('discover/tv?sort_by=popularity.desc&include_adult=false&without_genres=10763,10766,10767,10764&first_air_date.gte='+new Date(start-day*45).toISOString().slice(0,10)+'&first_air_date.lte='+today,4250);
+ await prisma.$executeRaw`UPDATE "KfTvState" SET step=CASE WHEN step>=490 THEN 60 ELSE step END,last_day=${today} WHERE id=1`;
  }
  }
  await prisma.$executeRaw`INSERT INTO "KfTvQueue"(tmdb,priority) SELECT DISTINCT "tmdbId",90000 FROM "Movie" WHERE approved AND "contentType"='Seriál' AND "tmdbId">0 ON CONFLICT DO NOTHING`;

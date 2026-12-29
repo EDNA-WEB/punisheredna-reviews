@@ -1,3 +1,4 @@
+import {usableName} from '@/lib/seriesLanguage';
 import SeriesChapter from '@/components/kf/SeriesChapter';
 import {headers} from 'next/headers';
 import {englishSeason} from '@/lib/englishSeason';
@@ -106,9 +107,9 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
   if (!season) return notFound();
   if(en){
     const details=await englishSeason(movie.tmdbId,season.number);
-    movie.title=movie.originalTitle||movie.title;
+    movie.title=usableName(movie.originalTitle)||usableName(movie.title)||"TV series";
     season.synopsis=details?.overview||null;
-    for(const entry of season.episodes)entry.title=details?.episodes?.find(e=>e.episode_number===entry.number)?.name||entry.title;
+    for(const entry of season.episodes)entry.title=usableName(details?.episodes?.find(e=>e.episode_number===entry.number)?.name)||usableName(entry.title)||null;
   }
 
   const watchedEpisodeIds = viewerId
@@ -249,7 +250,7 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
   }
 
  return <>
- <SeriesChapter en={en} series={movie.title} root={base} seasonPath={seasonPath} episodePath={episodePath} season={season.number}
+ <SeriesChapter en={en} series={usableName(movie.title)||usableName(movie.originalTitle)||(en?"TV series":"Seriál")} root={base} seasonPath={seasonPath} episodePath={episodePath} season={season.number}
  seasons={movie.seasons.map(x=>x.number)} tmdb={movie.tmdbId} picture={season.photos[0]?.full||movie.photos[0]?.thumbnail||season.episodes[0]?.onlineImage||null} poster={movie.poster}
  title={(en?"Season ":"Série ")+season.number} year={season.year} summary={season.synopsis} released={season.released} date={season.releaseDate} rating={percent} votes={season.ratings.length}
  prev={prevSeason?seasonPath+prevSeason.number:null} next={nextSeason?seasonPath+nextSeason.number:null}
@@ -419,7 +420,7 @@ export default async function SeasonPage(props: { params: Promise<{ slug: string
                           className="w-2.5 h-2.5 rounded-[3px] flex-none"
                           style={{ backgroundColor: !season.released ? '#D9D9D9' : epPercent !== null ? scoreColorStyle(epPercent).backgroundColor : '#E8E7E5' }}
                         />
-                        <span className="text-sm font-semibold text-ink truncate min-w-0">{e.title || `${en?'Episode':'Epizoda'} ${e.number}`}</span>
+                        <span className="text-sm font-semibold text-ink truncate min-w-0">{usableName(e.title) || `${en?'Episode':'Epizoda'} ${e.number}`}</span>
                         <span className="text-xs text-muted flex-none">({code})</span>
                         {season.released && epPercent !== null && <span className="text-xs text-muted ml-auto flex-none">{epPercent}%</span>}
                       </Link>

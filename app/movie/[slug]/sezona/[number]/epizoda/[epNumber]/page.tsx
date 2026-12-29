@@ -1,3 +1,4 @@
+import {usableName} from '@/lib/seriesLanguage';
 import SeriesChapter from '@/components/kf/SeriesChapter';
 import {headers} from 'next/headers';
 import {englishSeason} from '@/lib/englishSeason';
@@ -112,9 +113,9 @@ export default async function EpisodePage(props: { params: Promise<{ slug: strin
   if (!episode) return notFound();
   if(en){
     const details=await englishSeason(movie.tmdbId,season.number);
-    movie.title=movie.originalTitle||movie.title;
+    movie.title=usableName(movie.originalTitle)||usableName(movie.title)||"TV series";
     const info=details?.episodes?.find(e=>e.episode_number===episode.number);
-    episode.title=info?.name||episode.title;
+    episode.title=usableName(info?.name)||usableName(episode.title)||null;
     episode.synopsis=info?.overview||null;
   }
 
@@ -213,7 +214,7 @@ export default async function EpisodePage(props: { params: Promise<{ slug: strin
     ? movie.tags.split(',').map((tg) => tg.trim()).filter(Boolean)
     : [];
   const code = `S${String(season.number).padStart(2, '0')}E${String(episode.number).padStart(2, '0')}`;
-  const title = episode.title || `${en?'Episode':'Epizoda'} ${episode.number}`;
+  const title = usableName(episode.title) || `${en?'Episode':'Epizoda'} ${episode.number}`;
 
   const episodeVideos = episode.videos
     .map((v) => ({ id: v.id, title: v.title, youtubeId: youtubeVideoId(v.url) }))
@@ -276,7 +277,7 @@ export default async function EpisodePage(props: { params: Promise<{ slug: strin
   }
 
  return <>
- <SeriesChapter en={en} series={movie.title} root={base} seasonPath={seasonPath} episodePath={episodePath} season={season.number}
+ <SeriesChapter en={en} series={usableName(movie.title)||usableName(movie.originalTitle)||(en?"TV series":"Seriál")} root={base} seasonPath={seasonPath} episodePath={episodePath} season={season.number}
  seasons={movie.seasons.map(x=>x.number)} tmdb={movie.tmdbId} picture={episode.photos[0]?.thumbnail||episode.onlineImage||null} poster={movie.poster}
  title={title} episode={episode.number} year={season.year} summary={episode.synopsis} released={season.released} date={episode.releaseDate} rating={percent} votes={episode.ratings.length}
  prev={prevEpisode?seasonPath+prevEpisode.seasonNumber+episodePath+prevEpisode.number:null} next={nextEpisode?seasonPath+nextEpisode.seasonNumber+episodePath+nextEpisode.number:null}

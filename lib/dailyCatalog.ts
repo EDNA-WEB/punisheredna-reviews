@@ -1,3 +1,4 @@
+import {usableName} from './seriesLanguage';
 import {recordJob} from './jobHealth';
 import { prisma } from './prisma';
 import { tmdbGetDetails } from './tmdb';
@@ -20,6 +21,7 @@ async function list(path:string):Promise<Hit[]>{
 async function add(id:number,kind:Kind){
   const contentType=kind==='movie'?'Film':'Seriál';
   const d=await tmdbGetDetails(id,kind,AbortSignal.timeout(6500));
+  if(kind==='tv'&&!usableName(d.title))return false;
   if(!d.title || d.adult || d.tmdbId!==id || !d.year) return false;
   const names=[d.title,d.originalTitle].filter(Boolean);
   const existing=await prisma.movie.findFirst({where:{contentType,OR:[
@@ -28,7 +30,7 @@ async function add(id:number,kind:Kind){
   if(existing) return false;
   const slug=(slugify(d.title)||kind)+'-'+kind+'-'+id;
   await prisma.movie.create({data:{
-    title:d.title,originalTitle:d.originalTitle||null,slug,contentType,approved:true,tmdbId:id,
+    title:d.title,originalTitle:kind==="tv"?usableName(d.originalTitle)||d.title:d.originalTitle||null,slug,contentType,approved:true,tmdbId:id,
     poster:d.poster,year:d.year,releaseDate:d.releaseDate?new Date(d.releaseDate):null,
     genres:d.genres||null,countries:d.countries||null,cast:d.cast||null,director:d.director||null,
     runtimeMinutes:d.runtimeMinutes||null,screenplay:d.screenplay||null,music:d.music||null,

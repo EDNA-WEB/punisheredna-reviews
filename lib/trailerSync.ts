@@ -1,3 +1,4 @@
+import {usableName} from './seriesLanguage';
 import {recordJob} from './jobHealth';
 import { variant, preferCzech, languageLabel, studioTrailers, type Release } from './studioTrailers';
 import { tmdbGetDetails } from './tmdb';
@@ -179,6 +180,7 @@ async function persist({key, date, tmdbId, priority, tv, season}: Clip) {
     return true;
   }
   const d = await tmdbGetDetails(tmdbId, tv ? 'tv' : 'movie', AbortSignal.timeout(6000));
+  if (tv&&!usableName(d.title))return false;
   if (d.adult || !d.title || d.tmdbId !== tmdbId) return false;
   const names = [d.title, d.originalTitle].filter(Boolean);
   const local = await prisma.movie.findMany({
@@ -201,7 +203,7 @@ async function persist({key, date, tmdbId, priority, tv, season}: Clip) {
   }
   const slug = (slugify(d.title) || 'film') + (tv ? '-tv-' : '-') + tmdbId;
   const data = {
-    title: d.title, originalTitle: d.originalTitle || null, slug, tmdbId, approved: true, contentType,
+    title: d.title, originalTitle: tv?usableName(d.originalTitle)||d.title:d.originalTitle || null, slug, tmdbId, approved: true, contentType,
     year: d.year || null, releaseDate: d.releaseDate ? new Date(d.releaseDate) : null,
     poster: d.poster, genres: d.genres || null, countries: d.countries || null,
     runtimeMinutes: d.runtimeMinutes, director: d.director || null, screenplay: d.screenplay || null,

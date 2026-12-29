@@ -1,4 +1,4 @@
-type EpisodeInfo={episode_number:number;name?:string;overview?:string};
+type EpisodeInfo={episode_number:number;vote_average?:number;still_path?:string;runtime?:number;air_date?:string;name?:string;overview?:string};
 type SeasonInfo={overview?:string;episodes?:EpisodeInfo[]};
 export async function englishSeason(id:number|null,number:number):Promise<SeasonInfo|null>{
  const token=process.env.TMDB_READ_ACCESS_TOKEN;
