@@ -1,3 +1,4 @@
+import {recordJob} from './jobHealth';
 import { unstable_cache } from 'next/cache';
 import { memo } from './memoCache';
 import { prisma } from './prisma';
@@ -327,7 +328,14 @@ async function loadWeekendBoxOffice(): Promise<WeekendBoxOffice> {
 }
 
 // Do cache sa ukladá LEN úspešný výsledok — pri chybe to ďalšie zobrazenie skúsi znova.
-const getCachedWeekendBoxOffice = unstable_cache(loadWeekendBoxOffice, ['weekend-box-office-v7'], {
+const getCachedWeekendBoxOffice = unstable_cache(async()=>{
+ try{
+  const result=await loadWeekendBoxOffice();
+  const date=Date.parse(result?.updatedAt||'');
+  await recordJob('box',!Number.isFinite(date)||Date.now()-date>8*86400000?'warning':'ok', 'Zdroj: '+(result?.updatedAt||'datum aktualizace chybí'));
+  return result;
+ }catch(error){await recordJob('box','error','Víkendový přehled nedostupný');throw error}
+}, ['weekend-box-office-v8'], {
   revalidate: REFRESH_SECONDS,
   tags: ['weekend-box-office']
 });

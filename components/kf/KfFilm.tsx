@@ -1,3 +1,4 @@
+import Streaming from '@/components/ed/Streaming';
 import Link from 'next/link';
 import type React from 'react';
 import {getWeekendBoxOffice} from '@/lib/weekendBoxOffice';
@@ -7,6 +8,7 @@ import FilmFinance,{type Finance} from './FilmFinance';
 import s from './FilmProfile.module.css';
 
 export type KfFilmData = {
+  watchSlug?:string;
   full?:string[];
   finance?:Finance & {slug:string};
   title: string;
@@ -66,11 +68,13 @@ export default async function KfFilm({ f, actions, rate, discussion, admin,en=fa
     <a href="#prehled">{t('Přehled','Overview')}</a>
     {!!f.cast.length&&<a href="#cast">{t('Obsazení','Cast')}</a>}
     {photos&&<a href="#galerie">{t('Galerie','Gallery')}</a>}
+    {f.watchSlug&&<a href="#stream">{t('Kde sledovat','Where to watch')}</a>}
     {show&&<a href="#box-office">Box Office</a>}
     {!!f.news.length&&<a href="#news">{t('Novinky','News')}</a>}
     {discussion&&<a href="#diskuze">{t('Diskuze','Discussion')}</a>}
    </nav>
    {f.synopsis&&<p className={s.summary}>{f.synopsis}</p>}
+   {f.watchSlug&&<Streaming en={en} slug={f.watchSlug}/>}
    {show&&<FilmFinance en={en} data={{...finance,report:finance.slug==='avengers-doomsday',rank:entry?.rank,weekend:entry&&weekend?.weekendEnd?new Date(weekend.weekendEnd).toLocaleDateString(en?'en-GB':'cs-CZ'):undefined}}/>}
    {!!f.seasons.length&&<section className={s.section}><h2>{t('Série a epizody','Seasons and episodes')}</h2><div className="kf-chips">{f.seasons.map(x=><Link key={x.href} href={x.href}>{x.label} {x.meta}</Link>)}</div></section>}
    {!!f.cast.length&&<section id="cast" className={s.section}><h2>{t('Obsazení','Cast')}</h2>

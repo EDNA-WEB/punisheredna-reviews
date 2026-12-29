@@ -24,8 +24,8 @@ const I = ({ n }: { n: string }) => (
   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{P[n]}</svg>
 );
 
-export default function AccountMenu({ userId, userName, userAvatar, unread, adminHref, isAdmin }: {
-  userId: string; userName: string | null; userAvatar: string | null; unread: number; adminHref: string | null; isAdmin: boolean;
+export default function AccountMenu({ alerts=0,userId, userName, userAvatar, unread, adminHref, isAdmin }: {
+  userId: string; userName: string | null; userAvatar: string | null; alerts?:number; unread: number; adminHref: string | null; isAdmin: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -56,7 +56,7 @@ export default function AccountMenu({ userId, userName, userAvatar, unread, admi
     <div className="kf-acc" ref={box}>
       <button type="button" className="kf-acc-btn" aria-label={en?"My account":"Můj účet"} aria-expanded={open} onClick={() => setOpen(!open)}>
         {av('s')}
-        {unread > 0 && <i className="kf-acc-dot">{unread > 9 ? '9+' : unread}</i>}
+        {unread+alerts > 0 && <i className="kf-acc-dot">{unread+alerts > 9 ? '9+' : unread+alerts}</i>}
       </button>
       {open && (
         <div className="kf-acc-panel" role="menu">
@@ -66,7 +66,7 @@ export default function AccountMenu({ userId, userName, userAvatar, unread, admi
           </Link>
           <div className="kf-acc-sec">
             {item('/messages', 'mail', (en?"Messages":"Pošta"), unread > 0 ? <em>{unread}</em> : null)}
-            {item(en?'/en/watchlist':'/watchlist', 'list', (en?"Watchlist":"Chci vidět"))}
+            {item(en?'/en/watchlist':'/watchlist', 'list', (en?"Watchlist":"Chci vidět"),alerts?<em>{alerts}</em>:null)}
             {item('/oblubeni', 'heart', (en?"Favourites":"Oblíbení uživatelé"))}
             {item('/navstevnici', 'eye', (en?"Visitors":"Návštěvníci"))}
             {item('/aktivita', 'pulse', (en?"Activity":"Aktivita"))}

@@ -500,6 +500,7 @@ export default async function MoviePage(props: { params: Promise<{ slug: string 
   const backdrop = movie.photos[0]?.thumbnail ? bigImg(movie.photos[0].thumbnail, 1600) : heroImage;
 
   const kfFilm: KfFilmData = {
+    watchSlug:movie.approved&&movie.tmdbId?movie.slug:undefined,
     full:movie.photos.map(ph=>ph.full||ph.thumbnail),
     finance:!isVodOnly&&movie.contentType!=='Seriál'?{slug:movie.slug,budget:Number(effectiveBudget||0),world:Number(effectiveBoxOffice||0),domestic:Number(movie.domesticBoxOffice||0),intl:Number(movie.internationalBoxOffice||0)}:undefined,
     title: movie.title,

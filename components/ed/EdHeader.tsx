@@ -1,3 +1,4 @@
+import {streamAlerts} from '@/lib/streamAlerts';
 import Link from 'next/link';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
@@ -15,14 +16,15 @@ export default async function EdHeader({en=false}:{en?:boolean}={}) {
   const role = ((session?.user as any)?.role as string | undefined) || null;
   const isEditor = !!(session?.user as any)?.isEditor;
   let avatar: string | null = null;
-  let unread = 0;
+  let unread = 0, alerts=0;
   if (userId) {
-    const [u, n] = await Promise.all([
+    const [a, u, n] = await Promise.all([
+      streamAlerts(userId).catch(()=>[]),
       prisma.user.findUnique({ where: { id: userId }, select: { avatar: true } }).catch(() => null),
       prisma.message.count({ where: { receiverId: userId, read: false } }).catch(() => 0)
     ]);
     avatar = u?.avatar || null;
-    unread = n;
+    unread = n; alerts=a.filter(row=>row.names.length).length;
   }
   const source=await loadEdTrending().catch(()=>({topics:[],boxOffice:null}));
   const titles=en?await prisma.movie.findMany({where:{approved:true,slug:{in:source.topics.map(t=>t.href.split('/')[2])}},select:{slug:true,originalTitle:true}}):[];
@@ -31,7 +33,7 @@ export default async function EdHeader({en=false}:{en?:boolean}={}) {
   const date = new Date().toLocaleDateString(en?'en-GB':'cs-CZ', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Prague' });
 
   const account = userId ? (
-    <AccountMenu userId={userId} userName={session?.user?.name || null} userAvatar={avatar} unread={unread} adminHref={adminHref} isAdmin={role === 'ADMIN'} />
+    <AccountMenu userId={userId} userName={session?.user?.name || null} userAvatar={avatar} unread={unread} alerts={alerts} adminHref={adminHref} isAdmin={role === 'ADMIN'} />
   ) : (
     <Link href={en?'/en/login':'/login'} className="text-[color:var(--ed-ink)] hover:text-[color:var(--ed-red)]">
       {en?'Sign in':'Přihlásit se'}

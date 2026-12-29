@@ -1,3 +1,4 @@
+import {recordJob} from './jobHealth';
 import { after } from 'next/server';
 import {refreshChart} from './chartSync';
 import { newsIdsByDate, byIds } from '@/lib/newsOrder';
@@ -60,7 +61,7 @@ export async function loadEdHome(englishIds?:string[]): Promise<EdHomeData> {
   ]);
 
   if(process.env.VERCEL_ENV==='production'&&(!top10.updatedAt||Date.now()-Date.parse(top10.updatedAt)>=21600000||top10.items.length<10)){
-    after(async()=>{try{await refreshChart()}catch(error){console.error('[IMDb refresh]',error)}});
+    after(async()=>{try{await refreshChart()}catch(error){await recordJob('imdb','error','Obnova žebříčku selhala');console.error('[IMDb refresh]',error)}});
   }
   const stories: (EdStory & { at: number })[] = newsRaw.map((n, index) => {
     const at = n.publishAt && n.publishAt < new Date() ? n.publishAt : n.createdAt;

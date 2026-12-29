@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict');
+require.extensions['.ts']=(m,p)=>m._compile(require('typescript').transpileModule(require('fs').readFileSync(p,'utf8'),{compilerOptions:{module:1,target:9}}).outputText,p);
+const {normalize,additions,serviceLink}=require('../lib/streamOffers.ts');
+const p={provider_id:8,provider_name:'Netflix'};
+const raw={results:{SK:{flatrate:[p,p],rent:[p],link:'https://example.com'}}};
+const none=normalize(raw,'CZ'),some=normalize(raw,'SK');
+assert.equal(none.items.length,0);
+assert.equal(some.items.length,2);
+assert.equal(some.link,null);
+assert.deepEqual(additions(undefined,{},some,'a'),{});
+assert.deepEqual(additions(none,{},some,'a'),{8:'a'});
+assert.deepEqual(additions(some,{8:'a'},some,'b'),{8:'a'});
+assert.deepEqual(additions(some,{8:'a'},none,'b'),{});
+assert.equal(serviceLink('Netflix','https://netflix.com.example.org/show'),undefined);
+assert.equal(serviceLink('Netflix','https://www.netflix.com/title/7'),'https://www.netflix.com/title/7');
+console.log('Regional offers, links and changes OK');

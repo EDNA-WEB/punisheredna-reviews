@@ -1,3 +1,4 @@
+import {recordJob} from './jobHealth';
 import { variant, preferCzech, languageLabel, studioTrailers, type Release } from './studioTrailers';
 import { tmdbGetDetails } from './tmdb';
 import { slugify } from './slugify';
@@ -253,7 +254,7 @@ async function saveClips(clips: Clip[], now: number) {
 }
 
 export async function syncTrailers() {
-  if (!process.env.TMDB_READ_ACCESS_TOKEN) throw new Error('Missing TMDB configuration');
+  if (!process.env.TMDB_READ_ACCESS_TOKEN){await recordJob('trailers','error','Chybí nastavení TMDB');throw new Error('Missing TMDB configuration')}
   const now = Date.now();
   // One claim per UTC slot, shared by scheduled jobs and homepage fallbacks.
   const key = 'trailers:film-tv:' + Math.floor((now - 7 * 60000) / interval);
@@ -262,17 +263,20 @@ export async function syncTrailers() {
   });
   if (!claim.count) return { skipped: true };
   try {
+    let seriesFailed=false;
     const [movies, series] = await Promise.all([
       Promise.all([candidates(now),studioTrailers(now)]).then(async ([films,releases]) =>
         ({films,releases,...await collect(films,releases,now)})),
-      seriesClips(now).catch(error=>{console.error('[series trailers]',error);return {checked:0,clips:[]};})
+      seriesClips(now).catch(error=>{seriesFailed=true;console.error('[series trailers]',error);return {checked:0,clips:[]};})
     ]);
     const {films,releases,clips,checked}=movies;
     const [added,seriesAdded] = await Promise.all([saveClips(clips,now),saveClips(series.clips,now)]);
     const report = { checked, seriesChecked:series.checked, seriesAdded, studioReleases: releases.length, unavailable: films.length + releases.length - checked, found: clips.length, added };
     console.info('[trailers]', report);
+    await recordJob('trailers',seriesFailed||!checked?'warning':'ok','Ověřeno: '+(checked+series.checked)+' · Přidáno: '+(added+seriesAdded)+(seriesFailed?' · Seriály nedostupné':''));
     return report;
   } catch (error) {
+    await recordJob('trailers','error','Kontrola trailerů se nezdařila');
     await prisma.rateLimitBucket.deleteMany({ where: { key } });
     throw error;
   }

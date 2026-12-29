@@ -1,3 +1,4 @@
+import Streaming from '@/components/ed/Streaming';
 import MostRead from './MostRead';
 import Link from 'next/link';
 import {noteEN} from '@/lib/englishLabels';
@@ -63,6 +64,7 @@ export default function EdHome({ d,en=false }: { d: EdHomeData;en?:boolean }) {
               </aside>
             )}
           </div>}
+        <Streaming en={en}/>
         {!!d.top10.length && <section className={s.imdb}>
           <div className={s.chartHead}>
           <h2 className={s.heading}>{en?'Popular on IMDb':'Populární na IMDb'}</h2>

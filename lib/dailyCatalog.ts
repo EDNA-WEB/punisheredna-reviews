@@ -1,3 +1,4 @@
+import {recordJob} from './jobHealth';
 import { prisma } from './prisma';
 import { tmdbGetDetails } from './tmdb';
 import { slugify } from './slugify';
@@ -85,6 +86,7 @@ export async function daily(job:Job,source:'cron'|'fallback'){
     const resetAt=new Date(Date.now()+30*day);
     await bucket.createMany({data:[{key,resetAt},{key:'last:'+job+':'+source+':'+today,resetAt}],skipDuplicates:true});
     console.info('[daily]',job,source,result);
+    await recordJob(job,'failed' in result&&result.failed?'warning':'ok','Ověřeno: '+result.checked+' · Zbývá: '+result.pending);
     return result;
-  }finally{await bucket.deleteMany({where:{key:lock}});}
+  }catch(error){await recordJob(job,'error','Import se nezdařil');throw error}finally{await bucket.deleteMany({where:{key:lock}});}
 }

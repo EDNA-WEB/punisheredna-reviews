@@ -1,3 +1,4 @@
+import {checkStreams} from '@/lib/streams';
 import { daily } from '@/lib/dailyCatalog';
 import { after } from 'next/server';
 import { syncTrailers } from '@/lib/trailerSync';
@@ -15,7 +16,7 @@ export default async function HomePage() {
   if (process.env.VERCEL_ENV === 'production' && Date.now() >= nextCheck) {
     nextCheck = Date.now() + 120000;
     after(async () => {
-      const tasks:Promise<unknown>[]=[syncTrailers()];
+      const tasks:Promise<unknown>[]=[syncTrailers(),checkStreams()];
       const hour=new Date().getUTCHours();
       if(hour>=6) tasks.push(daily('catalog','fallback'));
       if(hour>=7) tasks.push(daily('cinema','fallback'));

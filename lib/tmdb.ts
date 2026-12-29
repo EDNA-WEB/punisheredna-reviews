@@ -520,9 +520,7 @@ export async function tmdbGetWatchProviders(tmdbId: number, mediaType: 'movie' |
   if (!res.ok) return { providerNames: [], link: null as string | null };
 
   const data = await res.json();
-  // Skúsime najprv Česko, ak tam nič nie je, USA — u nás sa väčšina návštevníkov
-  // zaujíma o českú dostupnosť.
-  const region = data.results?.CZ || data.results?.US;
+  const region = data.results?.CZ;
   if (!region) return { providerNames: [], link: null };
 
   const allProviders = [

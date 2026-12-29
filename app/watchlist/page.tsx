@@ -1,3 +1,4 @@
+import {streamAlerts} from '@/lib/streamAlerts';
 import { headers } from 'next/headers';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
@@ -16,6 +17,7 @@ export default async function WatchlistPage() {
   if (!session) redirect(en?'/en/login?callbackUrl=/en/watchlist':'/login');
   const viewerId = (session.user as any).id;
 
+  const alerts=await streamAlerts(viewerId).catch(()=>[]);
   const items = await prisma.watchlistItem.findMany({
     where: { userId: viewerId },
     orderBy: { createdAt: 'desc' },
@@ -27,6 +29,13 @@ export default async function WatchlistPage() {
       <h1 className="font-display font-extrabold text-3xl text-ink mb-2">{en?"Watchlist":"Chci vidět"}</h1>
       <p className="text-muted mb-8">{en?"Movies you saved for later.":"Filmy, které sis odložil na později."}</p>
 
+      {!!alerts.length&&<section className="mb-8">
+       <h2 className="font-bold text-lg">{en?'Streaming alerts':'Hlídaná dostupnost'}</h2>
+       {alerts.map(a=><Link className="flex flex-wrap gap-2 justify-between py-3 border-b" key={a.slug+a.region} href={(en?'/en':'')+'/movie/'+a.slug+'?watch='+a.region+'#stream'}>
+         <strong>{en&&a.originalTitle||a.title} · {a.region}</strong>
+         <span style={{color:'#653ac8'}}>{a.names.length?(en?'New on ':'Nově na ')+a.names.join(', '):en?'Watching for changes':'Hlídáme změny'}</span>
+       </Link>)}
+      </section>}
       {items.length === 0 ? (
         <EmptyState
           icon={<IconBookmark className="w-5 h-5" />}

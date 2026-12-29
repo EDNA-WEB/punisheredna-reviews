@@ -1,0 +1,26 @@
+.wrap{margin:28px 0;min-width:0;max-width:100%;scroll-margin-top:94px;font-size:14px;container-type:inline-size}
+.head,.filters,.row,.actions,.rail{display:flex;align-items:center;gap:8px}
+.head{margin-bottom:14px}
+.head h2{margin:0 auto 0 0;font-size:clamp(19px,4cqw,26px);font-weight:850;letter-spacing:-.04em}
+.wrap button,.wrap select,.actions a{cursor:pointer;border:1px solid #86799d40;color:inherit;background:transparent;padding:7px 13px;border-radius:22px;font-size:13px;font-weight:650;white-space:nowrap;line-height:20px}
+.wrap select{max-width:40%;text-overflow:ellipsis}
+.wrap select option{color:#19141e}
+.wrap button:hover,.wrap button[aria-pressed=true],.actions a:first-child{background:#6336cb;color:white;border-color:#6336cb}
+.wrap .arrow{font-size:23px;width:36px;padding:7px 0}
+.filters,.rail{overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory}
+.filters{padding-bottom:14px;scroll-snap-type:none}
+.rail{gap:14px;align-items:start}
+.rail a{flex:0 0 calc((100% - 70px)/6);position:relative;scroll-snap-align:start;min-width:0}
+.rail img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:10px;background:#8882}
+.rail em{position:absolute;top:8px;left:8px;color:white;background:#6336cb;border-radius:5px;font:700 11px/1.6 sans-serif;padding:1px 7px}
+.rail b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.28;margin-top:8px}
+.rail a:hover b,.wrap small a{color:#8053e6}
+.row,.actions{flex-wrap:wrap;padding:12px 0}
+.row{border-block-start:1px solid #887fa22e}
+.row strong{width:124px;font-size:13px}
+.row span,.row a{display:flex;align-items:center;gap:7px;border-radius:8px;background:#897ba211;padding:5px 10px 5px 5px;font-size:13px;font-weight:600}
+.row img{border-radius:6px}
+.wrap small{font-size:12px;opacity:.8}
+.credit{display:block;margin-top:10px}
+@container(max-width:780px){.rail a{flex-basis:23%}.wrap .arrow{display:none}}
+@container(max-width:530px){.rail a{flex-basis:40%}.row strong{width:100%}.wrap select{padding-inline:6px}.rail{gap:11px}}

@@ -1,3 +1,4 @@
+import {recordJob} from './jobHealth';
 import { NextResponse } from 'next/server';
 import { revalidateTag } from 'next/cache';
 import { prisma } from '@/lib/prisma';
@@ -89,6 +90,7 @@ export async function storeChart(raw:any[],now=new Date()){
     await prisma.$transaction([prisma.top10Entry.deleteMany({}), prisma.top10Entry.createMany({ data: withPrev.map((r) => ({ ...r, updatedAt: now })) })]);
     revalidateTag('top10',{expire:0});
 
+    await recordJob('imdb','ok','Uloženo titulů: '+rows.length);
     return NextResponse.json({
       ok: true,
       saved: rows.length,
@@ -97,7 +99,7 @@ export async function storeChart(raw:any[],now=new Date()){
       unresolved: rows.filter((r) => !r.tmdbId).map((r) => `${r.rank}. ${r.title}`)
     });
   } catch (error) {
-    console.error('[api/cron/top10]', error);
+    await recordJob('imdb','error','Uložení selhalo');console.error('[api/cron/top10]', error);
     return NextResponse.json({ error: 'Uloženie zlyhalo.' }, { status: 500 });
   }
 }
