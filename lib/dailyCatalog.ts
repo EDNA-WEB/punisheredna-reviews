@@ -1,3 +1,4 @@
+import {catalogBackfill,newFilm} from './catalogPolicy';
 import {bulkWrite} from './bulkQuota';
 import {usableName} from './seriesLanguage';
 import {recordJob} from './jobHealth';
@@ -20,8 +21,10 @@ async function list(path:string):Promise<Hit[]>{
 }
 
 export async function add(id:number,kind:Kind,bulk=false){
+  if(!catalogBackfill&&(bulk||kind==='tv'))return false;
   const contentType=kind==='movie'?'Film':'Seriál';
   const d=await tmdbGetDetails(id,kind,AbortSignal.timeout(6500));
+  if(!catalogBackfill&&!newFilm(d.releaseDate))return false;
   if(kind==='tv'&&!usableName(d.title))return false;
   if(!d.title || d.adult || d.tmdbId!==id || !d.year) return false;
   const names=[d.title,d.originalTitle].filter(Boolean);
@@ -58,8 +61,8 @@ export async function discoverCatalog(){
   const hits=new Map<string,{kind:Kind;id:number}>();
   const [movies,shows,hot]=await Promise.all([
     list('discover/movie?include_adult=false&sort_by=popularity.desc&primary_release_date.gte='+iso(-14)+'&primary_release_date.lte='+iso(120)),
-    list('discover/tv?include_adult=false&sort_by=popularity.desc&vote_count.gte=500&first_air_date.gte='+iso(-120)+'&first_air_date.lte='+iso(120)),
-    list('trending/tv/day')
+    catalogBackfill?list('discover/tv?include_adult=false&sort_by=popularity.desc&vote_count.gte=500&first_air_date.gte='+iso(-120)+'&first_air_date.lte='+iso(120)):[],
+    catalogBackfill?list('trending/tv/day'):[]
   ]);
   if(!movies.length && !hot.length) throw Error('Empty catalogue sources');
   for(const [kind,rows] of [['tv',hot.slice(0,10)],['tv',shows],['movie',movies]] as const){

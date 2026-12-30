@@ -1,3 +1,4 @@
+import {catalogBackfill} from './catalogPolicy';
 import {usableName} from './seriesLanguage';
 import {youtubeVideoId} from './markdown';
 import {prisma} from './prisma';
@@ -40,7 +41,7 @@ async function inspect(m:Title){
  const saved=await prisma.movie.updateMany({where:{id:m.id,approved:true,contentType:m.contentType,tmdbId:m.tmdbId,poster:m.poster,synopsis:m.synopsis,trailerUrl:m.trailerUrl},data:changes});
  count+=saved.count*Object.keys(changes).length;
  }
- if(!tv)return count;
+ if(!tv||!catalogBackfill)return count;
  const seasons=(data.seasons||[]).filter((s:any)=>Number.isInteger(s.season_number)&&s.season_number>0&&s.episode_count>0);
  const old=await prisma.season.findMany({where:{movieId:m.id},select:{id:true,number:true,releaseDate:true,released:true,episodes:{select:{number:true,releaseDate:true}}}});
  const today=Date.now();

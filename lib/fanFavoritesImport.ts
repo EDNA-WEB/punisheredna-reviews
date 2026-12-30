@@ -1,3 +1,4 @@
+import {catalogBackfill,newFilm} from './catalogPolicy';
 import { prisma } from './prisma';
 import { tmdbGetDetails } from './tmdb';
 
@@ -60,6 +61,7 @@ export async function ensureMovieFromTmdb(tmdbId: number, mediaType: 'movie' | '
   if (existing) return existing.id;
 
   const d = await tmdbGetDetails(tmdbId, mediaType);
+  if(!catalogBackfill&&(mediaType==='tv'||!newFilm(d.releaseDate)))throw Error('Import katalogu pozastaven');
   const slug = await uniqueSlug(d.title || d.originalTitle, d.year);
 
   const movie = await prisma.movie.create({

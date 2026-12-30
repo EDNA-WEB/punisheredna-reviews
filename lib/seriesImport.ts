@@ -1,3 +1,4 @@
+import {catalogBackfill} from './catalogPolicy';
 import {add} from './dailyCatalog';
 import {bulkWrite,progress,setupQuota} from './bulkQuota';
 import {prisma} from './prisma';
@@ -145,7 +146,7 @@ async function movies(start:number){
 
 export async function growSeries(){
  const start=Date.now();
- if(process.env.VERCEL_ENV!=='production'||process.env.KF_SERIES_IMPORT==='paused')return;
+ if(!catalogBackfill||process.env.VERCEL_ENV!=='production'||process.env.KF_SERIES_IMPORT==='paused')return;
  try{
  await tables();
  const state=await prisma.$queryRaw<{step:number;last_day:string|null}[]>`UPDATE "KfTvState" SET until_at=now()+interval '60 seconds' WHERE id=1 AND (until_at IS NULL OR until_at<now()) RETURNING step,last_day`;

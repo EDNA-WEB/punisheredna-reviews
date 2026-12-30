@@ -1,3 +1,4 @@
+import {catalogBackfill} from './catalogPolicy';
 import {prisma} from './prisma';
 
 let ready:Promise<void>|undefined;
@@ -16,9 +17,9 @@ export function operationalTables(){
 }
 
 const jobs={
- series:['Import seriálů TMDB',20,60],
+ series:['Doplňování katalogu TMDB',20,60],
  care:['Kontrola databáze a epizod',20,60],
- trailers:['Trailery',20,50],catalog:['Filmy a seriály',1440,1800],cinema:['Premiéry v kinech',1440,1800],
+ trailers:['Trailery',20,50],catalog:[catalogBackfill?'Filmy a seriály':'Filmové novinky',1440,1800],cinema:['Premiéry v kinech',1440,1800],
  imdb:['IMDb',360,480],box:['Box Office USA',600,1440],stream:['Streamovací služby',20,60]
 } as const;
 type Job=keyof typeof jobs;
@@ -43,7 +44,8 @@ export async function health(){
    const day=buckets.map(x=>x.key).filter(k=>k.startsWith('last:'+job+':')).map(k=>k.split(':').pop()||'').filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)).sort().pop();
    const success=r?.success??(job==='imdb'?chart?.updatedAt:null);
    const stale=success?Date.now()-success.getTime()>limit*60000:day?Date.now()-Date.parse(day)>2*86400000:false;
-   const state=r?.status==='error'?'Chyba':stale?'Zpoždění':r?.status==='warning'?'Prověřit':success||day?'V pořádku':'Čeká na první běh';
-   return {name,job,minutes,success,day,attempt:r?.attempt,state,problem:['Chyba','Zpoždění','Prověřit'].includes(state),detail:r?.detail};
+   const paused=job==='series'&&!catalogBackfill;
+   const state=paused?'Pozastaveno':r?.status==='error'?'Chyba':stale?'Zpoždění':r?.status==='warning'?'Prověřit':success||day?'V pořádku':'Čeká na první běh';
+   return {name,job,minutes,success,day,attempt:r?.attempt,state,problem:['Chyba','Zpoždění','Prověřit'].includes(state),detail:paused?'Doplňování filmů, seriálů, sérií a epizod je vypnuté. Novinky a trailery zůstávají aktivní.':r?.detail};
  });
 }

@@ -1,3 +1,4 @@
+import {catalogBackfill,newFilm} from './catalogPolicy';
 import { after } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { prisma } from './prisma';
@@ -54,6 +55,7 @@ export async function syncOne(e:Entry) {
   if ((old && !old.approved) || (!old && candidates.length>1)) throw new Error('Needs editorial matching: '+e.key);
   const d = tmdbId ? await tmdbGetDetails(tmdbId,'movie',AbortSignal.timeout(7000)) : null;
   if (d?.adult || (d && d.tmdbId!==tmdbId)) throw new Error('Invalid film: '+e.key);
+  if(!old&&!catalogBackfill&&!newFilm(d?.releaseDate||e.date))return;
   const premiere = e.date ? new Date(e.date+'T00:00:00.000Z') : null;
   const title = e.title === e.original && d?.title ? d.title : e.title;
   const fields = {

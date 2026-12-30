@@ -1,3 +1,4 @@
+import {catalogBackfill,newFilm} from './catalogPolicy';
 import {usableName} from './seriesLanguage';
 import {recordJob} from './jobHealth';
 import { variant, preferCzech, languageLabel, studioTrailers, type Release } from './studioTrailers';
@@ -165,12 +166,14 @@ async function persist({key, date, tmdbId, priority, tv, season}: Clip) {
     select: { id: true, title: true, approved: true } });
   async function attach(tx: Pick<typeof prisma, 'season'|'movieVideo'>, movie:{id:string;title:string}) {
     const releaseDate = season?.air_date ? new Date(season.air_date) : null;
-    const target = season && await tx.season.upsert({
+    const target = season && (!catalogBackfill
+      ? await tx.season.findUnique({where:{movieId_number:{movieId:movie.id,number:season.season_number}},select:{id:true}})
+      : await tx.season.upsert({
       where: {movieId_number:{movieId:movie.id,number:season.season_number}}, update:{},
       create: {movieId:movie.id, number:season.season_number, order:season.season_number,
         year:season.air_date?.slice(0,4) || null, releaseDate, episodeCount:season.episode_count || 0,
         released:!!releaseDate && releaseDate <= new Date() }
-    });
+    }));
     await tx.movieVideo.create({data:{...video, movieId:movie.id, seasonId:target?.id, title:movie.title+label}});
   }
   if (existing) {
@@ -201,6 +204,7 @@ async function persist({key, date, tmdbId, priority, tv, season}: Clip) {
       data: { tmdbId, videos: { create: { ...video, title: local[0].title + label } } } });
     return true;
   }
+  if(!catalogBackfill&&(tv||!newFilm(d.releaseDate)))return false;
   const slug = (slugify(d.title) || 'film') + (tv ? '-tv-' : '-') + tmdbId;
   const data = {
     title: d.title, originalTitle: tv?usableName(d.originalTitle)||d.title:d.originalTitle || null, slug, tmdbId, approved: true, contentType,
